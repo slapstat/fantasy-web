@@ -1,10 +1,11 @@
 import { MockBuilder, MockRender, ngMocks } from 'ng-mocks';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ActivatedRoute } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AdminComponent } from './admin';
 import { AdminService } from '../services/admin.service';
+import { SyncAcceptedResponse, SyncRunResponse } from '../api/models';
 
 describe('AdminComponent', () => {
   // Mutated by a test before MockRender to stand in for the query string the Yahoo callback
@@ -141,6 +142,144 @@ describe('AdminComponent', () => {
 
     expect(triggerSync).toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Sync started');
+  });
+
+  /**
+   * After "Run sync now" the page reads the run history every six seconds until the new run is
+   * in, for up to two minutes. That wait belongs to the page: it used to outlive it, calling the
+   * BFF and writing into a page that was gone, where the React port would stop on unmount (#1295).
+   */
+  describe('waiting for the run a sync started', () => {
+    const POLL_MS = 6000;
+    const run = (id: number): SyncRunResponse => ({
+      id,
+      status: 'SUCCESS',
+      startedAt: '2026-12-18T04:00:00Z',
+      added: [],
+      addedCount: 0,
+      removed: [],
+      removedCount: 0,
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      syncRuns.mockReturnValue(of([run(1)]));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Renders the page and presses "Run sync now"; the reads counted from here are the wait's. */
+    const startSync = () => {
+      const fixture = MockRender(AdminComponent);
+      fixture.point.componentInstance.runSync();
+      fixture.detectChanges();
+      syncRuns.mockClear();
+      return fixture;
+    };
+
+    it('finds the new run, reading the history six seconds after each answer', () => {
+      const fixture = startSync();
+      const component = fixture.point.componentInstance;
+      syncRuns
+        .mockReturnValueOnce(of([run(1)]))
+        // A failed read spends its attempt and the wait goes on.
+        .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 502 })))
+        .mockReturnValue(of([run(2), run(1)]));
+
+      vi.advanceTimersByTime(POLL_MS - 1);
+      expect(syncRuns).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(syncRuns).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(POLL_MS);
+      expect(syncRuns).toHaveBeenCalledTimes(2);
+      expect(component.syncing()).toBe(true);
+
+      vi.advanceTimersByTime(POLL_MS);
+      fixture.detectChanges();
+
+      expect(syncRuns).toHaveBeenCalledTimes(3);
+      expect(component.syncing()).toBe(false);
+      expect(component.latestRun()?.id).toBe(2);
+      expect(fixture.nativeElement.textContent).not.toContain('Sync started');
+
+      vi.advanceTimersByTime(10 * POLL_MS);
+      expect(syncRuns).toHaveBeenCalledTimes(3);
+    });
+
+    it('gives up after twenty reads without a new run', () => {
+      const fixture = startSync();
+      const component = fixture.point.componentInstance;
+
+      vi.advanceTimersByTime(19 * POLL_MS);
+      expect(syncRuns).toHaveBeenCalledTimes(19);
+      expect(component.syncing()).toBe(true);
+
+      vi.advanceTimersByTime(POLL_MS);
+      fixture.detectChanges();
+
+      expect(syncRuns).toHaveBeenCalledTimes(20);
+      expect(component.syncing()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Sync is taking longer than expected.');
+
+      vi.advanceTimersByTime(10 * POLL_MS);
+      expect(syncRuns).toHaveBeenCalledTimes(20);
+    });
+
+    it('stops reading the history once the page is left', () => {
+      const fixture = startSync();
+      vi.advanceTimersByTime(POLL_MS);
+      expect(syncRuns).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      vi.advanceTimersByTime(20 * POLL_MS);
+
+      expect(syncRuns).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a read still on its way when the page is left', () => {
+      const answer = new Subject<SyncRunResponse[]>();
+      const fixture = startSync();
+      const component = fixture.point.componentInstance;
+      syncRuns.mockReturnValue(answer);
+      vi.advanceTimersByTime(POLL_MS);
+      expect(answer.observed).toBe(true);
+
+      fixture.destroy();
+      answer.next([run(2), run(1)]);
+
+      expect(answer.observed).toBe(false);
+      expect(component.latestRun()?.id).toBe(1);
+      expect(component.syncing()).toBe(true);
+    });
+
+    it('starts no wait when the sync is accepted after the page was left', () => {
+      const accepted = new Subject<SyncAcceptedResponse>();
+      triggerSync.mockReturnValue(accepted);
+      const fixture = startSync();
+      const component = fixture.point.componentInstance;
+
+      fixture.destroy();
+      accepted.next({ status: 'accepted' });
+      vi.advanceTimersByTime(20 * POLL_MS);
+
+      expect(accepted.observed).toBe(false);
+      expect(component.syncMessage()).toBeNull();
+      expect(syncRuns).not.toHaveBeenCalled();
+    });
+
+    it('says the sync could not start, and reads nothing, when the trigger fails', () => {
+      triggerSync.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 502 })));
+      const fixture = startSync();
+
+      vi.advanceTimersByTime(20 * POLL_MS);
+      fixture.detectChanges();
+
+      expect(fixture.point.componentInstance.syncing()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain("Couldn't start the sync.");
+      expect(syncRuns).not.toHaveBeenCalled();
+    });
   });
 
   /**
