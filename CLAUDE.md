@@ -612,6 +612,11 @@ to Sentry for months; the browser reported nowhere.
 - **Handled failures report too.** `NotificationService.error(...)` is the single funnel for a
   discrete user action that failed, so it reports as well as renders — telling the user and
   telling ourselves are the same event.
+- **Every report waits for the SDK the same way.** The SDK lands a moment after the app starts
+  reporting, so `send` holds exceptions and messages in one queue (20 at most, in order) until it
+  has. A capture that calls the SDK directly loses whatever fires first: `reportMessage` once did,
+  and the toasts of a page load's first moments never reached Sentry. Specs hand the service a
+  fake SDK through the `SENTRY_SDK` token.
 - **Never send the email as the identifier.** Use the account UUID from the JWT's `sub` claim
   (`AuthService.getUserId()`), exactly as with analytics.
 - **The identity follows the session from one place**, `AuthService.followIdentity`, which tells
