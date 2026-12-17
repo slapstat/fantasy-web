@@ -1,16 +1,32 @@
-import { Injectable } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import type { BrowserOptions, ErrorEvent, EventHint } from '@sentry/browser';
 import { environment } from '../../environments/environment';
 import { redactUrl } from '../shared/redact-url';
 import { isRecoveringFromStaleBuild } from '../shared/stale-build';
 
-type SentryApi = typeof import('@sentry/browser');
+/** The part of the SDK the service calls, so a spec's fake need not stand in for the whole module. */
+export type SentryClient = Pick<
+  typeof import('@sentry/browser'),
+  'init' | 'setUser' | 'captureException' | 'captureMessage'
+>;
 
 /**
- * How many reports to hold while the SDK is still loading. The import is dynamic, so the first
- * errors of a session — the ones that fire during bootstrap, and the most interesting ones —
- * would otherwise be dropped for arriving too early. Bounded so a failing app that throws in a
- * loop cannot grow this without limit.
+ * Loads the SDK, or is null in a build that reports nowhere (no `environment.sentryDsn`). A token
+ * so a spec can hand the service a fake SDK: the real one would open a transport in the test run.
+ */
+export const SENTRY_SDK = new InjectionToken<(() => Promise<SentryClient>) | null>('SENTRY_SDK', {
+  providedIn: 'root',
+  factory: () => (environment.sentryDsn === '' ? null : () => import('@sentry/browser')),
+});
+
+/** A report waiting for the SDK, as the call that will send it. */
+type Capture = (sentry: SentryClient) => void;
+
+/**
+ * How many reports, exceptions and messages together, to hold while the SDK is still loading.
+ * The import is dynamic, so the first reports of a session — the ones that fire during bootstrap,
+ * and the most interesting ones — would otherwise be dropped for arriving too early. Bounded so a
+ * failing app that throws in a loop cannot grow this without limit.
  */
 const MAX_PENDING = 20;
 
@@ -89,24 +105,26 @@ export function sentryOptions(): BrowserOptions {
   providedIn: 'root',
 })
 export class ErrorReportingService {
-  private readonly enabled = environment.sentryDsn !== '';
-  private sentry: SentryApi | null = null;
-  private pending: { error: unknown; hint?: EventHint }[] = [];
+  private readonly loadSdk = inject(SENTRY_SDK);
+  private sentry: SentryClient | null = null;
+  /** In the order they were reported, which is the order they are sent in. */
+  private pending: Capture[] = [];
   private userId: string | null = null;
 
   /**
    * Loads and starts the SDK. Deliberately not awaited by the app initializer: bootstrap must
    * never block on error reporting, and it must never be the reason the app fails to start.
    *
-   * The dynamic import keeps the SDK out of the initial bundle, which sits within a few kB of
-   * the 1 MB budget error in angular.json — the same reason posthog-js is imported this way.
+   * The dynamic import in `SENTRY_SDK` keeps the SDK out of the initial bundle, which sits within
+   * a few kB of the 1 MB budget error in angular.json — the same reason posthog-js is imported
+   * this way.
    */
   async init(): Promise<void> {
-    if (!this.enabled || this.sentry) {
+    if (!this.loadSdk || this.sentry) {
       return;
     }
 
-    const sentry = await import('@sentry/browser');
+    const sentry = await this.loadSdk();
 
     sentry.init(sentryOptions());
 
@@ -114,8 +132,8 @@ export class ErrorReportingService {
     if (this.userId) {
       sentry.setUser({ id: this.userId });
     }
-    for (const { error, hint } of this.pending) {
-      sentry.captureException(error, hint);
+    for (const capture of this.pending) {
+      capture(sentry);
     }
     this.pending = [];
   }
@@ -136,17 +154,8 @@ export class ErrorReportingService {
 
   /** An exception worth a stack trace: an uncaught error, or a failure a caller already handled. */
   report(error: unknown, context?: Record<string, unknown>): void {
-    if (!this.enabled) {
-      return;
-    }
     const hint = context ? { captureContext: { extra: context } } : undefined;
-    if (!this.sentry) {
-      if (this.pending.length < MAX_PENDING) {
-        this.pending.push({ error, hint });
-      }
-      return;
-    }
-    this.sentry.captureException(error, hint);
+    this.send((sentry) => sentry.captureException(error, hint));
   }
 
   /**
@@ -154,9 +163,22 @@ export class ErrorReportingService {
    * is still a fault — a save that did not save is exactly what went unnoticed for a day.
    */
   reportMessage(message: string, context?: Record<string, unknown>): void {
-    if (!this.enabled) {
+    this.send((sentry) => sentry.captureMessage(message, { level: 'error', extra: context }));
+  }
+
+  /**
+   * Every report goes out through here, so each kind waits for the SDK the same way. Messages
+   * once went straight to the SDK and were dropped whenever they beat it: a failure the user was
+   * shown in the first moments of a page load never reached Sentry.
+   */
+  private send(capture: Capture): void {
+    if (!this.loadSdk) {
       return;
     }
-    this.sentry?.captureMessage(message, { level: 'error', extra: context });
+    if (this.sentry) {
+      capture(this.sentry);
+    } else if (this.pending.length < MAX_PENDING) {
+      this.pending.push(capture);
+    }
   }
 }
