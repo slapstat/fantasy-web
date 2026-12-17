@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import { AnalyticsService } from './analytics.service';
+import { ErrorReportingService } from './error-reporting.service';
 import { Api } from '../api/api';
 import { logout as logoutRequest } from '../api/fn/authentication/logout';
 import { refresh as refreshRequest } from '../api/fn/authentication/refresh';
@@ -18,6 +19,21 @@ const identify = vi.fn();
 const reset = vi.fn();
 const capture = vi.fn();
 const invoke = vi.fn();
+const reportIdentify = vi.fn();
+const reportReset = vi.fn();
+
+/**
+ * Everything a sink was told about identity, in the order it was told: an account id for an
+ * identify, null for a reset.
+ */
+function told(identifyFn: typeof identify, resetFn: typeof reset): (string | null)[] {
+  const identifies = identifyFn.mock.calls.map(([userId], i) => ({
+    at: identifyFn.mock.invocationCallOrder[i],
+    userId: userId as string,
+  }));
+  const resets = resetFn.mock.invocationCallOrder.map((at) => ({ at, userId: null }));
+  return [...identifies, ...resets].sort((a, b) => a.at - b.at).map(({ userId }) => userId);
+}
 
 function jwtWith(claims: Record<string, string>): string {
   // base64url: swap the two alphabet characters and drop the padding, which only ever
@@ -59,6 +75,7 @@ describe('AuthService', () => {
         },
       })
       .provide({ provide: AnalyticsService, useValue: { identify, reset, capture } })
+      .mock(ErrorReportingService, { identify: reportIdentify, reset: reportReset })
       .provide({ provide: PLATFORM_ID, useValue: platform });
 
     return TestBed.inject(AuthService);
@@ -70,6 +87,8 @@ describe('AuthService', () => {
     identify.mockClear();
     reset.mockClear();
     capture.mockClear();
+    reportIdentify.mockClear();
+    reportReset.mockClear();
     invoke.mockReset();
     // Signing out fires its request and forgets it, so every call needs something to answer.
     invoke.mockResolvedValue(undefined);
@@ -294,6 +313,100 @@ describe('AuthService', () => {
     service.logout();
 
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * Error reporting used to be told who was signed in once, as the page loaded, and never told
+   * again: a sign-in after that went unnamed, and after a sign-out every error carried the previous
+   * account until a reload, the next person to sign in included.
+   */
+  describe('who errors are reported for', () => {
+    const signInAs = async (userId: string) => {
+      invoke.mockResolvedValue(
+        authResponse(jwtWith({ sub: userId, email: `${userId}@example.test` })),
+      );
+      await firstValueFrom(service.login({ email: `${userId}@example.test`, password: 'secret' }));
+    };
+
+    const rebuildWithStoredSession = async (userId: string) => {
+      localStorage.setItem('auth_token', jwtWith({ sub: userId, email: `${userId}@example.test` }));
+      TestBed.resetTestingModule();
+      service = await buildService();
+    };
+
+    it('names the account of a session carried over from an earlier page load', async () => {
+      await rebuildWithStoredSession('first-uuid');
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid']);
+    });
+
+    /** A reset here would give every anonymous visitor a new analytics id on each page load. */
+    it('says nothing as the page loads for a visitor who is not signed in', () => {
+      expect(reportIdentify).not.toHaveBeenCalled();
+      expect(reportReset).not.toHaveBeenCalled();
+      expect(identify).not.toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
+    });
+
+    it('names an account that signs in after the page has loaded, by its UUID', async () => {
+      await signInAs('first-uuid');
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid']);
+      expect(reportIdentify).not.toHaveBeenCalledWith('first-uuid@example.test');
+    });
+
+    it('forgets the account on sign-out', async () => {
+      await signInAs('first-uuid');
+
+      service.logout();
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid', null]);
+    });
+
+    it('forgets the account when the session runs out', async () => {
+      await rebuildWithStoredSession('first-uuid');
+
+      service.endExpiredSession();
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid', null]);
+    });
+
+    it('reports a second account signing in on the same page as that account', async () => {
+      await rebuildWithStoredSession('first-uuid');
+
+      service.logout();
+      await signInAs('second-uuid');
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid', null, 'second-uuid']);
+    });
+
+    it('moves to the account a refresh brings back', async () => {
+      await signInAs('first-uuid');
+      invoke.mockResolvedValue(authResponse(jwtWith({ sub: 'second-uuid' })));
+
+      await firstValueFrom(service.refresh());
+
+      expect(told(reportIdentify, reportReset)).toEqual(['first-uuid', 'second-uuid']);
+    });
+
+    /** One place tells both, so the two cannot drift apart again. */
+    it('tells analytics exactly what it tells error reporting', async () => {
+      await rebuildWithStoredSession('first-uuid');
+      invoke.mockResolvedValue(authResponse(jwtWith({ sub: 'first-uuid' })));
+      await firstValueFrom(service.refresh());
+      service.logout();
+      await signInAs('second-uuid');
+      service.endExpiredSession();
+
+      expect(told(reportIdentify, reportReset)).toEqual([
+        'first-uuid',
+        'first-uuid',
+        null,
+        'second-uuid',
+        null,
+      ]);
+      expect(told(identify, reset)).toEqual(told(reportIdentify, reportReset));
+    });
   });
 
   /**

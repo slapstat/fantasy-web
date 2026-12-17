@@ -18,6 +18,7 @@ import { resendVerification } from '../api/fn/authentication/resend-verification
 import { signOutEverywhere } from '../api/fn/account/sign-out-everywhere';
 import { AuthResponse, LoginRequest, RegisterRequest } from '../api/models';
 import { AnalyticsService } from './analytics.service';
+import { ErrorReportingService } from './error-reporting.service';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -27,6 +28,7 @@ export class AuthService {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly analytics = inject(AnalyticsService);
+  private readonly reporting = inject(ErrorReportingService);
 
   /**
    * The browser's storage, or none while a page is prerendered at build time, where there is no
@@ -62,6 +64,13 @@ export class AuthService {
   readonly isEmailVerified = signal<boolean>(
     this.storage?.getItem(this.emailVerifiedKey) !== 'false',
   );
+
+  constructor() {
+    // A session carried over from an earlier page load never passes through storeTokens.
+    if (this.isLoggedIn()) {
+      this.followIdentity();
+    }
+  }
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
     return from(this.api.invoke(login, { body: credentials })).pipe(
@@ -268,7 +277,29 @@ export class AuthService {
     this.isAdmin.set(false);
     this.isEmailVerified.set(true);
     // Without this the next person to sign in on this browser inherits the previous identity.
-    this.analytics.reset();
+    this.followIdentity();
+  }
+
+  /**
+   * Tells analytics and error reporting whose session this is: the account UUID from the token's
+   * `sub` claim, or nobody once the token has gone. It is the only place either of them hears
+   * about identity, and it runs wherever the token is read or written — a session carried over
+   * from an earlier page load, every sign-in, every refresh, every session's end — so neither can
+   * lag the session or disagree with the other. Error reporting was once told only as the page
+   * loaded, and went on naming the previous account after a sign-out until a reload.
+   *
+   * <p>A refresh repeats the identify for an unchanged account, which is harmless to both; a
+   * refresh that brings back another account's token moves both to that account.
+   */
+  private followIdentity(): void {
+    const userId = this.getUserId();
+    if (userId) {
+      this.analytics.identify(userId);
+      this.reporting.identify(userId);
+    } else {
+      this.analytics.reset();
+      this.reporting.reset();
+    }
   }
 
   getToken(): string | null {
@@ -287,8 +318,8 @@ export class AuthService {
 
   /**
    * The signed-in user's account UUID, read from the JWT's `sub` claim (null if
-   * absent/undecodable). This is the identifier analytics uses — the `email` claim lives in
-   * the same payload and must never be used in its place.
+   * absent/undecodable). This is the identifier analytics and error reporting use — the `email`
+   * claim lives in the same payload and must never be used in its place.
    */
   getUserId(): string | null {
     const subject = this.decodeClaims()?.sub;
@@ -351,12 +382,7 @@ export class AuthService {
     this.isLoggedIn.set(true);
     this.isAdmin.set(response.admin);
     this.isEmailVerified.set(response.emailVerified);
-    // Also runs on a silent token refresh, which is harmless: PostHog ignores a repeated
-    // identify with an unchanged distinct id.
-    const userId = this.getUserId();
-    if (userId) {
-      this.analytics.identify(userId);
-    }
+    this.followIdentity();
     if (options.thenNavigate) {
       void this.router.navigateByUrl(this.takeReturnUrl() ?? '/home');
     }
