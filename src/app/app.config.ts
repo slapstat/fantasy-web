@@ -24,45 +24,34 @@ import { ReportingErrorHandler } from './services/reporting-error-handler';
 import { clearStaleBuildReload, handleNavigationError } from './shared/navigation-error';
 import { initCrawlTags } from './shared/crawl-tags';
 
-// AuthService.storeTokens() only runs on an *active* sign-in, so a returning user whose token
-// is already in localStorage would otherwise stay anonymous — identify them here too. The
-// wiring lives in this initializer rather than inside AnalyticsService so that
-// AuthService → AnalyticsService stays a one-way dependency (the reverse would be a cycle).
+// Only loads posthog. Who the visitor is reaches it from AuthService.followIdentity, which
+// follows the session from the page load through every sign-in, refresh and sign-out; an id
+// given before init() is stashed and replayed once posthog has loaded.
 function initAnalytics() {
   // A page prerendered at build time has no visitor to count.
   if (!isPlatformBrowser(inject(PLATFORM_ID))) {
     return;
   }
-  const analytics = inject(AnalyticsService);
-
-  // Safe before init(): the id is stashed and replayed once posthog has loaded.
-  const userId = inject(AuthService).getUserId();
-  if (userId) {
-    analytics.identify(userId);
-  }
 
   // Deliberately not returned: bootstrap must not wait on analytics. The empty catch is
   // intentional — a blocked or failed posthog fetch is not something to surface to a user,
   // and must not take the app down with it.
-  void analytics.init().catch(() => undefined);
+  void inject(AnalyticsService)
+    .init()
+    .catch(() => undefined);
 }
 
-// Mirrors initAnalytics: the same one-way dependency (AuthService -> reporting, never back),
-// and the same refusal to let bootstrap wait on it. A user id makes an error answerable
-// ("whose session was this?") without carrying their email, which sits in the same token.
+// Mirrors initAnalytics: only the SDK is loaded here, the user id comes from
+// AuthService.followIdentity, and bootstrap does not wait on it.
 function initErrorReporting() {
   // Nor, at build time, anyone to report an error for.
   if (!isPlatformBrowser(inject(PLATFORM_ID))) {
     return;
   }
-  const reporting = inject(ErrorReportingService);
 
-  const userId = inject(AuthService).getUserId();
-  if (userId) {
-    reporting.identify(userId);
-  }
-
-  void reporting.init().catch(() => undefined);
+  void inject(ErrorReportingService)
+    .init()
+    .catch(() => undefined);
 }
 
 // The page load's one attempt to pick a session back up from the refresh cookie starts here, so a

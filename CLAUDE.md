@@ -578,7 +578,8 @@ Three constraints that aren't obvious from the code:
 
 - **Never send the email as the analytics identifier.** Use the account UUID from the JWT's
   `sub` claim (`AuthService.getUserId()`). The `email` claim sits in the same token payload,
-  so it's an easy mistake, and it would stamp PII onto every event row.
+  so it's an easy mistake, and it would stamp PII onto every event row. The id reaches PostHog
+  from `AuthService.followIdentity` only (see _Error reporting_ below).
 - **URLs are redacted before send.** `/reset-password?token=…` and `/verify-email?token=…`
   carry live single-use tokens, and PostHog stamps the full URL onto `$current_url`. The
   `before_send` hook strips them. If you add a route with a sensitive query param, add it to
@@ -613,6 +614,11 @@ to Sentry for months; the browser reported nowhere.
   telling ourselves are the same event.
 - **Never send the email as the identifier.** Use the account UUID from the JWT's `sub` claim
   (`AuthService.getUserId()`), exactly as with analytics.
+- **The identity follows the session from one place**, `AuthService.followIdentity`, which tells
+  analytics and Sentry together wherever the token is read or written: the page load, every
+  sign-in and refresh, and every session's end. Anything else that needs to know who is signed in
+  hangs off it, not off an app initializer — Sentry was once told only at the page load, so after a
+  sign-out it kept naming the previous account until a reload.
 - **URLs are redacted before send**, sharing `shared/redact-url.ts` with analytics. Add a new
   sensitive query param to `REDACTED_QUERY_PARAMS` there and both paths are covered.
 - **`@sentry/browser` is imported dynamically**, deliberately — a static import puts the initial
