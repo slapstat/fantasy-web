@@ -7,25 +7,16 @@ import {
 } from '@angular/common/http';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { isAuthEndpoint as isAuthUrl, isRefreshRefusal } from './request-policy';
 
-/**
- * Only the refresh endpoint's own refusal proves the refresh token is dead. A dropped connection
- * (status 0, which is also what an edge 429 without CORS headers looks like), a 5xx or a gateway
- * error says nothing about the token, and ending the session for one deleted a refresh token that
- * was good for weeks — the next page load then had nothing to recover with.
- */
+/** The refresh endpoint's own refusal; see `isRefreshRefusal` in request-policy.ts. */
 function refreshTokenRejected(error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    (error.status === HttpStatusCode.Unauthorized || error.status === HttpStatusCode.Forbidden)
-  );
+  return error instanceof HttpErrorResponse && isRefreshRefusal(error.status);
 }
 
 /**
- * The bearer token on an API call; credentials on an auth call. The refresh token is an HttpOnly
- * cookie the BFF sets on its auth responses, and the API is on another origin, so without
- * credentials the browser neither keeps that cookie nor sends it back. No other call needs it,
- * and the cookie's path keeps it to the auth endpoints anyway.
+ * The bearer token on an API call; credentials on an auth call (`isAuthEndpoint` in
+ * request-policy.ts says why).
  */
 function withSession(
   req: HttpRequest<unknown>,
@@ -40,7 +31,7 @@ function withSession(
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const isAuthEndpoint = req.url.includes('/api/v1/auth/');
+  const isAuthEndpoint = isAuthUrl(req.url);
   const token = authService.getToken();
   const authReq = withSession(req, token, isAuthEndpoint);
 

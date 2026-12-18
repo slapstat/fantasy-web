@@ -1,0 +1,33 @@
+/* React's half of the app (docs/REACT-MIGRATION.md), with the scripts that build and route it.
+   Angular's are tsconfig.app.json and tsconfig.spec.json. */
+{
+  "include": [
+    "app/**/*",
+    ".react-router/types/**/*",
+    "scripts/**/*.ts",
+    "react-router.config.ts",
+    "vite.config.ts",
+    "vitest.react.config.ts"
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2024"],
+    "types": ["node", "vite/client"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "rootDirs": [".", "./.react-router/types"],
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
+  }
+}

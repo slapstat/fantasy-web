@@ -10,19 +10,28 @@
 # goes in `<input appCookieField>`, a masked text field no password manager claims.
 #
 # Templates are read in .html files and in the inline `template:` of a .ts file; a comment line
-# in a .ts file (one starting `*` or `//`) is prose, not markup, and is left alone.
+# in a .ts file (one starting `*` or `//`) is prose, not markup, and is left alone. React's are the
+# JSX of app/'s .tsx files (docs/REACT-MIGRATION.md), where only app/auth/ may have one, and where
+# a type set from an expression (type={…}) is what Angular's [type] binding is.
 set -euo pipefail
 
 offenders=()
 while IFS= read -r hit; do
   offenders+=("$hit")
-done < <(grep -rnE "type=[\"']password[\"']|\[(attr\.)?type\]=" src/app --include='*.html' --include='*.ts' \
+done < <(
+  {
+    grep -rnE "type=[\"']password[\"']|\[(attr\.)?type\]=" src/app --include='*.html' --include='*.ts' || true
+    [ -d app ] && { grep -rnE "type=([\"']password[\"']|\{)" app --include='*.tsx' || true; }
+  } \
+  | tr '\\' '/' \
   | grep -v '^src/app/auth/' \
-  | grep -v '\.spec\.ts:' \
-  | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*|//)' || true)
+  | grep -v '^app/auth/' \
+  | grep -vE '\.spec\.tsx?:' \
+  | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*|//|\{/\*)' || true
+)
 
 if [ ${#offenders[@]} -gt 0 ]; then
-  echo "::error::${#offenders[@]} password field(s) outside src/app/auth/:"
+  echo "::error::${#offenders[@]} password field(s) outside src/app/auth/ and app/auth/:"
   for f in "${offenders[@]}"; do
     echo "  ${f}"
   done

@@ -2,9 +2,10 @@ import { DOCUMENT, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
+import { SITE_ORIGIN } from './crawl-pages';
 
-/** The address search engines should credit a page to, whichever deployment served it. */
-export const SITE_ORIGIN = 'https://slapstat.com';
+// Kept with the list of indexable pages, which React's pages read too.
+export { SITE_ORIGIN } from './crawl-pages';
 
 /**
  * The route data key that lets search engines index a page: `data: { [INDEXABLE]: true }`. Every

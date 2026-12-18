@@ -1,0 +1,100 @@
+name: Web image
+
+# Coolify builds the image on deploy, and nothing built it before then. While Angular and React
+# share it (docs/REACT-MIGRATION.md), a PR that changes how it is built, or which app nginx gives a
+# URL, builds it here, starts it, and checks that each URL reaches the right app with the right
+# headers, and that a browser runs a React page under the CSP.
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'nginx.conf'
+      - 'publish-assets.sh'
+      - 'route-owners.json'
+      - 'react-router.config.ts'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'app/root.tsx'
+      - 'app/entry.client.tsx'
+      - 'app/routes.ts'
+      - 'app/routes/**'
+      - 'app/coexistence/**'
+      - 'src/app/shared/route-owners.ts'
+      - 'src/index.html'
+      - 'scripts/render-nginx-routes.ts'
+      - 'scripts/smoke-image.ts'
+      - '.github/workflows/web-image.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: web-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Web image (build, routing, CSP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      # A route of React's, so the image's route location, its SPA page, its CSP and its headers
+      # are checked before any page moves. Only this throwaway image has it; React has no page
+      # there and answers it with its not-found page.
+      - name: Give React a throwaway route
+        run: |
+          jq '. + {"/smoke-check/:id": "react"}' route-owners.json > route-owners.next.json
+          mv route-owners.next.json route-owners.json
+
+      # Through Google's mirror of Docker Hub, as in pr-checks.yml: unauthenticated pulls from
+      # registry-1.docker.io on shared runner IPs get refused.
+      - name: Pull the base images
+        run: |
+          for image in node:22-alpine nginx:alpine; do
+            docker pull "mirror.gcr.io/library/$image"
+            docker tag "mirror.gcr.io/library/$image" "$image"
+          done
+
+      - name: Build the image
+        run: docker build --build-arg PREMIUM_BASE_PRICE_USD=4.99 -t fantasy-web .
+
+      # Port 8090 rather than 8080: the build's API_URL is http://localhost:8080, and the page's
+      # calls to it must go nowhere rather than back to nginx.
+      - name: Start it
+        run: docker run -d --name web -p 8090:80 fantasy-web
+
+      - name: Wait for nginx
+        run: |
+          for attempt in $(seq 30); do
+            curl -fs -o /dev/null http://localhost:8090/ && exit 0
+            sleep 1
+          done
+          exit 1
+
+      - name: Verify the rendered nginx config loads
+        run: docker exec web nginx -t
+
+      - name: Each URL reaches the app route-owners.json names
+        run: node scripts/smoke-image.ts http://localhost:8090
+
+      - if: failure()
+        run: docker logs web

@@ -2,13 +2,15 @@
 import tseslint from 'typescript-eslint';
 import angular from 'angular-eslint';
 import sonarjs from 'eslint-plugin-sonarjs';
+import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   {
-    ignores: ['src/app/api/**'],
+    // Generated from specs/bff-openapi.yaml, and React Router's generated route types.
+    ignores: ['src/app/api/**', 'app/api/**', '.react-router/**'],
   },
   {
-    files: ['**/*.ts'],
+    files: ['src/**/*.ts'],
     extends: [...tseslint.configs.recommendedTypeChecked, ...angular.configs.tsRecommended],
     languageOptions: {
       parserOptions: {
@@ -27,8 +29,24 @@ export default tseslint.config(
     },
   },
   {
+    // React (docs/REACT-MIGRATION.md) and the Node scripts that build and serve it: the same
+    // type-aware rules, with React's hook rules in place of Angular's.
+    files: ['app/**/*.{ts,tsx}', 'scripts/**/*.ts'],
+    extends: [...tseslint.configs.recommendedTypeChecked, reactHooks.configs.flat['recommended-latest']],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      // As for Angular's code above.
+      '@typescript-eslint/require-await': 'off',
+    },
+  },
+  {
     ...sonarjs.configs.recommended,
-    files: ['**/*.ts'],
+    files: ['src/**/*.ts', 'app/**/*.{ts,tsx}', 'scripts/**/*.ts'],
     rules: {
       ...sonarjs.configs.recommended.rules,
       // Test-assertion style nit that fires across every spec — not a simplification.
@@ -43,7 +61,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.spec.ts'],
+    files: ['**/*.spec.ts', '**/*.spec.tsx'],
     rules: {
       // Angular's TestBed types fixture.nativeElement / inject() mocks as `any`,
       // so the type-unsafe-flow rules fire on idiomatic test code. Explicit `any`

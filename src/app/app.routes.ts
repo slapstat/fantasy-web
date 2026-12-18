@@ -11,6 +11,7 @@ import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 import { demoRedemptionGuard } from './guards/demo-redemption.guard';
 import { DESCRIPTION, INDEXABLE } from './shared/crawl-tags';
+import { INDEXABLE_PAGES } from './shared/crawl-pages';
 
 /**
  * The old payment addresses, /pricing and /account, both land on /premium with whatever they were
@@ -32,7 +33,8 @@ const toRefundTerms: RedirectFunction = () =>
  *
  * `data: { [INDEXABLE]: true }` is what lets search engines list a page; every route without it
  * is marked noindex (see shared/crawl-tags.ts), and public/sitemap.xml has to list exactly the
- * ones with it. An indexable page other than the home page also needs a `title` and a
+ * ones with it. Their titles and descriptions live in shared/crawl-pages.ts, which React's pages
+ * read too. An indexable page other than the home page also needs a `title` and a
  * `data: { [DESCRIPTION]: … }` of its own and a prerender in app.routes.server.ts: Google folds a
  * page that answers with the home page's title into the home page (crawl-rules.spec.ts checks).
  */
@@ -186,12 +188,8 @@ export const routes: Routes = [
   {
     path: 'privacy',
     loadComponent: () => import('./privacy/privacy').then((m) => m.PrivacyComponent),
-    title: 'Privacy policy - SlapStat',
-    data: {
-      [INDEXABLE]: true,
-      [DESCRIPTION]:
-        'What SlapStat collects, why, who it is shared with, how long it is kept, and the rights you have over it.',
-    },
+    title: INDEXABLE_PAGES['/privacy'].title,
+    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/privacy'].description },
   },
   // Public and unguarded like /privacy, and deliberately not behind the payments flag: a payment
   // provider's review reads the terms from a signed-out browser before the feature is ever switched
@@ -199,12 +197,8 @@ export const routes: Routes = [
   {
     path: 'terms',
     loadComponent: () => import('./terms/terms').then((m) => m.TermsComponent),
-    title: 'Terms and conditions - SlapStat',
-    data: {
-      [INDEXABLE]: true,
-      [DESCRIPTION]:
-        'The terms for using SlapStat and paying for Premium, including when a charge is refunded.',
-    },
+    title: INDEXABLE_PAGES['/terms'].title,
+    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/terms'].description },
   },
   // The refund policy was a page of its own and is now a section of the terms. The address stays,
   // for links already out there; nginx answers it with a 301 too, for readers that run no scripts.
@@ -250,12 +244,8 @@ export const routes: Routes = [
   {
     path: 'register',
     loadComponent: () => import('./auth/register/register').then((m) => m.RegisterComponent),
-    title: 'Create account - SlapStat',
-    data: {
-      [INDEXABLE]: true,
-      [DESCRIPTION]:
-        "Create a free SlapStat account to build fantasy hockey player rankings from your league's scoring settings and take them into your draft.",
-    },
+    title: INDEXABLE_PAGES['/register'].title,
+    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/register'].description },
   },
   {
     path: 'auth/google/callback',

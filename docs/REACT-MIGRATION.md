@@ -59,8 +59,9 @@ From wave 1 to wave 12 one image serves both apps on one origin.
   fills, so one build arg switches a feature in both apps.
 - **React's bundles live under a path of their own.** Angular's hashed chunks sit in the build root
   and `publish-assets.sh` copies the root's `*.js` and `*.css` onto the chunk volume both
-  containers share during a deploy. React's go under their own directory, which wave 1 adds to that
-  script and to nginx's long-cache location, so neither app's files can shadow or prune the other's.
+  containers share during a deploy. React's go under their own directory, `/react-assets/`, which
+  wave 1 adds to that script and to nginx with the long cache of Angular's chunks, so neither
+  app's files can shadow or prune the other's.
 - **Dev server.** React's dev server fronts both apps on port 4200 and proxies Angular's routes to
   `ng serve` on another port: staging's CORS allows only 4200 (`start:staging`).
 
@@ -84,12 +85,61 @@ One CDK use has no counterpart named here yet: `@angular/cdk/drag-drop` reorders
 teams in `draft-setup`, with `@angular/cdk/scrolling` scrolling the settings dialog along while a
 team is dragged. Wave 11 picks its replacement and records the choice in `DECISIONS.md`.
 
+## Working on the app
+
+Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `package.json`.
+
+- **Run it.** `npm start` serves both apps on <http://localhost:4200>: React's dev server in front
+  (`scripts/front-door.ts`, a Vite plugin) proxies every address React does not own to Angular's
+  `ng serve` on 4201, which it starts and stops with it, Angular's live reload included.
+  `npm run start:staging` does the same against the staging BFF, whose CORS allows port 4200
+  only. `PORT` and `ANGULAR_PORT` move the two; `ANGULAR_DEV_URL=http://localhost:4201` uses an
+  `ng serve` started by hand. React's own files are under `/__react/` in development and
+  `/react-assets/` in a build.
+- **Where things are.** `app/root.tsx` is the document (it keeps `src/index.html`'s head, checked
+  tag by tag by `root.spec.tsx`); `app/routes.ts` lists React's pages and ends with the catch-all
+  `routes/other-app.tsx`, which hands every other address to Angular as a page load. `app/http/`
+  is the BFF client (`openapi-fetch` over the gitignored `app/api/schema.d.ts`, which
+  `npm run generate:api` writes with Angular's client) with Angular's three interceptors as fetch
+  layers, and the TanStack Query client. `app/session/`, `app/features/` and `app/reporting/` are
+  stores read with `useValue(store)` (`app/store.ts`, over `useSyncExternalStore`), wired once in
+  `app/app-services.ts` and `app/entry.client.tsx`. `app/coexistence/` holds the stale-build guard
+  over React Router's module cache.
+- **Shared, never copied.** A rule both apps obey lives once, framework-free, in `src/app/`, and
+  Angular's own services now wrap it: `interceptors/request-policy.ts` (retries, timeouts, the
+  auth endpoints), `services/session-rules.ts` (storage keys, the 5 s restore cap, the return-URL
+  guard), `services/error-reporter.ts` and `services/analytics-client.ts` (the only importers of
+  `@sentry/browser` and `posthog-js`), `shared/crawl-pages.ts` (the indexable pages),
+  `shared/route-owners.ts`, `shared/stale-build.ts`, `shared/leave-for.ts`.
+- **Moving a route.** Set its owner in `route-owners.json` to `react`, put `servedByReact(path)`
+  (`src/app/shared/served-by-react.ts`) in place of its Angular route, and add its page to
+  `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
+  The image build (`scripts/render-nginx-routes.ts`) then gives the route an nginx location of its
+  own at the end of the server block, and refuses a route an existing location would answer first
+  (the `/s/` crawler previews, `= /pricing`, `^~ /ingest/`, the asset patterns): move that
+  location first.
+- **The CSP.** React's pages are served `$react_csp`: Angular's policy plus the sha256 of each
+  inline script React Router writes into its HTML, computed from the build when the image is
+  built. Never `'unsafe-inline'`. An inline event handler or a `javascript:` address fails the
+  image build. `web-image.yml` builds the image with a throwaway React route and runs
+  `scripts/smoke-image.ts` against it, a browser included, on every PR that touches the image or
+  the routing.
+- **The checks a React change runs** (all in `pr-checks.yml`): `npm run typecheck:react`
+  (route types, then `tsc`), `npm run test:react` (Vitest, jsdom, Testing Library), `npm run lint`
+  (type-aware, with the React hooks rules), `npm run format:check`, `npm run check:copy` and the
+  template guards in `.github/scripts/` (all of which read `.tsx`), `npm run build`, then
+  `npm run check:react-budget`, which holds every React page to Angular's initial total in
+  [Baselines](#baselines).
+- **What crossing apps costs.** Every crossing is a page load. A React navigation that replaces its
+  history entry (`navigate(to, { replace: true })`) and lands on an Angular page still adds an
+  entry: the catch-all's loader cannot see the pending navigation's `replace`.
+
 ## Waves
 
 | Wave | What moves | Routes | Status |
 |---|---|---|---|
 | 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | in review |
-| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | |
+| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | in review (#1298) |
 | 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | |
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
@@ -342,6 +392,14 @@ share counts in each):
 
 Beside these the app loads `@sentry/browser` (430.62 kB) and `posthog-js` (335.48 kB) as lazy
 chunks of their own, not counted above.
+
+**After wave 1** (#1298), the same build: Angular's initial total is 503.71 kB raw. The request
+rules both apps share became a 585-byte chunk of their own, and the analytics chunk carries the
+shared consent listeners (+0.57 kB) while `main` lost 0.53 kB. React's page, the SPA page every
+React route opens on until its own is prerendered, loads 399.84 kB raw before it shows (React,
+React DOM, React Router, the root and the catch-all). `npm run check:react-budget` holds every
+React page to the 503.09 kB above, not to Angular's total in the same build, so what the two apps
+share never makes room for React.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to

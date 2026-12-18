@@ -11,18 +11,23 @@
  *
  * Scope is deliberately narrow: templates only, visible text plus the attributes that carry copy.
  * A `.ts` string literal sits next to identifiers, css classes and urls that trip every word
- * rule, and a check that cries wolf gets skipped rather than fixed.
+ * rule, and a check that cries wolf gets skipped rather than fixed. React's templates are the JSX
+ * of its `.tsx` files (docs/REACT-MIGRATION.md): their text and copy attributes are read with
+ * TypeScript's own parser and checked as a template would be, and nothing else in the file.
  *
  * Ratcheted against .github/copy-baseline.json, so it blocks new violations without demanding
  * the back catalogue be fixed first. `--update` rewrites the baseline.
  */
-import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import ts from 'typescript';
 
 const ROOT = process.cwd();
 const RULES = join(ROOT, 'COPY-RULES.md');
 const BASELINE = join(ROOT, '.github', 'copy-baseline.json');
 const SCAN = join(ROOT, 'src', 'app');
+// React's app (docs/REACT-MIGRATION.md), absent from a checkout that predates it.
+const REACT = join(ROOT, 'app');
 const update = process.argv.includes('--update');
 
 /** The rows of the markdown table under a `## heading`, minus its header and divider row. */
@@ -78,13 +83,65 @@ const rules = [
   })),
 ];
 
-function templates(dir) {
+function templates(dir, extension = '.html') {
+  if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
-    if (statSync(path).isDirectory()) return templates(path);
-    return path.endsWith('.html') ? [path] : [];
+    if (statSync(path).isDirectory()) return templates(path, extension);
+    return path.endsWith(extension) && !path.endsWith(`.spec${extension}`) ? [path] : [];
   });
 }
+
+// The JSX attributes that carry copy, as `copyIn` reads them from a template.
+const COPY_ATTRIBUTES = new Set(['aria-label', 'placeholder', 'title', 'alt', 'label']);
+
+const escapeAttribute = (text) => text.replace(/"/g, '&quot;');
+
+/**
+ * A `.tsx` file's copy as a template that holds only it, so every rule below reads JSX as it reads
+ * Angular's HTML: each run of an element's text as a paragraph (an expression in it counts as one
+ * word, as `{{ }}` does), and each copy attribute with a plain string on an empty element.
+ */
+function jsxAsTemplate(path, source) {
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const parts = [];
+  const textOf = (children) => {
+    let block = '';
+    const flush = () => {
+      if (block.trim()) parts.push(`<p>${block}</p>`);
+      block = '';
+    };
+    for (const child of children) {
+      if (ts.isJsxText(child)) block += child.text;
+      else if (ts.isJsxExpression(child)) {
+        const literal = child.expression && ts.isStringLiteralLike(child.expression);
+        // A comment is an empty expression, and reads as nothing.
+        if (child.expression) block += literal ? child.expression.text : 'value';
+      } else flush();
+    }
+    flush();
+  };
+  const visit = (node) => {
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) textOf(node.children);
+    if (ts.isJsxAttribute(node) && COPY_ATTRIBUTES.has(node.name.getText(file))) {
+      const value = node.initializer;
+      const text = value && ts.isStringLiteral(value) ? value.text
+        : value && ts.isJsxExpression(value) && value.expression && ts.isStringLiteralLike(value.expression)
+          ? value.expression.text
+          : null;
+      if (text !== null) parts.push(`<x ${node.name.getText(file)}="${escapeAttribute(text)}"></x>`);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return parts.join('\n');
+}
+
+/** A template's markup: an Angular `.html` file as it is, a React `.tsx` file's JSX copy. */
+const templateOf = (path) => {
+  const source = readFileSync(path, 'utf8');
+  return path.endsWith('.tsx') ? jsxAsTemplate(path, source) : source;
+};
 
 /** What a reader actually sees: the text between the tags, plus the attributes carrying copy. */
 function copyIn(html) {
@@ -132,7 +189,7 @@ function textBlocksIn(html) {
 }
 
 // Legal text is written to be complete, not short; the length caps would only split its sentences.
-const LEGAL = ['src/app/privacy/', 'src/app/terms/'];
+const LEGAL = ['src/app/privacy/', 'src/app/terms/', 'app/routes/privacy', 'app/routes/terms'];
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
 
@@ -158,19 +215,20 @@ for (const [where, most, instead] of table(markdown, 'Length')) {
 // not ratcheted, and `--update` cannot baseline one. Templates and component code alike, since a
 // string a component returns is read as much as one in a template.
 const PLACEHOLDER = /\[\[copy:[^\]]*\]\]/g;
-const GENERATED = 'src/app/api/';
+const GENERATED = ['src/app/api/', 'app/api/'];
 
 function sources(dir) {
+  if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) return sources(path);
-    return /\.(html|ts)$/.test(path) && !path.endsWith('.spec.ts') ? [path] : [];
+    return /\.(html|tsx?)$/.test(path) && !/\.spec\.tsx?$/.test(path) ? [path] : [];
   });
 }
 
-const placeholders = sources(join(ROOT, 'src')).flatMap((path) => {
+const placeholders = [...sources(join(ROOT, 'src')), ...sources(REACT)].flatMap((path) => {
   const file = relative(ROOT, path).split(sep).join('/');
-  if (file.startsWith(GENERATED)) return [];
+  if (GENERATED.some((dir) => file.startsWith(dir))) return [];
   return readFileSync(path, 'utf8')
     .split('\n')
     .flatMap((line, i) => [...line.matchAll(PLACEHOLDER)].map((m) => `${file}:${i + 1}  ${m[0]}`));
@@ -188,9 +246,9 @@ if (placeholders.length) {
 const ESCAPE = /[.*+?^${}()|[\]\\]/g;
 
 const found = {};
-for (const path of templates(SCAN)) {
+for (const path of [...templates(SCAN), ...templates(REACT, '.tsx')]) {
   const file = relative(ROOT, path).split(sep).join('/');
-  const html = readFileSync(path, 'utf8');
+  const html = templateOf(path);
   const haystack = copyIn(html);
   for (const { term, exact, anywhere, count: measure } of rules) {
     if (measure) {

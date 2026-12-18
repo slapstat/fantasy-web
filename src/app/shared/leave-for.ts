@@ -7,8 +7,16 @@
  * disabled and saying "Opening…" for good. The restore fires `pageshow` with `persisted` set, and
  * that is where `onReturn` puts the page right. A page that is reloaded instead starts fresh and
  * needs nothing.
+ *
+ * `replace` takes the current history entry instead of adding one, for a navigation that was
+ * itself to replace this page's entry (a link into a page React serves, `served-by-react.ts`).
  */
-export function leaveFor(url: string, onReturn: () => void, win: Window = window): void {
+export function leaveFor(
+  url: string,
+  onReturn: () => void,
+  win: Window = window,
+  { replace = false }: { replace?: boolean } = {},
+): void {
   const restored = (event: PageTransitionEvent): void => {
     if (!event.persisted) {
       return;
@@ -17,5 +25,9 @@ export function leaveFor(url: string, onReturn: () => void, win: Window = window
     onReturn();
   };
   win.addEventListener('pageshow', restored);
-  win.location.href = url;
+  if (replace) {
+    win.location.replace(url);
+  } else {
+    win.location.href = url;
+  }
 }

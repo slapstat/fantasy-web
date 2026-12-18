@@ -1,22 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { RequestTimeoutError } from '../interceptors/request-policy';
+
+// Defined beside the deadlines that raise it, which React's fetch layers share; re-exported so
+// this file stays the import site for the app's error helpers.
+export { RequestTimeoutError } from '../interceptors/request-policy';
 
 export const SERVER_UNREACHABLE_MESSAGE =
   "We can't reach the server right now. Please try again in a moment.";
 
 export const FAILURE_ON_OUR_SIDE_MESSAGE =
   "We're having technical problems. Try again in a few minutes.";
-
-/** A request the server accepted and never answered; see `timeoutInterceptor`. */
-export class RequestTimeoutError extends Error {
-  constructor(
-    readonly method: string,
-    readonly url: string,
-    readonly timeoutMs: number,
-  ) {
-    super(`${method} ${url} got no response within ${timeoutMs} ms`);
-    this.name = 'RequestTimeoutError';
-  }
-}
 
 export function isConnectivityError(error: unknown): boolean {
   return (

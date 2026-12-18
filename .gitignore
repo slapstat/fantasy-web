@@ -63,3 +63,7 @@ test-output.txt
 .impeccable/mocks/
 .impeccable/questions/
 .impeccable/review/
+
+# React (docs/REACT-MIGRATION.md): its generated API types and React Router's route types
+/app/api
+/.react-router

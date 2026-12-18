@@ -17,7 +17,8 @@
 #     fonts.
 #
 # Comments are ignored, so prose that mentions an arrow is fine. A character that is genuinely
-# text rather than an icon goes in the allowlist below, with the reason.
+# text rather than an icon goes in the allowlist below, with the reason. React's templates, the
+# .tsx files of app/ (docs/REACT-MIGRATION.md), are held to the same rule.
 #
 # The files are read by one perl process rather than one process each: spawning a few hundred of
 # them made a single run take the better part of a minute on Windows.
@@ -50,7 +51,12 @@ glyph_allowed=(
 svg_offenders=()
 while read -r file; do
   in_list "$file" "${svg_allowed[@]}" || svg_offenders+=("$file")
-done < <(grep -rl --include='*.html' -- '<svg' src/app | sort)
+done < <(
+  {
+    grep -rl --include='*.html' -- '<svg' src/app || true
+    [ -d app ] && { grep -rl --include='*.tsx' --exclude='*.spec.tsx' -- '<svg' app || true; }
+  } | sort
+)
 
 # Arrows (U+2190-21FF), geometric shapes (U+25A0-25FF) and dingbats (U+2700-27BF), looked for in
 # what each kind of file actually shows: a template without its comments, a component without its
@@ -59,7 +65,12 @@ glyph_offenders=()
 while read -r file; do
   in_list "$file" "${glyph_allowed[@]}" || glyph_offenders+=("$file")
 done < <(
-  find src/app src/styles.css \( -name '*.html' -o -name '*.css' -o \( -name '*.ts' ! -name '*.spec.ts' \) \) |
+  {
+    find src/app src/styles.css \( -name '*.html' -o -name '*.css' -o \( -name '*.ts' ! -name '*.spec.ts' \) \)
+    # React's code, but not its generated API types.
+    [ -d app ] && find app -path app/api -prune -o \( -name '*.tsx' -o -name '*.ts' -o -name '*.css' \) \
+      ! -name '*.spec.ts' ! -name '*.spec.tsx' -type f -print
+  } |
     sort |
     perl -CSD -ne '
       chomp(my $file = $_);
@@ -68,8 +79,9 @@ done < <(
       close $fh;
       if ($file =~ /\.html$/) {
         $text =~ s/<!--.*?-->//gs;
-      } elsif ($file =~ /\.ts$/) {
-        $text = join "", grep { !/^\s*(\*|\/\/|\/\*)/ } split /^/m, $text;
+      } elsif ($file =~ /\.tsx?$/) {
+        # A JSX comment, {/* ... */}, is a comment too.
+        $text = join "", grep { !/^\s*(\*|\/\/|\/\*|\{\/\*)/ } split /^/m, $text;
       } else {
         $text = join "\n", $text =~ /content:\s*([^;]*);/g;
       }

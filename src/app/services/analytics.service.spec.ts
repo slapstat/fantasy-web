@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import type { Mock } from 'vitest';
 import type { CaptureResult } from 'posthog-js';
 import { AnalyticsService, redactEvent } from './analytics.service';
 
@@ -104,5 +105,85 @@ describe('AnalyticsService', () => {
       service.reset();
     }).not.toThrow();
     expect(service.consentDecision()).toEqual(null);
+  });
+});
+
+/**
+ * PostHog switched on. Tests run with an empty `posthogKey`, so `init()` never loads the SDK: the
+ * client a loaded SDK becomes is handed in instead, a fake answering consent as a visitor decides.
+ */
+describe('AnalyticsService with PostHog loaded', () => {
+  let service: AnalyticsService;
+  let status: 'pending' | 'granted' | 'denied';
+  let posthog: {
+    opt_in_capturing: Mock<() => void>;
+    opt_out_capturing: Mock<() => void>;
+    get_explicit_consent_status: () => 'pending' | 'granted' | 'denied';
+    identify: Mock<(id: string) => void>;
+    reset: Mock<() => void>;
+    capture: Mock<() => void>;
+  };
+
+  beforeEach(() => {
+    status = 'pending';
+    posthog = {
+      opt_in_capturing: vi.fn(() => {
+        status = 'granted';
+      }),
+      opt_out_capturing: vi.fn(() => {
+        status = 'denied';
+      }),
+      get_explicit_consent_status: () => status,
+      identify: vi.fn<(id: string) => void>(),
+      reset: vi.fn(),
+      capture: vi.fn(),
+    };
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(AnalyticsService);
+    Object.assign(service, { client: posthog });
+  });
+
+  it('puts an opt-in and an opt-out on the banner signal', () => {
+    service.optIn();
+    expect(service.consentDecision()).toBe('granted');
+
+    service.optOut();
+    expect(service.consentDecision()).toBe('denied');
+  });
+
+  it('tells nobody of a decision that did not change', () => {
+    service.optIn();
+    const heard = vi.fn();
+    service.onConsentChange(heard);
+    const set = vi.spyOn(service.consentDecision, 'set');
+
+    service.optIn();
+
+    expect(heard).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+    expect(service.consentDecision()).toBe('granted');
+  });
+
+  it('identifies the account again once the visitor opts in', () => {
+    // PostHog drops an identify while consent is pending, as cookieless mode must.
+    service.identify('account-1');
+    posthog.identify.mockClear();
+
+    service.optIn();
+
+    expect(posthog.identify).toHaveBeenCalledExactlyOnceWith('account-1');
+    expect(posthog.opt_in_capturing.mock.invocationCallOrder[0]).toBeLessThan(
+      posthog.identify.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('identifies nobody on an opt-in after the session ended', () => {
+    service.identify('account-1');
+    service.reset();
+    posthog.identify.mockClear();
+
+    service.optIn();
+
+    expect(posthog.identify).not.toHaveBeenCalled();
   });
 });
