@@ -12,7 +12,7 @@
     "test:react": "vitest run --config vitest.react.config.ts",
     "typecheck:react": "react-router typegen && tsc -p tsconfig.react.json",
     "check:react-budget": "node scripts/check-react-budget.ts",
-    "lint": "eslint \"src/**/*.ts\" \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\"",
+    "lint": "react-router typegen && eslint \"src/**/*.ts\" \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\"",
     "format": "prettier --write \"src/**/*.{ts,html,css,json}\" \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\" vite.config.ts react-router.config.ts vitest.react.config.ts tsconfig.react.json route-owners.json",
     "format:check": "prettier --check \"src/**/*.{ts,html,css,json}\" \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\" vite.config.ts react-router.config.ts vitest.react.config.ts tsconfig.react.json route-owners.json",
     "generate:api": "ng-openapi-gen && openapi-typescript specs/bff-openapi.yaml -o app/api/schema.d.ts",

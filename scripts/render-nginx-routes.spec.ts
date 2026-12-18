@@ -63,18 +63,30 @@ describe('renderNginxConf', () => {
     }
   });
 
-  it("gives a React page every header and the POST answer of Angular's pages", () => {
-    const angular = directivesOf(nginxConf, 'location /').filter(
-      (line) => !line.startsWith('try_files '),
+  it("gives a React page every header of Angular's pages", () => {
+    const angular = directivesOf(nginxConf, 'location /').filter((line) =>
+      line.startsWith('add_header '),
     );
     const route = block(rendered, 'location ~ ^/privacy/?$');
 
     expect(angular).toContain('add_header Cache-Control "no-cache";');
-    expect(angular).toContain('error_page 405 =200 $uri;');
     for (const line of angular) {
       expect(route).toContain(line.replace('$csp', '$react_csp'));
     }
     expect(route).not.toMatch(/\$csp\b/);
+  });
+
+  it('answers a POST with the page by sending it back to its own address, not to the file', () => {
+    // Angular's `error_page 405 =200 $uri` would send it to /index.html, which the .html location
+    // serves from Angular's build.
+    expect(directivesOf(nginxConf, 'location /')).toContain('error_page 405 =200 $uri;');
+    const route = block(rendered, 'location ~ ^/privacy/?$');
+
+    expect(route.indexOf('set $react_page $uri;')).toBeLessThan(
+      route.indexOf('error_page 405 =200 $react_page;'),
+    );
+    expect(route).toContain('error_page 405 =200 $react_page;');
+    expect(route).not.toContain('error_page 405 =200 $uri;');
   });
 
   it("allows exactly the inline scripts of React's pages, and still no other inline script", () => {

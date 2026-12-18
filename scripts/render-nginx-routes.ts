@@ -192,7 +192,6 @@ export function renderNginxConf(
 
   const page = directivesOf(nginxConf, 'location /');
   const headers = page.filter((line) => line.startsWith('add_header '));
-  const post = page.filter((line) => line.startsWith('error_page '));
   if (!headers.some((line) => line === 'add_header Content-Security-Policy $csp always;')) {
     throw new Error("nginx.conf's location / does not send $csp");
   }
@@ -218,7 +217,11 @@ export function renderNginxConf(
       block(`~ ${routePattern(route)}`, [
         `root ${REACT_ROOT};`,
         ...headers.map((line) => line.replace('$csp', '$react_csp')),
-        ...post,
+        // A POST gets the page, as on Angular's pages, but not through `$uri`: try_files sets it to
+        // the file served, and a redirect to /index.html lands in the .html location, Angular's.
+        // The page's own address comes back here, as a GET.
+        'set $react_page $uri;',
+        'error_page 405 =200 $react_page;',
         'try_files $uri/index.html /__spa-fallback.html /index.html =404;',
       ]),
     ),
