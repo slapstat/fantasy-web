@@ -28,4 +28,28 @@ describe('notifications', () => {
     expect(report).not.toHaveBeenCalled();
     expect(notifications.current()).toHaveLength(2);
   });
+
+  /** An Angular page that says something on its way to a React one: a page load would drop it. */
+  it('shows what the Angular page before carried over, once, and reports none of it again', async () => {
+    sessionStorage.setItem(
+      'slapstat.carried-notifications',
+      JSON.stringify({
+        at: Date.now(),
+        toasts: [{ message: "That projection isn't in this account.", type: 'error' }],
+      }),
+    );
+    // The page's first load of the module, with the reporter it reports through.
+    vi.resetModules();
+    const report = vi
+      .spyOn((await import('../../reporting/reporting')).reporter, 'reportMessage')
+      .mockImplementation(() => undefined);
+
+    const fresh = (await import('./notifications')).notifications;
+
+    expect(fresh.current().map(({ message, type }) => ({ message, type }))).toEqual([
+      { message: "That projection isn't in this account.", type: 'error' },
+    ]);
+    expect(sessionStorage.getItem('slapstat.carried-notifications')).toBeNull();
+    expect(report).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,6 @@
-import { Component, InjectionToken, inject } from '@angular/core';
+import { Component, DestroyRef, Injectable, InjectionToken, inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Route, Router } from '@angular/router';
+import { NotificationService } from '../services/notification.service';
 import { leaveFor } from './leave-for';
 
 /**
@@ -60,16 +61,68 @@ const forReact: CanMatchFn = (_route, segments) => {
   );
 };
 
+/** The longest the work a page has left holds a move to React: past it, the tab leaves anyway. */
+export const FINISH_BEFORE_LEAVING_MS = 3000;
+
+/**
+ * What the page on screen must finish before the tab loads a page React serves. That is a page
+ * load, which ends this app without destroying a component: a destroy hook that sends what is
+ * still unsaved (the editor's) never runs, and a request still on its way is cut off with the
+ * page.
+ */
+@Injectable({ providedIn: 'root' })
+export class BeforeLeavingForReact {
+  private readonly finishers = new Set<() => Promise<unknown>>();
+
+  /** Has `finish` run, and waited for, before every move to React until `destroyRef` ends it. */
+  add(finish: () => Promise<unknown>, destroyRef: DestroyRef): void {
+    this.finishers.add(finish);
+    destroyRef.onDestroy(() => this.finishers.delete(finish));
+  }
+
+  /**
+   * Settles once every page has finished, failed included, or after
+   * {@link FINISH_BEFORE_LEAVING_MS}; null when no page has anything to finish, so the move
+   * leaves at once.
+   */
+  finish(): Promise<void> | null {
+    if (this.finishers.size === 0) {
+      return null;
+    }
+    const finished = Promise.allSettled([...this.finishers].map(async (finish) => finish()));
+    return Promise.race([
+      finished,
+      new Promise((givenUp) => setTimeout(givenUp, FINISH_BEFORE_LEAVING_MS)),
+    ]).then(() => undefined);
+  }
+}
+
 /**
  * Leaves for React before the router commits the URL, so the history entry belongs to React's
  * document and Back returns to the Angular page the link was on. Returning false cancels the
  * navigation here, leaving this page as it was for the moment the browser takes to load the next.
  * A navigation that was to replace this page's entry replaces it.
+ *
+ * The page on screen finishes first (`BeforeLeavingForReact`), and a navigation the user has
+ * taken elsewhere in the meantime leaves nothing behind. The toasts on screen go along, as a
+ * navigation within the app keeps them: the editor that cannot find a board says so on its way
+ * to the list.
  */
 const leaveForReact: CanActivateFn = (_route, state) => {
-  const replace = inject(Router).currentNavigation()?.extras.replaceUrl === true;
-  inject(LEAVE_FOR_REACT)(state.url, replace);
-  return false;
+  const router = inject(Router);
+  const navigation = router.currentNavigation();
+  const replace = navigation?.extras.replaceUrl === true;
+  const leave = inject(LEAVE_FOR_REACT);
+  const notifications = inject(NotificationService);
+  const go = (): false => {
+    if (router.currentNavigation() === navigation) {
+      notifications.carryOver();
+      leave(state.url, replace);
+    }
+    return false;
+  };
+  const finishing = inject(BeforeLeavingForReact).finish();
+  return finishing ? finishing.then(go) : go();
 };
 
 /** Never shown: the guard leaves before the router activates it. */

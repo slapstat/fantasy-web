@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ErrorReportingService } from './error-reporting.service';
-import { type AppNotification, Notifications } from './notifications';
+import { type AppNotification, Notifications, tabStorage } from './notifications';
 
 export type { AppNotification } from './notifications';
 
@@ -20,6 +20,8 @@ export class NotificationService {
 
   constructor() {
     this.queue.subscribe(() => this.active.set(this.queue.current()));
+    // What a React page had on screen as it handed the tab to this app.
+    this.queue.takeCarried(tabStorage());
   }
 
   error(message: string, context?: Record<string, unknown>): void {
@@ -36,5 +38,10 @@ export class NotificationService {
 
   dismiss(id: number): void {
     this.queue.dismiss(id);
+  }
+
+  /** Keeps the toasts on screen for the React page this tab loads next. */
+  carryOver(): void {
+    this.queue.carryOver(tabStorage());
   }
 }

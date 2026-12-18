@@ -246,6 +246,14 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   history entry's place where the navigation that reached it would have (the first page, Back and
   Forward, `navigate(to, { replace: true })`), read off the navigation under way
   (`replacesEntry()`), so a guard's redirect into Angular leaves no entry for Back to bounce off.
+  A page load drops what lives in the page, and two things must not be dropped. The toasts on
+  screen go along both ways (`Notifications.carryOver`/`takeCarried`, through the tab's
+  `sessionStorage`, gone after 10 s): the editor that cannot find a board says so on its way to
+  the list, which React serves. And an Angular page that has work left registers it with
+  `BeforeLeavingForReact`, which `servedByReact`'s guard waits for, up to 3 s, before it leaves:
+  the editor sends the edit its debounce still holds and waits for the answer, which its
+  `ngOnDestroy` did when My Projections was Angular's (characterization `editor.e2e.ts`). A tab
+  closed or reloaded still loses that edit, as it always has.
 
 ## Waves
 
