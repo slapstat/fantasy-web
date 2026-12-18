@@ -14,6 +14,7 @@ import { refresh as refreshRequest } from '../api/fn/authentication/refresh';
 import { signOutEverywhere as signOutEverywhereRequest } from '../api/fn/account/sign-out-everywhere';
 import { AuthResponse } from '../api/models';
 import { environment } from '../../environments/environment';
+import { LOGOUT_WAIT_MS } from './session-rules';
 
 const identify = vi.fn();
 const reset = vi.fn();
@@ -415,10 +416,45 @@ describe('AuthService', () => {
    * they want back.
    */
   describe('ending a session', () => {
-    it('sends someone who signed out to the form and nowhere after it', () => {
+    /** The answer to the sign-out request, and whatever follows it on the page, has arrived. */
+    const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+    it('sends someone who signed out to the form and nowhere after it', async () => {
       service.logout();
+      await settled();
 
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+    /**
+     * React serves the form, so the way there is a page load, which would cancel the request; the
+     * form's page would then sign the visitor back in from the cookie it was to clear.
+     */
+    it('waits for the server to clear the refresh cookie before leaving for the form', async () => {
+      let answer!: () => void;
+      invoke.mockReturnValue(new Promise<void>((resolve) => (answer = resolve)));
+      localStorage.setItem('auth_token', 'a-token');
+
+      service.logout();
+      await settled();
+
+      expect(localStorage.getItem('auth_token')).toEqual(null);
+      expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+      answer();
+      await settled();
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/login']);
+    });
+
+    it('leaves for the form after LOGOUT_WAIT_MS when the server does not answer', async () => {
+      vi.useFakeTimers();
+      invoke.mockReturnValue(new Promise(() => {}));
+
+      service.logout();
+      await vi.advanceTimersByTimeAsync(LOGOUT_WAIT_MS - 1);
+      expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledExactlyOnceWith(['/login']);
     });
 
     /** The cookie is out of script's reach; left set, the next page load would sign them in. */
@@ -433,7 +469,7 @@ describe('AuthService', () => {
       localStorage.setItem('auth_token', 'a-token');
 
       service.logout();
-      await Promise.resolve();
+      await settled();
 
       expect(localStorage.getItem('auth_token')).toEqual(null);
       expect(service.isLoggedIn()).toEqual(false);
@@ -453,6 +489,7 @@ describe('AuthService', () => {
       localStorage.setItem('auth_token', 'a-token');
 
       await firstValueFrom(service.signOutEverywhere(), { defaultValue: undefined });
+      await settled();
 
       expect(invoke.mock.calls.map(([fn]) => fn)).toEqual([
         signOutEverywhereRequest,

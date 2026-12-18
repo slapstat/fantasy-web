@@ -8,8 +8,7 @@ import { draftAnalysisEnabledGuard } from './guards/draft-analysis-enabled.guard
 import { startBenchEnabledGuard } from './guards/start-bench-enabled.guard';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
-import { DESCRIPTION, INDEXABLE } from './shared/crawl-tags';
-import { INDEXABLE_PAGES } from './shared/crawl-pages';
+import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
 /**
@@ -196,38 +195,13 @@ export const routes: Routes = [
   servedByReact('feedback'),
   // The profile is React's now (app/routes/profile), signed in as it was here.
   servedByReact('profile'),
-  // Not indexable: a sign-in form has nothing to find in search, and while it was indexed Google
-  // folded it into the home page as a duplicate.
-  {
-    path: 'login',
-    loadComponent: () => import('./auth/login/login').then((m) => m.LoginComponent),
-  },
-  {
-    path: 'register',
-    loadComponent: () => import('./auth/register/register').then((m) => m.RegisterComponent),
-    title: INDEXABLE_PAGES['/register'].title,
-    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/register'].description },
-  },
-  {
-    path: 'auth/google/callback',
-    loadComponent: () =>
-      import('./auth/google-callback/google-callback').then((m) => m.GoogleCallbackComponent),
-  },
-  {
-    path: 'forgot-password',
-    loadComponent: () =>
-      import('./auth/forgot-password/forgot-password').then((m) => m.ForgotPasswordComponent),
-  },
-  {
-    path: 'reset-password',
-    loadComponent: () =>
-      import('./auth/reset-password/reset-password').then((m) => m.ResetPasswordComponent),
-  },
-  {
-    path: 'verify-email',
-    loadComponent: () =>
-      import('./auth/verify-email/verify-email').then((m) => m.VerifyEmailComponent),
-  },
+  // The account pages are React's now (app/auth/), /register prerendered there as it was here.
+  servedByReact('login'),
+  servedByReact('register'),
+  servedByReact('auth/google/callback'),
+  servedByReact('forgot-password'),
+  servedByReact('reset-password'),
+  servedByReact('verify-email'),
   // Last, and matching everything left. Without it the router threw NG04002 on any address
   // the app does not have — a mistyped URL, a link to a page that has since been renamed, a
   // crawler guessing — which reported to Sentry as an application error and left the visitor

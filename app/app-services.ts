@@ -5,6 +5,7 @@ import { createAccountStore } from './account/account-store';
 import { createEntitlementStore } from './account/entitlement-store';
 import type { paths } from './api/schema';
 import { createFeatures } from './features/features';
+import { acceptLikeAngular } from './http/accept';
 import { createApiFetch } from './http/api-fetch';
 import { unwrap } from './http/http-error';
 import { analytics, reporter } from './reporting/reporting';
@@ -55,6 +56,7 @@ export const api = createClient<paths>({
   baseUrl: environment.rootUrl,
   fetch: createApiFetch({ session }),
 });
+api.use(acceptLikeAngular);
 
 export const features = createFeatures(() => unwrap(api.GET('/api/v1/features')));
 
