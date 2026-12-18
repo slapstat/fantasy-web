@@ -1,9 +1,9 @@
 import { afterNextRender, Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { TooltipDirective } from '../../../../shared/tooltip/tooltip.directive';
 import { IconComponent } from '../../../../shared/icon/icon';
+import { PlatformName } from '../league-sync-rules';
 
-/** How a platform is named in a sentence. */
-export type PlatformName = 'Yahoo' | 'ESPN';
+export type { PlatformName } from '../league-sync-rules';
 
 /**
  * Asked when the user opens the other platform's tab while a league is synced: the settings can

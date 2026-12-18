@@ -55,6 +55,25 @@ declare module 'react' {
       'app-admin': CustomElement;
       'app-admin-premium': CustomElement;
       'app-feedback': CustomElement;
+      'app-whos-hot': CustomElement;
+      'app-game-range-selector': CustomElement;
+      'app-hot-players-table': CustomElement;
+      'app-league-import-button': CustomElement;
+      'app-league-sync-dialog': CustomElement;
+      'app-league-sync': CustomElement;
+      'app-yahoo-league-sync': CustomElement;
+      'app-espn-league-sync': CustomElement;
+      'app-platform-switch-dialog': CustomElement;
+      'app-platform-tabs': CustomElement;
+      'app-synced-line': CustomElement;
+      'app-notice': CustomElement;
+      'app-espn-cookie-help': CustomElement;
+      'app-toggle-switch': CustomElement;
+      'app-position-filter': CustomElement;
+      'app-team-filter': CustomElement;
+      'app-player-picker': CustomElement;
+      'app-position-chips': CustomElement;
+      'app-team-logo': CustomElement;
     }
   }
 }

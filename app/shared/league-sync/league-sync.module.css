@@ -1,0 +1,19 @@
+/* src/app/draft-projection/projection-settings-section/league-sync/league-sync.css; `.host` is
+   the `<app-league-sync>` element (Angular's `:host`), and `app-synced-line` the lines drawn in
+   its own template, which are the host's children (Angular's emulated encapsulation scoped the
+   element selector to them). */
+
+.host {
+  display: block;
+}
+
+.league-sync-hint {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* A link whose platform has no tab here: the same synced line that platform's own tab would show. */
+.host > app-synced-line {
+  margin-bottom: var(--space-2);
+}

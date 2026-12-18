@@ -12,37 +12,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, switchMap } from 'rxjs';
 import { EspnService } from '../../../services/espn.service';
 import { LeagueChoiceService } from '../../../services/league-choice.service';
-import { LeagueProjectionSettingsResponse } from '../../../api/models/league-projection-settings-response';
 import { LoadingIndicatorComponent } from '../../../shared/loading-indicator/loading-indicator';
 import { SyncedLineComponent } from '../../../shared/synced-line/synced-line';
 import { EspnCookieHelpComponent } from '../../../shared/espn-cookie-help/espn-cookie-help';
 import { CookieFieldDirective } from '../../../shared/cookie-field/cookie-field';
+import {
+  chosenEspnLeagueName,
+  ESPN_CARD_TITLES,
+  ESPN_READ_BUTTONS,
+  EspnLeaguePurpose,
+  EspnSyncResult,
+  espnSyncErrorMessage,
+} from './espn-league';
 
-/**
- * What the league is read for: its settings, imported into a board; its teams, ranked by Team
- * Power Rankings; or its free agents, planned by the Streamer Planner. The form, the cookies and
- * the errors are the same every way; only what the card is called and what its button says differ.
- */
-export type EspnLeaguePurpose = 'settings' | 'rankings' | 'planner';
-
-const TITLES: Record<EspnLeaguePurpose, string> = {
-  settings: 'Sync from your ESPN league',
-  rankings: 'Rank your ESPN league',
-  planner: 'Plan from your ESPN league',
-};
-
-/** What the button says on a page that reads the league rather than importing its settings. */
-const READ_BUTTONS: Record<Exclude<EspnLeaguePurpose, 'settings'>, string> = {
-  rankings: 'Show rankings',
-  planner: 'Show free agents',
-};
-
-export interface EspnSyncResult {
-  settings: LeagueProjectionSettingsResponse;
-  leagueId: string;
-  /** ESPN's own name for the league. Absent only if ESPN returned a league without one. */
-  leagueName?: string;
-}
+export type { EspnLeaguePurpose, EspnSyncResult } from './espn-league';
 
 /**
  * Sync a chosen ESPN league's scoring + roster settings into the projection. ESPN has no OAuth,
@@ -128,11 +111,11 @@ export class EspnLeagueSyncComponent implements OnInit {
     return id !== '' && id !== (this.syncedLeagueId() ?? this.lastLeagueId());
   });
 
-  readonly title = computed(() => TITLES[this.purpose()]);
+  readonly title = computed(() => ESPN_CARD_TITLES[this.purpose()]);
   /** The button's words where the league is read rather than imported; null on the import. */
   readonly readButton = computed(() => {
     const purpose = this.purpose();
-    return purpose === 'settings' ? null : READ_BUTTONS[purpose];
+    return purpose === 'settings' ? null : ESPN_READ_BUTTONS[purpose];
   });
 
   ngOnInit(): void {
@@ -188,7 +171,7 @@ export class EspnLeagueSyncComponent implements OnInit {
         this.choice.choose({
           platform: 'ESPN',
           leagueId,
-          name: settings.leagueName ?? `ESPN league ${leagueId}`,
+          name: chosenEspnLeagueName(settings.leagueName, leagueId),
         });
         this.synced.emit({ settings, leagueId, leagueName: settings.leagueName });
       },
@@ -211,15 +194,6 @@ export class EspnLeagueSyncComponent implements OnInit {
   }
 
   private messageForError(err: unknown, hadCredentials: boolean): string {
-    const status = err instanceof HttpErrorResponse ? err.status : 0;
-    if (status === 400) {
-      return hadCredentials
-        ? 'ESPN did not accept those cookies. Check the league ID and make sure espn_s2 and SWID were copied in full.'
-        : 'This league is private. Add your espn_s2 and SWID cookies, then sync again.';
-    }
-    if (status === 404) {
-      return 'No ESPN league found for that id.';
-    }
-    return "Couldn't load the league settings from ESPN. Please try again.";
+    return espnSyncErrorMessage(err instanceof HttpErrorResponse ? err.status : 0, hadCredentials);
   }
 }

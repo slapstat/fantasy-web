@@ -8,25 +8,14 @@ import {
   Signal,
   signal,
 } from '@angular/core';
-
-/** A row's height before one has been measured: a compact row with a headshot. */
-const ESTIMATED_ROW_PX = 45;
-
-/**
- * Rows drawn beyond each edge of the screen, so a scroll uncovers rows that are already there.
- * Kept small: a jump past it redraws the whole window, and at 4x CPU throttle 20 rows a side
- * made a fast scroll hitch for up to 160 ms where 10 kept it near 100.
- */
-const OVERSCAN_ROWS = 10;
-
-/**
- * The window's edges move in steps of this many rows. It keeps a slow scroll from redrawing on
- * every event, and it is even, so the drawn rows keep the stripes `:nth-child(even)` gives them.
- */
-const EDGE_STEP_ROWS = 10;
-
-/** Rows drawn before anything has been measured — the top of the list, about a screen and more. */
-const INITIAL_ROWS = 60;
+import {
+  ColumnFloors,
+  ESTIMATED_ROW_PX,
+  INITIAL_ROWS,
+  isNewRowHeight,
+  measureDrawnRows,
+  rowRangeAround,
+} from './row-window-geometry';
 
 export interface RowWindow<T> {
   /** The rows to draw, a slice of the whole list. */
@@ -78,13 +67,7 @@ export function rowWindow<T>(
     }
     // Where row 0 would sit: the drawn rows' top, less the spacer standing in above them.
     const top = element.getBoundingClientRect().top - before();
-    const height = rowHeight();
-    const first = Math.floor(-top / height) - OVERSCAN_ROWS;
-    const last = Math.ceil((window.innerHeight - top) / height) + OVERSCAN_ROWS;
-    const next = {
-      start: Math.max(Math.floor(first / EDGE_STEP_ROWS) * EDGE_STEP_ROWS, 0),
-      end: Math.max(Math.ceil(last / EDGE_STEP_ROWS) * EDGE_STEP_ROWS, 0),
-    };
+    const next = rowRangeAround(top, rowHeight(), window.innerHeight);
     const current = range();
     if (next.start !== current.start || next.end !== current.end) {
       range.set(next);
@@ -101,37 +84,15 @@ export function rowWindow<T>(
     }
   };
 
-  let floorCells: readonly HTMLTableCellElement[] = [];
-  let floors: number[] = [];
+  const floors = new ColumnFloors();
   afterEveryRender({
     // Reads only: how tall the drawn rows are, and how wide each column came out.
-    earlyRead: () => {
-      const element = body()?.nativeElement;
-      const drawn = element?.children.length ?? 0;
-      const measured = drawn ? element!.getBoundingClientRect().height / drawn : 0;
-      const cells = element?.closest('table')?.tHead?.rows[0]?.cells;
-      const widths = cells ? Array.from(cells, (cell) => cell.getBoundingClientRect().width) : [];
-      return { measured, cells, widths };
-    },
+    earlyRead: () => measureDrawnRows(body()?.nativeElement),
     write: ({ measured, cells, widths }) => {
       if (cells) {
-        // Other header cells than last time: a column was added, dropped or swapped, and the old
-        // floors belong to columns that are gone.
-        const current = Array.from(cells);
-        if (current.length !== floorCells.length || current.some((c, i) => c !== floorCells[i])) {
-          floorCells.forEach((cell) => (cell.style.minWidth = ''));
-          floorCells = current;
-          floors = current.map(() => 0);
-        }
-        widths.forEach((width, index) => {
-          if (width > floors[index] + 0.5) {
-            floors[index] = width;
-            current[index].style.minWidth = `${width}px`;
-          }
-        });
+        floors.hold(cells, widths);
       }
-      // jsdom lays nothing out; a zero is no measurement.
-      if (measured > 0 && Math.abs(measured - rowHeight()) > 0.5) {
+      if (isNewRowHeight(measured, rowHeight())) {
         rowHeight.set(measured);
       }
       // The list may have grown or shrunk under the window (a step, a filter), or the rows turned

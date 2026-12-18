@@ -1,0 +1,50 @@
+/* src/app/draft-projection/projection-settings-section/toggle-switch/toggle-switch.css; `.host`
+   is the `<app-toggle-switch>` element (Angular's `:host`). */
+
+.host {
+  --toggle-width: 44px;
+  --toggle-height: 24px;
+  --toggle-border-radius: 12px;
+  --toggle-on-color: #0f3460;
+  --toggle-thumb-size: 18px;
+  --toggle-thumb-translate: 20px;
+}
+
+.toggle-switch {
+  flex-shrink: 0;
+  width: var(--toggle-width, 44px);
+  height: var(--toggle-height, 24px);
+  padding: 0;
+  border: none;
+  appearance: none;
+  border-radius: var(--toggle-border-radius, 12px);
+  background: #c8d0e0;
+  position: relative;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+
+.toggle-switch.on {
+  background: var(--toggle-on-color, #0f3460);
+}
+
+.toggle-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: var(--toggle-thumb-size, 18px);
+  height: var(--toggle-thumb-size, 18px);
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch.on .toggle-thumb {
+  transform: translateX(var(--toggle-thumb-translate, 20px));
+}

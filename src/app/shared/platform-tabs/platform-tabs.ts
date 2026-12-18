@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { YahooMarkComponent } from '../yahoo-mark/yahoo-mark';
+import { Platform } from './platform';
 
-/** A fantasy platform a league can be read from. */
-export type Platform = 'yahoo' | 'espn';
+export type { Platform } from './platform';
 
 /**
  * The Yahoo / ESPN switch every screen that reads a league from a platform puts above it, so the

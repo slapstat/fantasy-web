@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
+  carryHandBack,
   forgetConnectReturn,
   rememberConnectReturn,
   takeConnectReturn,
@@ -50,5 +51,16 @@ export class YahooConnectReturnService {
 
   forget(): void {
     forgetConnectReturn();
+  }
+
+  /**
+   * Carries the page handed back, not yet claimed, over a navigation that leaves for a page React
+   * serves (`servedByReact`): that page load drops this memory, and the page there asks React's
+   * `returnedTo` (`app/leagues/connect-return.ts`) instead.
+   */
+  carryOver(): void {
+    if (this.handedBack !== null) {
+      carryHandBack(this.handedBack);
+    }
   }
 }

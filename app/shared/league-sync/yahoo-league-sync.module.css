@@ -1,0 +1,59 @@
+/* src/app/draft-projection/projection-settings-section/yahoo-league-sync/yahoo-league-sync.css;
+   `.host` is the `<app-yahoo-league-sync>` element (Angular's `:host`). */
+
+.host {
+  display: block;
+}
+
+.yahoo-sync {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.yahoo-sync-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.yahoo-sync-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.yahoo-sync-select {
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  max-width: 14rem;
+}
+
+.yahoo-sync-status {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.yahoo-sync-error {
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+  margin: 0;
+}
+
+.yahoo-sync-muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

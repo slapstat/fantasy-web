@@ -14,19 +14,15 @@ import { YahooService } from '../../../services/yahoo.service';
 import { YahooConnectReturnService } from '../../../services/yahoo-connect-return.service';
 import { environment } from '../../../../environments/environment';
 import { LeagueSummary } from '../../../api/models/league-summary';
-import { LeagueProjectionSettingsResponse } from '../../../api/models/league-projection-settings-response';
 import { YahooSync } from '../../../api/models/yahoo-sync';
 import { LoadingIndicatorComponent } from '../../../shared/loading-indicator/loading-indicator';
 import { SyncedLineComponent } from '../../../shared/synced-line/synced-line';
 import { isYahooRefusal } from '../../../shared/yahoo-refused';
 import { leaveFor } from '../../../shared/leave-for';
 import { YahooMarkComponent } from '../../../shared/yahoo-mark/yahoo-mark';
+import { YahooSyncResult } from './yahoo-sync-result';
 
-export interface YahooSyncResult {
-  settings: LeagueProjectionSettingsResponse;
-  leagueName: string;
-  leagueKey: string;
-}
+export type { YahooSyncResult } from './yahoo-sync-result';
 
 /**
  * Connect a user's own Yahoo account and copy a chosen league's scoring + roster settings
