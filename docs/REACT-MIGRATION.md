@@ -246,7 +246,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | done (#1298) |
 | 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
-| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#WAVE4PR) |
+| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | in review (#1304) |
 | 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
 | 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
