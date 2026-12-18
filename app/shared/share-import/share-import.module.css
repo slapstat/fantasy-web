@@ -1,0 +1,57 @@
+/* src/app/shared/share-import/share-import.css, as it is. */
+
+/* A form field's label, the same as the name field's on the new-projection page and the preview's
+   on the draft picker. It used to be a step larger and darker, which made it read as a heading
+   from some other component rather than the label of the field under it. */
+.import-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-subtle);
+}
+
+.import-controls {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* One height for the field and Import. The flex row stretches Import to the field's height on a
+   shared row; this keeps them equal when they wrap onto rows of their own. */
+.import-input,
+.import-controls .btn {
+  box-sizing: border-box;
+  height: 2.25rem;
+}
+
+/* The width of the name field above it (projection-create.css), not the whole column: stretched
+   across a 1100px page the field broke out of the form's left edge and pushed Import out to the
+   far side of the screen. A pasted link is not read back, so it gains nothing from the room. */
+.import-input {
+  flex: 0 1 380px;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+}
+
+.import-input:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.import-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+/* Following a link already followed is not a failure, so the line under the field does not wear
+   the error colour: the user is about to land on the projection they asked for. */
+.import-hint--note {
+  color: var(--color-text-subtle);
+}

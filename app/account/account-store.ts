@@ -28,6 +28,12 @@ export interface AccountDeps {
   readonly getAccount: () => Promise<AccountResponse>;
   /** GET /api/v1/account/avatar: the picture, or null for the empty 204 of an account without one. */
   readonly getAvatar: () => Promise<Blob | null>;
+  /** PUT /api/v1/account/username. */
+  readonly putUsername: (username: string) => Promise<AccountResponse>;
+  /** PUT /api/v1/account/avatar, the picture as the form's `file`. */
+  readonly putAvatar: (picture: Blob) => Promise<void>;
+  /** DELETE /api/v1/account/avatar. */
+  readonly deleteAvatar: () => Promise<void>;
   readonly createObjectURL: (picture: Blob) => string;
   readonly revokeObjectURL: (url: string) => void;
 }
@@ -47,6 +53,11 @@ export interface AccountStore {
   follow(): void;
   load(): Promise<AccountResponse>;
   loadAvatar(): Promise<Blob | null>;
+  /** Sets the public name, and remembers the profile the BFF answers with. */
+  setUsername(username: string): Promise<AccountResponse>;
+  /** Uploads the picture, and shows it from then on without fetching it back. */
+  setAvatar(picture: Blob): Promise<void>;
+  removeAvatar(): Promise<void>;
 }
 
 /**
@@ -116,5 +127,12 @@ export function createAccountStore(deps: AccountDeps): AccountStore {
     },
     load,
     loadAvatar,
+    setUsername: (username) =>
+      deps.putUsername(username).then((account) => {
+        remember(account);
+        return account;
+      }),
+    setAvatar: (picture) => deps.putAvatar(picture).then(() => rememberAvatar(picture)),
+    removeAvatar: () => deps.deleteAvatar().then(() => rememberAvatar(null)),
   };
 }

@@ -106,6 +106,27 @@ describe('reactInitial', () => {
     expect(reactInitial(build)).toEqual({ 'index.html': routes.length + 100 + 10 + 40 + 2 });
   });
 
+  // A prerendered page is served for its own address only, and loads that route's modules itself.
+  it('counts what a prerendered page loads, and no other route', () => {
+    file(
+      'privacy/index.html',
+      '<script>window.__reactRouterContext = {"ssr":false,"isSpaMode":false};</script>' +
+        '<script type="module">import "/react-assets/manifest-1.js"; ' +
+        'import "/react-assets/root.js"; import "/react-assets/light.js";</script>',
+    );
+    const routes = manifest({
+      root: { module: '/react-assets/root.js' },
+      light: { parentId: 'root', module: '/react-assets/light.js' },
+      heavy: { parentId: 'root', module: '/react-assets/heavy.js' },
+    });
+    file('react-assets/manifest-1.js', routes);
+    file('react-assets/root.js', 10);
+    file('react-assets/light.js', 5);
+    file('react-assets/heavy.js', 40);
+
+    expect(reactInitial(build)).toEqual({ 'privacy/index.html': routes.length + 10 + 5 });
+  });
+
   it('refuses a page that loads no React Router manifest, and a build with no page', () => {
     expect(() => reactInitial(build)).toThrow('has no page');
 

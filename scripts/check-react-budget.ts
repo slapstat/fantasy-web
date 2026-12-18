@@ -2,9 +2,9 @@
  * Fails when a React page loads more before it shows than an Angular page did (docs/REACT-
  * MIGRATION.md): Angular's initial total before the move is the ceiling, so moving a page to React
  * can never make it heavier to open. A React page counts the scripts and styles its HTML loads and
- * the modules of the heaviest route it can open on, its parents' included; Angular's, counted the
- * same way from its index.csr.html, is printed beside it. Bytes as written to disk, as `ng build`
- * reports its initial total.
+ * the modules of the heaviest route it can open on, its parents' included (a prerendered page
+ * opens on its own only); Angular's, counted the same way from its index.csr.html, is printed
+ * beside it. Bytes as written to disk, as `ng build` reports its initial total.
  *
  *   node scripts/check-react-budget.ts [angular-browser-build] [react-client-build]
  */
@@ -134,7 +134,8 @@ export function reactInitial(clientDir: string): Record<string, number> {
     if (!file.endsWith('.html')) {
       continue;
     }
-    const own = new Set(filesOf(readFileSync(join(clientDir, file), 'utf8')));
+    const html = readFileSync(join(clientDir, file), 'utf8');
+    const own = new Set(filesOf(html));
     const manifestFile = [...own].find((address) => address.includes('/manifest-'));
     if (!manifestFile) {
       throw new Error(`${file} loads no React Router manifest`);
@@ -144,10 +145,13 @@ export function reactInitial(clientDir: string): Record<string, number> {
         .replace(/^window\.__reactRouterManifest=/, '')
         .replace(/;\s*$/, ''),
     ) as { routes: Record<string, ManifestRoute> };
-    // The SPA page opens on whichever route the address names: count the heaviest.
+    // The SPA page opens on whichever route the address names: count the heaviest. A prerendered
+    // page opens only on the route it was rendered for, whose modules its HTML loads already, so
+    // another route's are loaded after it shows, on a link followed.
+    const prerendered = html.includes('"isSpaMode":false');
     const heaviest = Math.max(
       0,
-      ...Object.keys(manifest.routes).map((id) =>
+      ...Object.keys(prerendered ? {} : manifest.routes).map((id) =>
         sizeOf(
           clientDir,
           [...routeFiles(manifest.routes, id)].filter((address) => !own.has(address)),

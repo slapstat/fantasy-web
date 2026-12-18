@@ -20,6 +20,17 @@ declare module 'react' {
       'ng-icon': CustomElement;
       'app-player-headshot': CustomElement;
       'app-loading-indicator': CustomElement;
+      'app-error-state': CustomElement;
+      'app-help-tip': CustomElement;
+      'app-home': CustomElement;
+      'app-projection-import': CustomElement;
+      'app-share-import': CustomElement;
+      'app-spreadsheet-import-button': CustomElement;
+      'app-spreadsheet-import-dialog': CustomElement;
+      'app-profile': CustomElement;
+      'app-avatar-crop-dialog': CustomElement;
+      'app-projection-list': CustomElement;
+      'app-share-dialog': CustomElement;
       'router-outlet': CustomElement;
       'app-lazy-environment-banner': CustomElement;
       'app-environment-banner': CustomElement;

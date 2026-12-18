@@ -1,0 +1,32 @@
+/* src/app/shared/help-tip/help-tip.css; `.host` is the `<app-help-tip>` element (Angular's `:host`). */
+
+.host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* The class twice: Angular's `.help-trigger[_ngcontent-…]` weighs two, and with one the round
+   shape would lose to `button:focus-visible` in styles.css whenever the trigger has the focus. */
+.help-trigger.help-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+  color: var(--color-text-subtle);
+  cursor: help;
+}
+
+.help-trigger:hover {
+  color: var(--color-text-muted);
+}
+
+.help-trigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

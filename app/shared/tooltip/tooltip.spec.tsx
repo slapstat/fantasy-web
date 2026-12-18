@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
-import { Tooltip, type TooltipText } from './tooltip';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadTooltips, Tooltip, type TooltipText } from './tooltip';
 
 function Host({ text }: { readonly text: TooltipText | null }) {
   return (
@@ -23,6 +23,11 @@ function setup(initial: TooltipText | null) {
 const bubbleText = () => document.querySelector('[role="tooltip"]')?.textContent ?? '';
 
 describe('Tooltip', () => {
+  // The bubble's code arrives with the first tooltip drawn; the specs hover once it has.
+  beforeAll(async () => {
+    await loadTooltips();
+  });
+
   it('describes the host for screen readers only while there is text', () => {
     const { button, setText } = setup('Over 100%');
     expect(button.getAttribute('aria-describedby')).toBeTruthy();
@@ -66,6 +71,51 @@ describe('Tooltip', () => {
 
     setText(null);
     await waitFor(() => expect(bubbleText()).not.toContain('Over 100%'));
+  });
+
+  // CDK's AriaDescriber describes nothing a screen reader would read twice.
+  it('describes nothing a trigger says already, or a tip of only spaces', () => {
+    const { rerender } = render(
+      <Tooltip text="Copy link">
+        <button type="button" aria-label="Copy link" />
+      </Tooltip>,
+    );
+    const copy = screen.getByRole('button', { name: 'Copy link' });
+    expect(copy.getAttribute('aria-describedby')).toBeNull();
+
+    rerender(
+      <Tooltip text="Copied">
+        <button type="button" aria-label="Copy link" />
+      </Tooltip>,
+    );
+    expect(document.getElementById(copy.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'Copied',
+    );
+
+    rerender(
+      <Tooltip text="  ">
+        <button type="button" aria-label="Copy link" />
+      </Tooltip>,
+    );
+    expect(copy.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('leaves Escape to the page while it shows', async () => {
+    const pageEscape = vi.fn<(event: KeyboardEvent) => void>();
+    document.addEventListener('keydown', pageEscape);
+    try {
+      const { button } = setup('Over 100%');
+      await userEvent.hover(button);
+      await waitFor(() => expect(bubbleText()).toContain('Over 100%'));
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(pageEscape).toHaveBeenCalledTimes(1);
+      expect(pageEscape.mock.calls[0]?.[0].defaultPrevented).toBe(false);
+      expect(bubbleText()).toContain('Over 100%');
+    } finally {
+      document.removeEventListener('keydown', pageEscape);
+    }
   });
 
   it('shows a list tip as one bullet per item, and describes it as one line', async () => {

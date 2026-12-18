@@ -7,6 +7,9 @@ export default [
   layout('shell/shell.tsx', [
     route('privacy', 'routes/privacy/privacy.tsx'),
     route('terms', 'routes/terms/terms.tsx'),
+    route('home', 'routes/home/home.tsx'),
+    route('projections', 'routes/projections/projections.tsx'),
+    route('profile', 'routes/profile/profile.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   route('*', 'routes/other-app.tsx'),

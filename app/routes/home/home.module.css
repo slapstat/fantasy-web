@@ -1,0 +1,201 @@
+/* src/app/home/home.css, as it is. */
+
+.home {
+  /* The width of the projections list and the new-projection page, so moving between them does
+     not shift the layout. */
+  max-width: var(--page-width-narrow);
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.page-header h1 {
+  margin: 0;
+  color: var(--color-primary);
+  text-wrap: balance;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* A child, where Angular's scoped rule reached no further than the page's own headings: a module's
+   descendant rule would also restyle the spreadsheet import dialog's title, drawn inside a panel. */
+.panel > h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+/* The projection updated last, across the top: the way back into work in progress. */
+
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.resume-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.eyebrow {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-subtle);
+}
+
+.resume-name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.status {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+
+.status-done {
+  color: var(--color-success);
+}
+
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The features, side by side and alike: none of them is the step before another. */
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 760px) {
+  .features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.feature {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+  display: grid;
+  place-items: center;
+}
+
+.feature h2 {
+  margin-top: var(--space-1);
+  font-size: 1.05rem;
+}
+
+.feature p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  max-width: 46ch;
+}
+
+.feature-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* The AI projection: the one dark card, with a filled gold button (navy text on it reads 6.7:1). */
+
+.feature-ai {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.feature-ai .feature-icon {
+  background: rgba(230, 184, 74, 0.16);
+  color: var(--color-gold);
+}
+
+.feature-ai h2 {
+  color: var(--color-text-on-dark);
+}
+
+.feature-ai p {
+  color: var(--color-text-on-dark-muted);
+}
+
+/* Each class twice: Angular's `.btn-gold[_ngcontent-…]` weighs two, and with one this rule would
+   tie with `.btn` in styles.css, which sets the border too. */
+.btn-gold.btn-gold {
+  background: var(--color-gold);
+  color: var(--color-primary);
+  border-color: var(--color-gold);
+}
+
+.btn-gold:hover {
+  filter: brightness(1.08);
+}
+
+/* The secondary button on the dark card: `btn-secondary` is a white surface, which would outweigh
+   the gold one beside it, so this is an outline (white text on the navy reads 12.5:1). */
+
+.btn-on-dark.btn-on-dark {
+  background: transparent;
+  color: var(--color-text-on-dark);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.btn-on-dark:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--color-text-on-dark);
+}
+
+.btn-gold:focus-visible,
+.btn-on-dark:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* The share link, after the features: it is used less often than any of them. */
+
+.share {
+  padding: var(--space-4) var(--space-5);
+}

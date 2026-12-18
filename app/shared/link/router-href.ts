@@ -21,12 +21,60 @@ export function routerHref(
   return path + search + fragment;
 }
 
-/** Angular's `encodeUriQuery`. */
-function encodeQuery(value: string): string {
+/**
+ * The address Angular's router gives a guard as `state.url` for a URL the browser asked for: each
+ * part decoded and written again by Angular's URL serializer, so `a%20b` and `a+b` in the query
+ * both come out `a%20b`, a repeated query key stays repeated, and a trailing slash is dropped as
+ * Angular's `Location` drops it. `fragment` is the `#…` part, or empty for none.
+ */
+export function routerUrl(url: URL, fragment: string): string {
+  let path = url.pathname;
+  while (path.length > 1 && path.endsWith('/')) {
+    path = path.slice(0, -1);
+  }
+  path = path
+    .split('/')
+    .map((segment) => encodeSegment(decodeOrKeep(segment)))
+    .join('/');
+  // Gathered into an object as Angular's parser gathers them, so the keys come out in its order:
+  // a repeated key's values together, at its first place, and keys that read as integers first.
+  const params: Record<string, string[]> = {};
+  for (const [key, value] of url.searchParams) {
+    params[key] = [...(params[key] ?? []), value];
+  }
+  const query = Object.entries(params)
+    .flatMap(([key, values]) => values.map((value) => `${encodeQuery(key)}=${encodeQuery(value)}`))
+    .join('&');
+  const hash = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  return path + (query ? '?' + query : '') + (fragment ? '#' + encodeURI(decodeOrKeep(hash)) : '');
+}
+
+function decodeOrKeep(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/** Angular's `encodeUriString`, which its query and its path segments start from. */
+function encodeUriString(value: string): string {
   return encodeURIComponent(value)
     .replaceAll('%40', '@')
     .replaceAll(/%3A/gi, ':')
     .replaceAll('%24', '$')
-    .replaceAll(/%2C/gi, ',')
-    .replaceAll(/%3B/gi, ';');
+    .replaceAll(/%2C/gi, ',');
+}
+
+/** Angular's `encodeUriQuery`. */
+function encodeQuery(value: string): string {
+  return encodeUriString(value).replaceAll(/%3B/gi, ';');
+}
+
+/** Angular's `encodeUriSegment`. */
+function encodeSegment(value: string): string {
+  return encodeUriString(value)
+    .replaceAll('(', '%28')
+    .replaceAll(')', '%29')
+    .replaceAll(/%26/gi, '&');
 }

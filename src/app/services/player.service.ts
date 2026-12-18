@@ -6,11 +6,9 @@ import { getSkaters } from '../api/fn/players/get-skaters';
 import { getGoalies } from '../api/fn/players/get-goalies';
 import { getRookies } from '../api/fn/players/get-rookies';
 import { getInjuries } from '../api/fn/players/get-injuries';
-import { SkaterResponse } from '../api/models/skater-response';
-import { GoalieResponse } from '../api/models/goalie-response';
 import { PlayerInjury } from '../api/models/player-injury';
 import { Goalie, Player, Skater } from '../models/player.model';
-import { environment } from '../../environments/environment';
+import { goalieResponseToGoalie, skaterResponseToSkater } from './player-responses';
 
 @Injectable({
   providedIn: 'root',
@@ -72,41 +70,4 @@ export class PlayerService {
       ),
     );
   }
-}
-
-/**
- * A headshot arrives either as a path relative to the API base — which stays correct whichever
- * environment served it — or as an absolute URL when the picture lives on the platform's own
- * image CDN and the browser should fetch it there rather than through the BFF. Everything
- * downstream — the table, the draft board, a shared projection's snapshot — just reads
- * `headshot`.
- */
-function headshotUrl(pathOrUrl: string | undefined): string | undefined {
-  if (!pathOrUrl) {
-    return undefined;
-  }
-  return /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${environment.apiUrl}${pathOrUrl}`;
-}
-
-function skaterResponseToSkater(skater: SkaterResponse): Skater {
-  return {
-    type: 'skater',
-    id: skater.id,
-    name: skater.name,
-    teamAbbrev: skater.teamAbbrev,
-    headshot: headshotUrl(skater.headshot),
-    positions: new Set(skater.positions),
-    stats: skater.stats,
-  };
-}
-
-function goalieResponseToGoalie(goalie: GoalieResponse): Goalie {
-  return {
-    type: 'goalie',
-    id: goalie.id,
-    name: goalie.name,
-    teamAbbrev: goalie.teamAbbrev,
-    headshot: headshotUrl(goalie.headshot),
-    stats: goalie.stats,
-  };
 }

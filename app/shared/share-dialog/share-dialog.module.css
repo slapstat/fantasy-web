@@ -1,0 +1,148 @@
+/* src/app/draft-projection/share-dialog/share-dialog.css, with one rule's class doubled (below). */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog-card {
+  width: min(480px, 100%);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dialog-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem -0.25rem 0 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.dialog-body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.link-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.link-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+/* The class twice: Angular's `.copy-button[_ngcontent-…]` weighs two, and with one its corners
+   would lose to `button:focus-visible` in styles.css whenever it has the focus. */
+.copy-button.copy-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  background: none;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.copy-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.copy-button.copied {
+  color: var(--color-success);
+}
+
+.username-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.username-input {
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+.username-hint {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.share-error {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+@media (max-width: 640px) {
+  .dialog-actions {
+    justify-content: stretch;
+  }
+
+  .dialog-actions .btn {
+    flex: 1 1 auto;
+  }
+}

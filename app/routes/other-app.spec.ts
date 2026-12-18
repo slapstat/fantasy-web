@@ -8,9 +8,18 @@ vi.mock('../../src/app/shared/route-owners', () => ({
 
 const { clientLoader } = await import('./other-app');
 
-/** A browser on a React page, with a navigation under way to a URL with the fragment `hash`. */
-function browserOn(pathname: string, hash = '') {
-  const location = { origin: 'http://localhost', pathname, href: '', reload: vi.fn() };
+/**
+ * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a link
+ * followed (`PUSH`), unless `historyAction` says the navigation takes the current entry's place.
+ */
+function browserOn(pathname: string, hash = '', historyAction = 'PUSH') {
+  const location = {
+    origin: 'http://localhost',
+    pathname,
+    href: '',
+    reload: vi.fn(),
+    replace: vi.fn(),
+  };
   const listeners: ((event: { persisted: boolean }) => void)[] = [];
   vi.stubGlobal('window', {
     location,
@@ -20,7 +29,9 @@ function browserOn(pathname: string, hash = '') {
       }
     },
     removeEventListener: vi.fn(),
-    __reactRouterDataRouter: { state: { navigation: { location: { hash } } } },
+    __reactRouterDataRouter: {
+      state: { initialized: true, navigation: { historyAction, location: { hash } } },
+    },
   });
   const pageshow = (persisted: boolean) => listeners.forEach((listener) => listener({ persisted }));
   return { location, pageshow };
@@ -38,6 +49,17 @@ describe('a URL React has no page for', () => {
     const pending = load('http://localhost/terms?from=privacy');
 
     expect(location.href).toBe('http://localhost/terms?from=privacy#refunds');
+    expect(await Promise.race([pending, Promise.resolve('still waiting')])).toBe('still waiting');
+  });
+
+  /** As Angular's router replaces the entry when a guard turns the first navigation away. */
+  it('takes the current entry for a navigation that was to replace it', async () => {
+    const { location } = browserOn('/home', '', 'REPLACE');
+
+    const pending = load('http://localhost/login?returnUrl=%2Fhome');
+
+    expect(location.replace).toHaveBeenCalledWith('http://localhost/login?returnUrl=%2Fhome');
+    expect(location.href).toBe('');
     expect(await Promise.race([pending, Promise.resolve('still waiting')])).toBe('still waiting');
   });
 

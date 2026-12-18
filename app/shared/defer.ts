@@ -36,8 +36,16 @@ export function useDeferWhen(condition: boolean): boolean {
 export interface DeferredModule<T> {
   /** Starts the load once drawn, and gives the module once it is in; null until then. */
   (): T | null;
-  /** Loads the module now, for whatever is about to need it (and for specs). */
-  readonly load: () => Promise<void>;
+  /**
+   * Loads the module now, for whatever is about to need it (and for specs): the module, or null
+   * when the load failed (and was reported).
+   */
+  readonly load: () => Promise<T | null>;
+  /**
+   * Gives the module once something has loaded it, and starts no load of its own: for code a
+   * press brings in (`load()` in the handler), which a page that is never pressed never loads.
+   */
+  readonly useLoaded: () => T | null;
 }
 
 /**
@@ -48,13 +56,17 @@ export interface DeferredModule<T> {
  */
 export function deferredModule<T>(load: () => Promise<T>): DeferredModule<T> {
   const loaded = createStore<T | null>(null);
-  let pending: Promise<void> | null = null;
-  const start = (): Promise<void> => {
+  let pending: Promise<T | null> | null = null;
+  const start = (): Promise<T | null> => {
     pending ??= load().then(
-      (module) => loaded.set(module),
+      (module) => {
+        loaded.set(module);
+        return module;
+      },
       (error: unknown) => {
         pending = null;
         reporter.report(error);
+        return null;
       },
     );
     return pending;
@@ -65,5 +77,6 @@ export function deferredModule<T>(load: () => Promise<T>): DeferredModule<T> {
     }, []);
     return useValue(loaded);
   };
-  return Object.assign(useModule, { load: start });
+  const useLoaded = (): T | null => useValue(loaded);
+  return Object.assign(useModule, { load: start, useLoaded });
 }
