@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { Agent } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin, ProxyOptions } from 'vite';
@@ -10,6 +11,13 @@ import { isReactRoute } from '../src/app/shared/route-owners.ts';
  * Only in development; a build serves React's files from `/react-assets/`.
  */
 export const REACT_DEV_BASE = '/__react/';
+
+/**
+ * How long a connection to ng serve may sit idle before the proxy closes it: under the 5 s after
+ * which ng serve (Node's default) closes it itself, so a request is never sent down a connection
+ * ng serve is closing, which fails it with a reset.
+ */
+export const IDLE_CONNECTION_MS = 4_000;
 
 export interface FrontDoorOptions {
   /** The port `ng serve` listens on behind the front door. */
@@ -45,6 +53,11 @@ export function angularProxy(
     [`^/(?!${REACT_DEV_BASE.slice(1)})`]: {
       target,
       ws: true,
+      // Connections kept open, to ng serve and so to the browser. Without an agent the proxy asks
+      // ng serve to close each one, the browser is told the same, and every one of a page's sixty
+      // modules costs two new connections: a parity run used up Windows' ephemeral ports, a module
+      // was refused, and the Angular page that had asked for it drew nothing at all.
+      agent: new Agent({ keepAlive: true, timeout: IDLE_CONNECTION_MS }),
       // A socket upgrade (no response object) is always Angular's: React's goes to its base.
       bypass: (req, res) =>
         res ? (reactDevPath(req.url ?? '/', isReact) ?? undefined) : undefined,

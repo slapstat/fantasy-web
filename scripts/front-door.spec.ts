@@ -3,7 +3,13 @@ import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer as createViteServer, type ViteDevServer } from 'vite';
-import { angularProxy, frontDoor, REACT_DEV_BASE, reactDevPath } from './front-door';
+import {
+  angularProxy,
+  frontDoor,
+  IDLE_CONNECTION_MS,
+  REACT_DEV_BASE,
+  reactDevPath,
+} from './front-door';
 
 const isReact = (pathname: string) => /^\/privacy\/?$/.test(pathname);
 
@@ -29,9 +35,11 @@ describe('the front door', () => {
   let angular: Server;
   let vite: ViteDevServer;
   let base: string;
+  let angularConnections = 0;
 
   beforeAll(async () => {
     angular = createServer((req, res) => res.end(`angular ${req.url}`));
+    angular.on('connection', () => angularConnections++);
     await new Promise<void>((resolve) => angular.listen(0, '127.0.0.1', resolve));
     const target = `http://127.0.0.1:${(angular.address() as AddressInfo).port}`;
     vite = await createViteServer({
@@ -60,23 +68,39 @@ describe('the front door', () => {
     angular.close();
   });
 
-  const page = (path: string) =>
-    new Promise<string>((resolve, reject) => {
+  const answer = (path: string) =>
+    new Promise<{ body: string; connection: string | undefined }>((resolve, reject) => {
       request(base + path, { headers: { accept: 'text/html' } }, (res) => {
         let body = '';
         res.setEncoding('utf8');
         res.on('data', (chunk: string) => (body += chunk));
-        res.on('end', () => resolve(body));
+        res.on('end', () => resolve({ body, connection: res.headers.connection }));
       })
         .on('error', reject)
         .end();
     });
+  const page = async (path: string) => (await answer(path)).body;
 
   it("gives Angular every page React does not own, and Angular's own files", async () => {
     expect(await page('/')).toBe('angular /');
     expect(await page('/terms?x=1')).toBe('angular /terms?x=1');
     expect(await page('/main.js')).toBe('angular /main.js');
     expect(await page('/@vite/client')).toBe('angular /@vite/client');
+  });
+
+  it("keeps connections open to the browser and to ng serve, as a page's modules arrive", async () => {
+    const before = angularConnections;
+    const answers = [];
+    for (const path of ['/a.js', '/b.js', '/c.js']) {
+      answers.push(await answer(path));
+    }
+
+    expect(answers.map((each) => each.connection)).toEqual(Array(3).fill('keep-alive'));
+    expect(angularConnections - before).toBeLessThanOrEqual(1);
+  });
+
+  it('lets go of an idle connection before ng serve would close it', () => {
+    expect(IDLE_CONNECTION_MS).toBeLessThan(createServer().keepAliveTimeout);
   });
 
   // React Router renders the URL the request arrived with, which is the page's own.
