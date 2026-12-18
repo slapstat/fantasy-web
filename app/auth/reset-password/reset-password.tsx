@@ -60,28 +60,7 @@ export default function ResetPassword() {
     }
   }
 
-  function page() {
-    if (succeeded) {
-      return (
-        <>
-          <h1 className={cx('auth-title')}>Password updated</h1>
-          <p className={cx('auth-subtitle')}>Sign in with your new password.</p>
-          <AppLink to="/login" className={cx('btn btn-primary btn-block btn-lg')}>
-            Go to sign in
-          </AppLink>
-        </>
-      );
-    }
-    if (!hasToken) {
-      return (
-        <>
-          <h1 className={cx('auth-title')}>Invalid link</h1>
-          <AppLink to="/forgot-password" className={cx('btn btn-primary btn-block btn-lg')}>
-            Request a new reset link
-          </AppLink>
-        </>
-      );
-    }
+  function form() {
     return (
       <>
         <h1 className={cx('auth-title')}>Set a new password</h1>
@@ -154,7 +133,32 @@ export default function ResetPassword() {
   return (
     <app-reset-password className={styles['host']}>
       <div className={cx('auth-container')}>
-        <div className={cx('auth-card')}>{page()}</div>
+        <div className={cx('auth-card')}>
+          {succeeded && (
+            <>
+              <h1 className={cx('auth-title')}>Password updated</h1>
+              <p className={cx('auth-subtitle')}>Sign in with your new password.</p>
+              <AppLink to="/login" className={cx('btn btn-primary btn-block btn-lg')}>
+                Go to sign in
+              </AppLink>
+            </>
+          )}
+          {/* The anchors of Angular's `@if`, `@else if` and `@else`, each branch drawn before its
+              own. Resetting removes the focused button with the form, and the next Tab starts
+              from where it was: past "Go to sign in", drawn before the first, so Tab goes on to
+              the footer, as in Angular. */}
+          <template />
+          {!succeeded && !hasToken && (
+            <>
+              <h1 className={cx('auth-title')}>Invalid link</h1>
+              <AppLink to="/forgot-password" className={cx('btn btn-primary btn-block btn-lg')}>
+                Request a new reset link
+              </AppLink>
+            </>
+          )}
+          <template />
+          {!succeeded && hasToken && form()}
+        </div>
       </div>
     </app-reset-password>
   );

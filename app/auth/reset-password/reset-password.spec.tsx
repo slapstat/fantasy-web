@@ -49,6 +49,22 @@ describe('ResetPassword', () => {
     expect(title(container)).toBe('Password updated');
   });
 
+  // Angular's `@if`, `@else if` and `@else` each draw before an anchor of their own: Tab after
+  // resetting starts where the button was, past "Go to sign in" (checked side by side in a
+  // browser).
+  it('draws the success state before the place the form was', async () => {
+    const { container } = render('reset-token');
+    const card = container.querySelector('.auth-card')!;
+    const [first, second] = card.querySelectorAll(':scope > template');
+
+    expect(first?.nextElementSibling).toBe(second);
+    expect(second?.nextElementSibling?.textContent).toBe('Set a new password');
+    await reset(container, 'Newsecret1', 'Newsecret1');
+
+    expect(first?.previousElementSibling?.textContent).toBe('Go to sign in');
+    expect(card.lastElementChild).toBe(second);
+  });
+
   it('does not reset when passwords do not match', async () => {
     const { container } = render('reset-token');
 

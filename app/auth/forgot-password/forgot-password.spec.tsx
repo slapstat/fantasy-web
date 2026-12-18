@@ -89,4 +89,18 @@ describe('ForgotPassword', () => {
       '/login?returnUrl=%2Fhome',
     );
   });
+
+  // Angular's `@if` draws its first branch before an anchor and the form after it: Tab after
+  // sending starts where the button was, past the confirmation (checked side by side in a browser).
+  it('draws the confirmation before the place the form was', async () => {
+    const { container } = renderAt(<ForgotPassword />, '/forgot-password');
+    const card = container.querySelector('.auth-card')!;
+    const anchor = card.querySelector(':scope > template')!;
+
+    expect(anchor.nextElementSibling?.textContent).toBe('Forgot password?');
+    await send(container, 'manager@example.com');
+
+    expect(card.lastElementChild).toBe(anchor);
+    expect(anchor.previousElementSibling?.matches('.auth-footer')).toBe(true);
+  });
 });

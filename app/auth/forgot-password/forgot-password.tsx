@@ -54,7 +54,7 @@ export default function ForgotPassword() {
     <app-forgot-password className={styles['host']}>
       <div className={cx('auth-container')}>
         <div className={cx('auth-card')}>
-          {submitted ? (
+          {submitted && (
             <>
               <h1 className={cx('auth-title')}>Check your email</h1>
               <p className={cx('auth-subtitle')}>
@@ -65,7 +65,13 @@ export default function ForgotPassword() {
                 Back to <AppLink to={toSignIn}>sign in</AppLink>
               </p>
             </>
-          ) : (
+          )}
+          {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the form's
+              after it. Sending removes the focused button with the form, and the next Tab starts
+              from where it was: past the sent view drawn before this, so Tab goes on to the
+              footer, as in Angular. */}
+          <template />
+          {!submitted && (
             <>
               <h1 className={cx('auth-title')}>Forgot password?</h1>
               <p className={cx('auth-subtitle')}>
