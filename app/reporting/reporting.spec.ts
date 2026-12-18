@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** PostHog as the analytics client uses it, answering consent as a visitor decides. */
 const posthog = vi.hoisted(() => {
@@ -52,5 +52,40 @@ describe('reporting', () => {
     expect(() => startReporting()).not.toThrow();
     // An unhandled rejection would fail this run.
     await new Promise((resolve) => setTimeout(resolve));
+  });
+});
+
+describe('consent with PostHog loaded', () => {
+  beforeEach(async () => {
+    await analytics.init();
+    analytics.optIn();
+  });
+
+  it('gives the banner an opt-out and an opt-in, and nothing for a decision that did not change', () => {
+    const seen: unknown[] = [];
+    const stop = consent.subscribe(() => seen.push(consent.get()));
+
+    analytics.optOut();
+    analytics.optOut();
+    analytics.optIn();
+    analytics.optIn();
+    stop();
+
+    expect(seen).toEqual(['denied', 'granted']);
+  });
+
+  it('identifies the account again once the visitor opts in', () => {
+    analytics.optOut();
+    const identify = vi.spyOn(posthog, 'identify');
+    const optIn = vi.spyOn(posthog, 'opt_in_capturing');
+    // PostHog drops an identify while consent is not given, as cookieless mode must.
+    analytics.identify('account-1');
+    identify.mockClear();
+
+    analytics.optIn();
+    analytics.reset();
+
+    expect(identify).toHaveBeenCalledExactlyOnceWith('account-1');
+    expect(optIn.mock.invocationCallOrder[0]).toBeLessThan(identify.mock.invocationCallOrder[0]);
   });
 });
