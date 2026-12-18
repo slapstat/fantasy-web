@@ -6,7 +6,7 @@ import { AppLink } from '../../shared/link/app-link';
 import { withQueryOf } from '../../shared/link/preserve-query';
 import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { auth } from '../auth';
-import styles from '../auth-page.module.css';
+import styles from '../../shared/auth-page/auth-page.module.css';
 import { showsInvalid, useField, useFormName } from '../form-field';
 
 const cx = moduleClasses(styles);

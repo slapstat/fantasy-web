@@ -43,11 +43,13 @@ svg_allowed=(
   # Their React ports (docs/REACT-MIGRATION.md), the same marks.
   "app/auth/facebook-sign-in-button/facebook-sign-in-button.tsx"
   "app/auth/google-sign-in-button/google-sign-in-button.tsx"
+  "app/shared/yahoo-mark/yahoo-mark.tsx" # React's <app-yahoo-mark>, the same drawing
 )
 
 # Files allowed an icon-like character, because there it is text.
 glyph_allowed=(
   "src/app/admin/admin.html" # coloured status dots in the internal admin page
+  "app/routes/admin/admin.tsx" # the same dots, in React's admin page
   "src/app/shared/espn-cookie-help/espn-cookie-help.ts" # arrows between browser menu names in written steps
 )
 

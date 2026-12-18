@@ -1,9 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-
-interface ErrorBody {
-  code?: unknown;
-  message?: unknown;
-}
+import { yahooRefusalOf } from './yahoo-refusal';
 
 /**
  * What the BFF answers when Yahoo itself refused the request: 424 with code
@@ -17,14 +13,10 @@ interface ErrorBody {
  *   error is not a Yahoo refusal at all.
  */
 export function yahooRefusalMessage(error: unknown): string | null {
-  if (!(error instanceof HttpErrorResponse) || error.status !== 424) {
+  if (!(error instanceof HttpErrorResponse)) {
     return null;
   }
-  const body = error.error as ErrorBody | null;
-  if (body?.code !== 'YAHOO_ACCESS_DENIED') {
-    return null;
-  }
-  return typeof body.message === 'string' ? body.message : '';
+  return yahooRefusalOf(error.status, error.error);
 }
 
 export function isYahooRefusal(error: unknown): boolean {

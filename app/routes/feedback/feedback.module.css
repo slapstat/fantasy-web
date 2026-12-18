@@ -1,0 +1,56 @@
+/* src/app/feedback/feedback.css, as it is. It comes after auth-page.module.css, whose
+   `.form-group` rules its own `.feedback-type` ones override on the same element. */
+
+.feedback-card {
+  max-width: 560px;
+}
+
+.feedback-type {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+  margin-inline: 0;
+}
+
+.feedback-type legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.feedback-type label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-regular, 400);
+}
+
+.form-group textarea {
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+  transition: border-color var(--transition);
+  outline: none;
+}
+
+.form-group textarea:focus {
+  border-color: var(--color-primary);
+}
+
+.form-group textarea.invalid {
+  border-color: var(--color-error);
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

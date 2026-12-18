@@ -145,9 +145,15 @@ export function reactInitial(clientDir: string): Record<string, number> {
         .replace(/;\s*$/, ''),
     ) as { routes: Record<string, ManifestRoute> };
     // The SPA page opens on whichever route the address names: count the heaviest.
+    // A page prerendered for a route loads that route's module and opens on that route alone;
+    // the SPA page loads only the root's and can open on any.
+    const prerenderedFor = Object.keys(manifest.routes).filter(
+      (id) => id !== 'root' && own.has(fileOf(manifest.routes[id].module)),
+    );
+    const opensOn = prerenderedFor.length > 0 ? prerenderedFor : Object.keys(manifest.routes);
     const heaviest = Math.max(
       0,
-      ...Object.keys(manifest.routes).map((id) =>
+      ...opensOn.map((id) =>
         sizeOf(
           clientDir,
           [...routeFiles(manifest.routes, id)].filter((address) => !own.has(address)),

@@ -15,6 +15,8 @@ export default [
     route('forgot-password', 'auth/forgot-password/forgot-password.tsx'),
     route('reset-password', 'auth/reset-password/reset-password.tsx'),
     route('verify-email', 'auth/verify-email/verify-email.tsx'),
+    route('admin', 'routes/admin/admin.tsx'),
+    route('feedback', 'routes/feedback/feedback.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   route('*', 'routes/other-app.tsx'),

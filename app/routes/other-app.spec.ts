@@ -8,9 +8,23 @@ vi.mock('../../src/app/shared/route-owners', () => ({
 
 const { clientLoader } = await import('./other-app');
 
-/** A browser on a React page, with a navigation under way to a URL with the fragment `hash`. */
-function browserOn(pathname: string, hash = '') {
-  const location = { origin: 'http://localhost', pathname, href: '', reload: vi.fn() };
+/**
+ * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a
+ * link's (`PUSH`), Back or Forward (`POP`), a `replace`, or with `null` the document's first.
+ */
+function browserOn(
+  pathname: string,
+  hash = '',
+  historyAction: 'PUSH' | 'POP' | 'REPLACE' | null = 'PUSH',
+) {
+  const location = {
+    origin: 'http://localhost',
+    pathname,
+    hash: '',
+    href: '',
+    reload: vi.fn(),
+    replace: vi.fn(),
+  };
   const listeners: ((event: { persisted: boolean }) => void)[] = [];
   vi.stubGlobal('window', {
     location,
@@ -20,7 +34,12 @@ function browserOn(pathname: string, hash = '') {
       }
     },
     removeEventListener: vi.fn(),
-    __reactRouterDataRouter: { state: { navigation: { location: { hash } } } },
+    __reactRouterDataRouter: {
+      state: {
+        initialized: historyAction !== null,
+        navigation: { historyAction: historyAction ?? undefined, location: { hash } },
+      },
+    },
   });
   const pageshow = (persisted: boolean) => listeners.forEach((listener) => listener({ persisted }));
   return { location, pageshow };
@@ -80,4 +99,28 @@ describe('a URL React has no page for', () => {
       expect(location.reload).toHaveBeenCalledTimes(reloads);
     },
   );
+
+  // Angular's guards replace the entry there too, so a redirect from React's guard to an Angular
+  // page leaves no entry for Back to bounce off (e2e/characterization/session.e2e.ts).
+  it.each([
+    ['the first page', null],
+    ['Back or Forward', 'POP'],
+    ['a replace', 'REPLACE'],
+  ] as const)("takes the current entry's place for %s", (_label, historyAction) => {
+    const { location } = browserOn('/admin', '', historyAction);
+
+    void load('http://localhost/projections');
+
+    expect(location.replace).toHaveBeenCalledWith('http://localhost/projections');
+    expect(location.href).toBe('');
+  });
+
+  it("adds an entry for a link's navigation", () => {
+    const { location } = browserOn('/privacy', '', 'PUSH');
+
+    void load('http://localhost/projections');
+
+    expect(location.href).toBe('http://localhost/projections');
+    expect(location.replace).not.toHaveBeenCalled();
+  });
 });

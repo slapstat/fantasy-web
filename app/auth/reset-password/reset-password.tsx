@@ -10,7 +10,7 @@ import { moduleClasses } from '../../shared/class-names';
 import { AppLink } from '../../shared/link/app-link';
 import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { auth } from '../auth';
-import styles from '../auth-page.module.css';
+import styles from '../../shared/auth-page/auth-page.module.css';
 import { showsInvalid, useField, useFormName } from '../form-field';
 import { PasswordRequirements } from '../password-requirements/password-requirements';
 

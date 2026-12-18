@@ -14,4 +14,8 @@ export default {
   // `index.html` (React Router writes `__spa-fallback.html` only when `/` is prerendered).
   // render-nginx-routes.ts serves each route the file it has.
   prerender: [...REACT_PRERENDERED],
+  // One module per route, `clientLoader` included: React Router imports a split-off loader
+  // itself, past the cache `coexistence/stale-build-guard.ts` guards, so a stale tab's loader
+  // that failed to load would be neither reloaded for nor turned back.
+  splitRouteModules: false,
 } satisfies Config;

@@ -40,6 +40,10 @@ declare module 'react' {
       'app-password-requirements': CustomElement;
       'app-google-sign-in-button': CustomElement;
       'app-facebook-sign-in-button': CustomElement;
+      'app-yahoo-mark': CustomElement;
+      'app-admin': CustomElement;
+      'app-admin-premium': CustomElement;
+      'app-feedback': CustomElement;
     }
   }
 }

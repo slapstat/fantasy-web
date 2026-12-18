@@ -54,7 +54,7 @@ for (const session of SESSIONS) {
 test('every route in app.routes.ts is visited', async ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'parity-desktop', 'the route table is read once');
   const table = readFileSync(join(testInfo.project.testDir, '..', 'src/app/app.routes.ts'), 'utf8');
-  // A route React serves is a `servedByReact('…')` stub there, still a route of the table.
+  // A moved route is `servedByReact('<path>')` there, and still a page of the app.
   const paths = [...table.matchAll(/^\s+(?:path: |servedByReact\()'([^']*)'/gm)].map(
     (match) => match[1],
   );

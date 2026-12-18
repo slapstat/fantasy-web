@@ -1,6 +1,6 @@
-/* src/app/auth/auth-page.css, the stylesheet of the pages around a single card (Google's return,
-   the forgotten and reset password, the verified address), with `:host` as `.host` on each page's
-   own host element. */
+/* src/app/auth/auth-page.css, as it is: the card the sign-in pages and the feedback form share,
+   given to each page's own module first, as Angular's `styleUrls` gave it (`moduleClasses`).
+   `.host` is the page's host element (Angular's `:host`). */
 
 /* The card is centred in whatever the shell leaves, which is why neither of these subtracts a
    header height any more — the banners above it are not a fixed quantity. */
