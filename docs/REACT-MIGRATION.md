@@ -679,6 +679,15 @@ Angular's loaded 536.30 (its initial total and the page's 33.21 kB chunk); on `/
 counts a prerendered page with its own route only, since that is the one it is served for; until
 this wave it added the heaviest route of the app to each, which no route was heavy enough to show.
 
+**After wave 4**, the same build: React's SPA page loads 428.42 kB raw before any route's modules,
+7.2 kB more than after wave 5a: React Router's manifest went from 5.55 to 11.60 kB with the six
+account routes, and the `Accept` middleware added 0.95 kB. Before each page shows, against
+Angular's page for the same route: `/login` 491.54 kB (585.65), `/register` prerendered 491.93 kB
+(586.00), `/forgot-password` 482.02 kB (571.27), `/reset-password` 484.94 kB (575.83),
+`/verify-email` 479.69 kB (509.19), `/auth/google/callback` 479.19 kB (508.74). Each page's own
+modules beyond the shell come to 7 to 20 kB, where Angular's lazy chunks for them were 5.65 to
+82.91 kB. `/admin` now loads 509.81 kB (536.30).
+
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to
 0.33) to the re-sorted table painted, measured in the page with `performance.mark` and `measure`.
