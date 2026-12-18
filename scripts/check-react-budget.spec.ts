@@ -1,8 +1,18 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { angularInitial, filesOf, reactInitial, routeFiles } from './check-react-budget';
+import {
+  ANGULAR_ROUTE_CHUNKS,
+  CEILING,
+  angularInitial,
+  budgetOf,
+  filesOf,
+  manifestSizes,
+  reactPages,
+  routeFiles,
+  routePath,
+} from './check-react-budget';
 
 let build: string;
 
@@ -84,55 +94,174 @@ describe('angularInitial', () => {
   });
 });
 
-describe('reactInitial', () => {
-  it('counts what the page loads and the heaviest route it can open on, each file once', () => {
-    file(
-      'index.html',
-      '<link rel="modulepreload" href="/react-assets/entry.js"><script type="module">' +
-        'import "/react-assets/manifest-1.js"; import "/react-assets/root.js";</script>',
-    );
+describe('routePath', () => {
+  const routes = {
+    root: { module: '/root.js' },
+    shell: { parentId: 'root', module: '/shell.js' },
+    callback: { parentId: 'shell', path: 'auth/google/callback', module: '/callback.js' },
+    draft: { parentId: 'shell', path: 'drafts/:id', module: '/draft.js' },
+    rest: { parentId: 'root', path: '*', module: '/rest.js' },
+  };
+
+  it('writes the paths of the routes above a route before its own, a layout adding none', () => {
+    expect(routePath(routes, 'callback')).toBe('/auth/google/callback');
+    expect(routePath(routes, 'draft')).toBe('/drafts/:id');
+    expect(routePath(routes, 'rest')).toBe('/*');
+    expect(routePath(routes, 'root')).toBe('/');
+  });
+});
+
+describe('budgetOf', () => {
+  it("allows a route what Angular's page for it loaded, its lazy chunks beyond the ceiling", () => {
+    expect(budgetOf('/admin')).toBe(CEILING + 33_210);
+    expect(budgetOf('/drafts/:id')).toBe(CEILING + 287_670);
+  });
+
+  // A redirect such as /refunds had no page of Angular's, nor has the catch-all leaving for it.
+  it('holds a route Angular had no page for to the ceiling alone', () => {
+    expect(budgetOf('/refunds')).toBe(CEILING);
+    expect(budgetOf('/*')).toBe(CEILING);
+  });
+
+  it('takes each figure from the Baselines table of docs/REACT-MIGRATION.md, and every one', () => {
+    const doc = readFileSync(join(__dirname, '..', 'docs', 'REACT-MIGRATION.md'), 'utf8');
+    const table = doc.slice(doc.indexOf('| Route | Angular component | Lazy kB |'));
+    const rows = table.slice(0, table.indexOf('\n\n')).split('\n').slice(2);
+    // A row's address as React Router writes it; the new landing is off in the default build.
+    const pathsOf: Record<string, readonly string[]> = {
+      '/draft/new/…': ['/draft/new/preset/:preset', '/draft/new/board/:board'],
+      '**': [],
+    };
+    const documented: Record<string, number> = {};
+    for (const row of rows.filter((line) => !line.includes('NEW_LANDING_ENABLED'))) {
+      const [route, , kB] = row.split('|').slice(1, -1);
+      for (const [, address] of route.matchAll(/`([^`]+)`/g)) {
+        for (const path of pathsOf[address] ?? [address]) {
+          documented[path] = Math.round(Number(kB.trim()) * 1000);
+        }
+      }
+    }
+
+    expect(Object.keys(documented).length).toBeGreaterThan(25);
+    expect(ANGULAR_ROUTE_CHUNKS).toEqual(documented);
+  });
+});
+
+describe('reactPages', () => {
+  const spaPage =
+    '<link rel="modulepreload" href="/react-assets/entry.js"><script type="module">' +
+    'import "/react-assets/manifest-1.js"; import "/react-assets/root.js";</script>';
+
+  it("counts the SPA page on each route it opens on, against Angular's page for that route", () => {
+    file('index.html', spaPage);
     const routes = manifest({
       root: { module: '/react-assets/root.js' },
-      light: { parentId: 'root', module: '/react-assets/light.js' },
-      heavy: { parentId: 'root', module: '/react-assets/heavy.js', css: ['/react-assets/h.css'] },
+      admin: { parentId: 'root', path: 'admin', module: '/react-assets/admin.js' },
+      refunds: { parentId: 'root', path: 'refunds', module: '/react-assets/refunds.js' },
     });
     file('react-assets/manifest-1.js', routes);
     file('react-assets/entry.js', 100);
     file('react-assets/root.js', 10);
-    file('react-assets/light.js', 5);
-    file('react-assets/heavy.js', 40);
-    file('react-assets/h.css', 2);
+    file('react-assets/admin.js', 40);
+    file('react-assets/refunds.js', 5);
 
-    expect(reactInitial(build)).toEqual({ 'index.html': routes.length + 100 + 10 + 40 + 2 });
+    const own = routes.length + 100 + 10;
+    expect(reactPages(build)).toEqual([
+      { page: 'index.html', route: '/admin', bytes: own + 40, budget: CEILING + 33_210 },
+      { page: 'index.html', route: '/refunds', bytes: own + 5, budget: CEILING },
+    ]);
   });
 
-  // `/privacy/index.html` is served for `/privacy` alone: the admin page's modules are never
-  // loaded before it shows.
-  it('counts a page prerendered for a route with that route alone', () => {
+  it('counts a layout with each route under it, and each file once', () => {
+    file('index.html', spaPage);
+    const routes = manifest({
+      root: { module: '/react-assets/root.js' },
+      shell: { parentId: 'root', module: '/react-assets/shell.js', css: ['/react-assets/s.css'] },
+      login: {
+        parentId: 'shell',
+        path: 'login',
+        module: '/react-assets/login.js',
+        imports: ['/react-assets/root.js', '/react-assets/form.js'],
+        css: ['/react-assets/s.css#'],
+      },
+    });
+    file('react-assets/manifest-1.js', routes);
+    file('react-assets/entry.js', 100);
+    file('react-assets/root.js', 10);
+    file('react-assets/shell.js', 20);
+    file('react-assets/s.css', 3);
+    file('react-assets/login.js', 7);
+    file('react-assets/form.js', 4);
+
+    expect(reactPages(build)).toEqual([
+      {
+        page: 'index.html',
+        route: '/login',
+        bytes: routes.length + 100 + 10 + 20 + 3 + 7 + 4,
+        budget: CEILING + 82_560,
+      },
+    ]);
+  });
+
+  // `/privacy/index.html` is served for `/privacy` alone, and the SPA page never for /privacy.
+  it('counts a page prerendered for a route with that route alone, and the SPA page without it', () => {
+    file('index.html', spaPage);
     file(
-      'light/index.html',
+      'privacy/index.html',
       '<script type="module">import "/react-assets/manifest-1.js"; ' +
-        'import "/react-assets/root.js"; import "/react-assets/light.js";</script>',
+        'import "/react-assets/root.js"; import "/react-assets/privacy.js";</script>',
     );
     const routes = manifest({
       root: { module: '/react-assets/root.js' },
-      light: { parentId: 'root', module: '/react-assets/light.js', css: ['/react-assets/l.css'] },
-      heavy: { parentId: 'root', module: '/react-assets/heavy.js' },
+      privacy: {
+        parentId: 'root',
+        path: 'privacy',
+        module: '/react-assets/privacy.js',
+        css: ['/react-assets/p.css'],
+      },
+      admin: { parentId: 'root', path: 'admin', module: '/react-assets/admin.js' },
     });
     file('react-assets/manifest-1.js', routes);
+    file('react-assets/entry.js', 100);
     file('react-assets/root.js', 10);
-    file('react-assets/light.js', 5);
-    file('react-assets/l.css', 1);
-    file('react-assets/heavy.js', 40);
+    file('react-assets/privacy.js', 5);
+    file('react-assets/p.css', 1);
+    file('react-assets/admin.js', 40);
 
-    expect(reactInitial(build)).toEqual({ 'light/index.html': routes.length + 10 + 5 + 1 });
+    expect(reactPages(build)).toEqual([
+      {
+        page: 'index.html',
+        route: '/admin',
+        bytes: routes.length + 100 + 10 + 40,
+        budget: CEILING + 33_210,
+      },
+      {
+        page: 'privacy/index.html',
+        route: '/privacy',
+        bytes: routes.length + 10 + 5 + 1,
+        budget: CEILING + 9_840,
+      },
+    ]);
   });
 
   it('refuses a page that loads no React Router manifest, and a build with no page', () => {
-    expect(() => reactInitial(build)).toThrow('has no page');
+    expect(() => reactPages(build)).toThrow('has no page');
 
     file('index.html', '<script src="/react-assets/entry.js"></script>');
     file('react-assets/entry.js', 1);
-    expect(() => reactInitial(build)).toThrow('index.html loads no React Router manifest');
+    expect(() => reactPages(build)).toThrow('index.html loads no React Router manifest');
+  });
+});
+
+describe('manifestSizes', () => {
+  it('gives the size of the manifest the pages load, once', () => {
+    file('index.html', '<script type="module">import "/react-assets/manifest-1.js";</script>');
+    file(
+      'terms/index.html',
+      '<script type="module">import "/react-assets/manifest-1.js";</script>',
+    );
+    file('react-assets/manifest-1.js', 1234);
+
+    expect(manifestSizes(build)).toEqual({ '/react-assets/manifest-1.js': 1234 });
   });
 });

@@ -30,7 +30,7 @@ npm run format:check   # prettier --check (CI uses this — must pass)
 npm run build          # production build → dist/fantasy-web/browser, then React's → dist/react
 npm run generate:api   # generate src/app/api and app/api/schema.d.ts from specs/bff-openapi.yaml
 npm run check:copy     # hold user-facing copy to COPY-RULES.md (CI uses this)
-npm run check:react-budget # React's pages may load no more than Angular's initial total
+npm run check:react-budget # each React page may load no more than Angular's page for its route
 ```
 
 CI runs (and must pass): `generate:api`, `lint`, `format:check`, `check:copy`, `test`,
@@ -71,7 +71,7 @@ waves and the record of each are in `docs/REACT-MIGRATION.md`; read it before mo
   and the same localStorage keys. React's files are served from `/react-assets/` and kept on the
   shared assets volume like Angular's chunks. Never `'unsafe-inline'` in the CSP: a new inline
   script gets its hash at image build or fails the build. Each React page loads no more than
-  Angular's initial total (`check:react-budget`).
+  Angular's page for the same route did (`check:react-budget`).
 
 ## Architecture (`src/app/`)
 
