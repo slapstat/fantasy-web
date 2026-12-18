@@ -8,6 +8,7 @@ import {
   isEmailVerifiedValue,
   isInternalPath,
   LEGACY_REFRESH_TOKEN_KEY,
+  LOGOUT_WAIT_MS,
   RESTORE_WAIT_MS,
   RETURN_URL_KEY,
   TOKEN_KEY,
@@ -31,11 +32,7 @@ export interface SessionSnapshot {
 /** No session: what a page rendered at build time shows, and what signing out leaves. */
 export const SIGNED_OUT: SessionSnapshot = { loggedIn: false, admin: false, emailVerified: true };
 
-/**
- * How long signing out waits for the BFF to clear the refresh cookie before it leaves for a page
- * of Angular's: one round trip normally, and a hung server holds nobody on a signed-out page.
- */
-export const LOGOUT_WAIT_MS = 2000;
+export { LOGOUT_WAIT_MS };
 
 export interface SessionDeps {
   /** localStorage, or null where the browser refuses it. */
@@ -68,6 +65,8 @@ export interface SessionStore {
   logout(): void;
   endExpiredSession(): void;
   rememberReturnUrl(url: string | null | undefined): void;
+  /** The address was confirmed: the nudge to verify it goes, here and on the next page load. */
+  markEmailVerified(): void;
 }
 
 /**
@@ -205,6 +204,11 @@ export function createSessionStore(deps: SessionDeps): SessionStore {
         return;
       }
       tab?.removeItem(RETURN_URL_KEY);
+    },
+    markEmailVerified() {
+      // As AuthService.verifyEmail writes it, signed in or not.
+      local?.setItem(EMAIL_VERIFIED_KEY, 'true');
+      snapshot.set({ ...snapshot.get(), emailVerified: true });
     },
   };
 }

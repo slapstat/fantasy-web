@@ -5,4 +5,4 @@
  * and link-preview specs read the same list. Free of any framework and of React Router's types,
  * which would bring Node's into Angular's compilation.
  */
-export const REACT_PRERENDERED: readonly string[] = ['/privacy', '/terms'];
+export const REACT_PRERENDERED: readonly string[] = ['/privacy', '/terms', '/register'];

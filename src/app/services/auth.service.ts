@@ -29,11 +29,18 @@ import {
   isEmailVerifiedValue,
   isInternalPath,
   LEGACY_REFRESH_TOKEN_KEY,
+  LOGOUT_WAIT_MS,
   RESTORE_WAIT_MS,
   RETURN_URL_KEY,
   TOKEN_KEY,
   userIdOf,
 } from './session-rules';
+import {
+  GOOGLE_STATE_KEY,
+  googleAuthUrl,
+  googleRedirectUri,
+  takeGoogleState,
+} from './google-oauth';
 import { isRefreshRefusal } from '../interceptors/request-policy';
 
 @Injectable({
@@ -61,10 +68,7 @@ export class AuthService {
   private readonly legacyRefreshTokenKey = LEGACY_REFRESH_TOKEN_KEY;
   private readonly adminKey = ADMIN_KEY;
   private readonly emailVerifiedKey = EMAIL_VERIFIED_KEY;
-  private readonly googleStateKey = 'google_oauth_state';
   private readonly returnUrlKey = RETURN_URL_KEY;
-  private readonly googleCallbackPath = '/auth/google/callback';
-  private readonly googleAuthEndpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
   private refreshInFlight: Observable<AuthResponse> | null = null;
   private sessionRestore: Promise<void> | null = null;
 
@@ -99,26 +103,16 @@ export class AuthService {
 
   /**
    * Starts "Continue with Google" as a top-level redirect to Google's OAuth authorization
-   * endpoint. Unlike Google's embedded button (a third-party script/iframe that iOS Safari's
-   * tracking prevention silently blocks), a top-level navigation always works. A random `state`
-   * persisted to sessionStorage guards the round-trip against CSRF.
+   * endpoint, with a random `state` kept in sessionStorage (google-oauth.ts says why).
    */
   startGoogleRedirect(): void {
     const state = crypto.randomUUID();
-    this.session?.setItem(this.googleStateKey, state);
+    this.session?.setItem(GOOGLE_STATE_KEY, state);
     window.location.assign(this.buildGoogleAuthUrl(state));
   }
 
   buildGoogleAuthUrl(state: string): string {
-    const params = new URLSearchParams({
-      client_id: environment.googleClientId,
-      redirect_uri: this.googleRedirectUri(),
-      response_type: 'code',
-      scope: 'openid email profile',
-      state,
-      prompt: 'select_account',
-    });
-    return `${this.googleAuthEndpoint}?${params.toString()}`;
+    return googleAuthUrl(environment.googleClientId, window.location.origin, state);
   }
 
   /**
@@ -127,18 +121,14 @@ export class AuthService {
    * happens server-side). A missing or mismatched state fails closed.
    */
   completeGoogleLogin(code: string, state: string): Observable<AuthResponse> {
-    const expectedState = this.session?.getItem(this.googleStateKey) ?? null;
-    this.session?.removeItem(this.googleStateKey);
-    if (!expectedState || expectedState !== state) {
+    if (!takeGoogleState(this.session, state)) {
       return throwError(() => new Error('Google sign-in could not be verified.'));
     }
     return from(
-      this.api.invoke(googleCodeLogin, { body: { code, redirectUri: this.googleRedirectUri() } }),
+      this.api.invoke(googleCodeLogin, {
+        body: { code, redirectUri: googleRedirectUri(window.location.origin) },
+      }),
     ).pipe(tap((response) => this.storeTokens(response)));
-  }
-
-  private googleRedirectUri(): string {
-    return `${window.location.origin}${this.googleCallbackPath}`;
   }
 
   facebookLogin(accessToken: string): Observable<AuthResponse> {
@@ -243,13 +233,26 @@ export class AuthService {
    * next page load would quietly sign this browser back in.
    */
   logout() {
-    this.api.invoke(logoutRequest).catch(() => {
+    const cleared = this.api.invoke(logoutRequest).catch(() => {
       // Deliberately unreported: signing out here goes ahead regardless, and there is nothing the
       // visitor could do about a failed clear. The cookie then outlives this sign-out until it
       // expires or a later sign-out reaches the server.
     });
     this.endSession();
-    void this.router.navigate(['/login']);
+    // React serves the form (route-owners.json), so going there is a page load. It would cancel
+    // the request, and React's page would then sign this browser back in from the refresh cookie
+    // the request was to clear: so the navigation waits for the answer, LOGOUT_WAIT_MS at most,
+    // as React's session store does on its way to a page of Angular's. (Not read from the route
+    // owners, which would put their table in this app's first download for a route that only
+    // ever moves to React.)
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    const timeLimit = new Promise<void>((resolve) => {
+      giveUp = setTimeout(resolve, LOGOUT_WAIT_MS);
+    });
+    void Promise.race([cleared, timeLimit]).then(() => {
+      clearTimeout(giveUp);
+      void this.router.navigate(['/login']);
+    });
   }
 
   /**

@@ -30,6 +30,16 @@ declare module 'react' {
       'app-consent-banner': CustomElement;
       'app-privacy': CustomElement;
       'app-terms': CustomElement;
+      'app-login': CustomElement;
+      'app-register': CustomElement;
+      'app-google-callback': CustomElement;
+      'app-forgot-password': CustomElement;
+      'app-reset-password': CustomElement;
+      'app-verify-email': CustomElement;
+      'app-auth-form': CustomElement;
+      'app-password-requirements': CustomElement;
+      'app-google-sign-in-button': CustomElement;
+      'app-facebook-sign-in-button': CustomElement;
     }
   }
 }

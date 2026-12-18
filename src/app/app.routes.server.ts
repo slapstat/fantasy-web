@@ -6,13 +6,12 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  * that way and found only the page title. Everything else renders in the browser, as the whole app used to.
  *
  * Every indexable page is here too, or in the `prerender` list of react-router.config.ts when
- * React serves it, as it does /privacy and /terms (crawl-rules.spec.ts checks): a client-rendered
+ * React serves it, as it does /privacy, /terms and /register (crawl-rules.spec.ts checks): a client-rendered
  * page is served as the bare shell, whose title and description are the home page's, and Google
  * folded /login into the home page on exactly that.
  */
 export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Prerender },
   { path: 'premium', renderMode: RenderMode.Prerender },
-  { path: 'register', renderMode: RenderMode.Prerender },
   { path: '**', renderMode: RenderMode.Client },
 ];

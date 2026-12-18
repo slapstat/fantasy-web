@@ -40,6 +40,9 @@ svg_allowed=(
   "src/app/auth/facebook-sign-in-button/facebook-sign-in-button.html"
   "src/app/auth/google-sign-in-button/google-sign-in-button.html"
   "src/app/shared/yahoo-mark/yahoo-mark.html"
+  # Their React ports (docs/REACT-MIGRATION.md), the same marks.
+  "app/auth/facebook-sign-in-button/facebook-sign-in-button.tsx"
+  "app/auth/google-sign-in-button/google-sign-in-button.tsx"
 )
 
 # Files allowed an icon-like character, because there it is text.
