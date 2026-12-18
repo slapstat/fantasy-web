@@ -265,7 +265,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | in review (#1304) |
-| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | in review |
+| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | in review (#1306) |
 | 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
@@ -627,6 +627,13 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   native `change` listener), where Angular's handler re-renders in the same task.
 - openapi-fetch sends no `Accept` header on a JSON read, where Angular's client sends
   `application/json`; the BFF answers the same.
+- React writes no white-space text nodes around a control's text where Angular's templates keep
+  them (`" Share "`, `"Share"`). Nothing shows it: side by side, the three pages, the share dialog
+  and the crop dialog are pixel-identical to Angular's.
+- Leaving the editor for a page React serves (My Projections, Home, the profile) with an edit its
+  debounce still holds waits for that save's answer, up to 3 s, before the page load; Angular
+  sent it from `ngOnDestroy` and moved on at once. A save takes a fraction of that, and only an
+  edit made in the last 1.2 s holds the move at all.
 
 ## Baselines
 
