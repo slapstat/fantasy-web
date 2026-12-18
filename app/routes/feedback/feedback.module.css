@@ -1,11 +1,14 @@
-/* src/app/feedback/feedback.css, as it is. It comes after auth-page.module.css, whose
-   `.form-group` rules its own `.feedback-type` ones override on the same element. */
+/* src/app/feedback/feedback.css. Where it overrides a rule of auth-page.module.css on the same
+   element (`.auth-card`'s width, `.form-group`'s column and its labels), the class is doubled:
+   Angular's `styleUrls` order put these after the shared rules, but the account pages share that
+   module too, so the build gives it a stylesheet of its own, which React Router links after this
+   page's, and the shared rules won (the card narrowed to 420px, the radios stacked). */
 
-.feedback-card {
+.feedback-card.feedback-card {
   max-width: 560px;
 }
 
-.feedback-type {
+.feedback-type.feedback-type {
   flex-direction: row;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -23,7 +26,7 @@
   color: var(--color-text);
 }
 
-.feedback-type label {
+.feedback-type.feedback-type label {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

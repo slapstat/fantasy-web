@@ -190,9 +190,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `splitRouteModules: false`: React Router imports a split-off `clientLoader` itself, past the
   guarded module cache.
 - **Several stylesheets on one component** (Angular's `styleUrls`): import the CSS Modules in
-  Angular's order, which is the order Vite emits them, and pass them all to
-  `moduleClasses(shared, own)`. Imported the other way round, the shared sheet's rules win where
-  both set a property (the feedback form's radios stacked).
+  Angular's order and pass them all to `moduleClasses(shared, own)`. The order holds only while
+  one page imports the shared module: once several routes do (the account pages and the feedback
+  form share `app/shared/auth-page/`), the build gives it a stylesheet of its own, which React
+  Router links after the page's, and the shared rules win where both set a property on the same
+  element (the feedback card narrowed, its radios stacked). So a page's rule that overrides a
+  shared one doubles its class (`.feedback-card.feedback-card`), which also gives it the weight
+  Angular's attribute gave it.
 - **A view that replaces the focused element** (`@if … @else`, where sending a form swaps it for
   a confirmation) sets where the next Tab starts. Angular draws each branch before an anchor of
   its own, the first branch's before the second's; give React's the same order with an empty
