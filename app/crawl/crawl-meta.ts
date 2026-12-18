@@ -40,6 +40,20 @@ export function crawlMeta(
   ];
   // A canonical on a noindex page gives Google two opposite signals, so it gets only the one.
   return page
-    ? [...tags, { tagName: 'link', rel: 'canonical', href: SITE_ORIGIN + pathname }]
+    ? [...tags, { tagName: 'link', rel: 'canonical', href: SITE_ORIGIN + routerPath(pathname) }]
     : [...tags, { name: 'robots', content: 'noindex' }];
+}
+
+/**
+ * The path as Angular's router writes it, which is what Angular's canonical link is made of: no
+ * trailing slash. nginx serves a page at `/privacy/` as at `/privacy`, and the prerendered page's
+ * canonical, written for `/privacy`, has to be what the browser renders for either, or hydrating
+ * it changes the tag.
+ */
+function routerPath(pathname: string): string {
+  let path = pathname;
+  while (path.length > 1 && path.endsWith('/')) {
+    path = path.slice(0, -1);
+  }
+  return path;
 }

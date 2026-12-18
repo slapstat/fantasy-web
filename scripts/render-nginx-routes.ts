@@ -82,6 +82,39 @@ export function claimedBy(locations: readonly Location[], path: string): Locatio
   );
 }
 
+/**
+ * Whether nginx.conf answers `location` with a redirect and nothing else: an old address it sends
+ * on before either app sees it (`= /refunds`). Such an address is no page, so a route of React's
+ * may have it: nginx answers a page load with the redirect, as it did while the route was
+ * Angular's, and React's route carries the same redirect for a link followed inside the app.
+ */
+export function onlyRedirects(nginxConf: string, location: Location): boolean {
+  if (location.modifier !== '=') {
+    return false;
+  }
+  const directives = directivesOf(nginxConf, `location = ${location.path}`);
+  return directives.length === 1 && /^return 30[1278] \S+;$/.test(directives[0] ?? '');
+}
+
+/**
+ * The file of React's build that serves `route`: its own prerendered page if React Router wrote one
+ * (`<route>/index.html`, react-router.config.ts's `prerender`), else the SPA page every other route
+ * shares. React Router names that `__spa-fallback.html` when `/` is prerendered and `index.html`
+ * otherwise, which is the case while `/` is Angular's.
+ */
+export function pageOf(route: string, html: Readonly<Record<string, string>>): string {
+  const prerendered = `${route.slice(1)}/index.html`;
+  if (!route.includes(':') && prerendered in html) {
+    return `/${prerendered}`;
+  }
+  for (const fallback of ['__spa-fallback.html', 'index.html']) {
+    if (fallback in html) {
+      return `/${fallback}`;
+    }
+  }
+  throw new Error(`React's build has no page for ${route}: no prerendered page and no SPA page`);
+}
+
 /** An address of the route for checking who answers it: each `:param` filled in. */
 function sampleOf(route: string): string {
   return route.replace(/:[^/]+/g, 'x');
@@ -181,7 +214,7 @@ export function renderNginxConf(
   for (const route of routes) {
     for (const path of [sampleOf(route), `${sampleOf(route)}/`]) {
       const claimant = claimedBy(locations, path);
-      if (claimant) {
+      if (claimant && !onlyRedirects(nginxConf, claimant)) {
         throw new Error(
           `nginx.conf's "location ${claimant.modifier} ${claimant.path}" answers ${path} ahead of ` +
             `React's ${route}: move that location, or keep ${route} Angular's`,
@@ -207,8 +240,9 @@ export function renderNginxConf(
 
   const rendered = [
     `${indent}# React's routes, rendered from route-owners.json by scripts/render-nginx-routes.ts when`,
-    `${indent}# the image is built. Each serves its prerendered page or React's SPA page, with the headers`,
-    `${indent}# of location / and a CSP that also allows exactly the inline scripts of React's pages.`,
+    `${indent}# the image is built. Each serves its own prerendered page, or else React's SPA page, with`,
+    `${indent}# the headers of location / and a CSP that also allows exactly the inline scripts of React's`,
+    `${indent}# pages.`,
     `${indent}# Regular expressions at the end of the server block: every location above still answers`,
     `${indent}# what it answered before, and the script refuses a route one of them would take.`,
     `${indent}set $react_csp "${reactPolicy(nginxConf, hashes)}";`,
@@ -222,7 +256,7 @@ export function renderNginxConf(
         // The page's own address comes back here, as a GET.
         'set $react_page $uri;',
         'error_page 405 =200 $react_page;',
-        'try_files $uri/index.html /__spa-fallback.html /index.html =404;',
+        `try_files ${pageOf(route, html)} =404;`,
       ]),
     ),
   ];

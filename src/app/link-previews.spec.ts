@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import indexHtml from '../index.html' with { loader: 'text' };
 import previews from '../link-previews.json';
 import { RenderMode } from '@angular/ssr';
+import { REACT_PRERENDERED } from './shared/react-prerendered';
 import { routes } from './app.routes';
 import { serverRoutes } from './app.routes.server';
+import { INDEXABLE_PAGES } from './shared/crawl-pages';
 import { INDEXABLE } from './shared/crawl-tags';
+import { REACT_ROUTES } from './shared/route-owners';
 
 /**
  * The pages scripts/write-link-previews.mjs gives a link preview of their own. The script checks
@@ -23,12 +26,18 @@ describe('link previews', () => {
   });
 
   it('leaves out prerendered and indexable pages, whose own HTML already carries their tags', () => {
-    const prerendered = serverRoutes
-      .filter((route) => route.renderMode === RenderMode.Prerender)
-      .map((route) => route.path);
-    const indexable = routes
-      .filter((route) => route.data?.[INDEXABLE] === true)
-      .map((route) => route.path);
+    // React's pages count too: the ones React Router prerenders, and the ones its `meta` makes
+    // indexable (app/crawl/crawl-meta.ts reads shared/crawl-pages.ts).
+    const prerendered = [
+      ...serverRoutes
+        .filter((route) => route.renderMode === RenderMode.Prerender)
+        .map((route) => route.path),
+      ...REACT_PRERENDERED.map((path) => path.slice(1)),
+    ];
+    const indexable = [
+      ...routes.filter((route) => route.data?.[INDEXABLE] === true).map((route) => route.path),
+      ...REACT_ROUTES.filter((route) => route in INDEXABLE_PAGES).map((route) => route.slice(1)),
+    ];
 
     expect(
       previews

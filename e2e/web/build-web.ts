@@ -1,13 +1,14 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
  * Builds the web as the Dockerfile does, pointed at the mock BFF: the Dockerfile's own `sed`
- * substitutions applied to `environment.prod.ts`, then the production build into
- * `dist/e2e-web/browser`, then the file put back as it was.
+ * substitutions applied to `environment.prod.ts`, then Angular's production build into
+ * `dist/e2e-web/browser` and React's into `dist/e2e-web/react` (both read that file, as in the
+ * image), then the file put back as it was.
  *
  *   node e2e/web/build-web.ts               # API at http://localhost:8080
  *   MOCK_BFF_PORT=8381 node e2e/web/build-web.ts
@@ -129,13 +130,27 @@ let status = 1;
 try {
   writeFileSync(environmentFile, substituted(original));
   rmSync(outputPath, { recursive: true, force: true });
-  const ng = createRequire(import.meta.url).resolve('@angular/cli/bin/ng.js');
+  const require = createRequire(import.meta.url);
+  const ng = require.resolve('@angular/cli/bin/ng.js');
   const build = spawnSync(process.execPath, [ng, 'build', `--output-path=${outputPath}`], {
     cwd: root,
     stdio: 'inherit',
     env: { ...process.env, NG_CLI_ANALYTICS: 'false' },
   });
   status = build.status ?? 1;
+  if (status === 0) {
+    // React Router writes its build where react-router.config.ts says, dist/react; the client half
+    // is what the image serves, copied beside Angular's.
+    const reactRouter = join(root, 'node_modules', '@react-router', 'dev', 'bin.cjs');
+    const react = spawnSync(process.execPath, [reactRouter, 'build'], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+    status = react.status ?? 1;
+    if (status === 0) {
+      cpSync(join(root, 'dist', 'react', 'client'), join(outputPath, 'react'), { recursive: true });
+    }
+  }
 } finally {
   restore();
   mock?.kill();

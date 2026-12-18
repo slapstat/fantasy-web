@@ -15,8 +15,11 @@ export const reporter = new ErrorReporter(sentryLoader());
 
 export const analytics = new AnalyticsClient();
 
-/** The consent decision the banner reads; null while analytics is off or still loading. */
-export const consent: Store<ConsentDecision | null> = createStore(analytics.consent());
+/**
+ * The consent decision the banner reads; null while analytics is off or still loading, and in a
+ * page rendered at build time, which asks nobody.
+ */
+export const consent: Store<ConsentDecision | null> = createStore(analytics.consent(), null);
 analytics.onConsentChange(() => consent.set(analytics.consent()));
 
 /**

@@ -77,7 +77,7 @@ From wave 1 to wave 12 one image serves both apps on one origin.
 | Overlays | CDK overlay, portal and menu (popover, tooltip, user menu) | Base UI, unstyled, under today's CSS |
 | Icons | `@ng-icons/lucide` behind `<app-icon>` | `lucide-react` behind the same sizes (`IconSize`) |
 | Forms | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain controlled fields, validators as plain functions; no form library |
-| Styles | component CSS, `styles.css` global | CSS Modules with the same rules, `:host` becoming a class on the component's root element; `styles.css` unchanged and shared |
+| Styles | component CSS, `styles.css` global | CSS Modules with the same rules, `:host` becoming a class on the host element React renders under Angular's name; `styles.css` unchanged and shared |
 | Unit tests | Vitest through `ng test` | Vitest + React Testing Library + user-event |
 | Errors, analytics | `@sentry/browser`, `posthog-js` | the same two packages |
 
@@ -116,8 +116,12 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
   The image build (`scripts/render-nginx-routes.ts`) then gives the route an nginx location of its
   own at the end of the server block, and refuses a route an existing location would answer first
-  (the `/s/` crawler previews, `= /pricing`, `^~ /ingest/`, the asset patterns): move that
-  location first.
+  (the `/s/` crawler previews, `^~ /ingest/`, the asset patterns): move that location first. An
+  exact location that only redirects (`= /refunds`, `= /pricing`) is no page and stays: nginx
+  answers a page load with its redirect as before, and React's route carries the same redirect
+  for a link followed inside the app (`routes/refunds/refunds.tsx`). The location serves the
+  route's own prerendered page when React Router wrote one (`<route>/index.html`), else the SPA
+  page.
 - **The CSP.** React's pages are served `$react_csp`: Angular's policy plus the sha256 of each
   inline script React Router writes into its HTML, computed from the build when the image is
   built. Never `'unsafe-inline'`. An inline event handler or a `javascript:` address fails the
@@ -130,6 +134,48 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   template guards in `.github/scripts/` (all of which read `.tsx`), `npm run build`, then
   `npm run check:react-budget`, which holds every React page to Angular's initial total in
   [Baselines](#baselines).
+- **Where pages go.** A page is `app/routes/<page>/<page>.tsx` with its stylesheet and spec beside
+  it (`check-copy.mjs` exempts `app/routes/privacy` and `app/routes/terms` from the length caps,
+  as it does Angular's legal pages). What several pages use is under `app/shared/`, the shell
+  (Angular's `app.ts`) is `app/shell/shell.tsx`, the layout route of `app/routes.ts`.
+- **A page is drawn in the same boxes.** Each ported component renders Angular's host element by
+  its name (`<app-privacy>`, `<app-site-footer>`, `<app-toast>`, …, typed in
+  `app/custom-elements.d.ts`) around its markup, and the shell keeps an empty `<router-outlet>`
+  before the page. Without them a page's root becomes the flex item of `main.app-main`, a footer
+  rule written for `app-site-footer` matches nothing, and the boxes move. `:host` is a CSS
+  Module class on that element.
+- **A module rule weighs one attribute less than Angular's.** Angular's emulated encapsulation
+  adds `[_ngcontent-…]` to each compound selector, so its `.nav-avatar` outweighs the global
+  `button:focus-visible` in `styles.css`, and the same rule in a CSS Module loses to it (the
+  avatar's focus ring went square). Where a global rule of `styles.css` sets the same property on
+  the same element, double the class (`.nav-avatar.nav-avatar`) and say why beside it. Watch the
+  attributes a library adds too: Base UI's `tabindex="0"` on a menu trigger brought it under
+  `[tabindex]:not([tabindex="-1"]):focus-visible`, which weighs three, so `menu-parts.tsx` drops it
+  and gives the trigger CDK's `role="button"` instead.
+- **Hydration.** A store a page reads during hydration gives the server's value then
+  (`createStore(initial, server)` in `app/store.ts`: signed out, consent unknown), and the real one
+  straight after, so a prerendered page hydrates without a mismatch and then draws the signed-in
+  header. `useHydrated()` and `useDeferWhen(condition)` (`app/shared/defer.ts`) are Angular's
+  `@defer`: nothing in the prerendered HTML, loaded once the page runs.
+- **Code a page may not need** goes behind `deferredModule(() => import(…))`
+  (`app/shared/defer.ts`): a hook that gives the module once loaded, and a `load()` that specs and
+  callers can await. The menu does this with Base UI (`app/shared/menu/menu.tsx` is the light
+  half, `menu-parts.tsx` the heavy): with it in the initial bundle every React page was 605 kB
+  against the 503.09 kB budget.
+- **Menus** are `Menu`, `MenuLinkItem` and `MenuItem` from `app/shared/menu/menu.tsx`, with CDK's
+  behaviour (its doc comment lists it) and CDK's position (below, start-aligned, flipped at the
+  window's edge). Give the trigger as a `<button type="button">` element; it gets the ARIA.
+- **Icons** are `<Icon name size>` from `app/shared/icon/icon.tsx`, with Angular's names mapped to
+  `lucide-react` (pinned, so an icon's drawing cannot change under a page; `icon.spec.tsx` pins each
+  name's paths to `@ng-icons/lucide`'s).
+- **Links.** `AppLink` (`app/shared/link/app-link.tsx`) is a client navigation to a React route
+  and a page load to Angular's, the same `<a href>` either way; `useLinkActive` is
+  `routerLinkActive`'s default match, and `routerHref` writes a query and a fragment as Angular's
+  router does.
+- **The e2e build serves both apps.** `npm run e2e:build-web` builds React into
+  `dist/e2e-web/react` after Angular, and `e2e:serve-web` answers a React route from it as nginx
+  does (its prerendered page, else the SPA page), so the characterization and parity suites run
+  against the routes as owned.
 - **What crossing apps costs.** Every crossing is a page load. A React navigation that replaces its
   history entry (`navigate(to, { replace: true })`) and lands on an Angular page still adds an
   entry: the catch-all's loader cannot see the pending navigation's `replace`.
@@ -140,8 +186,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 |---|---|---|---|
 | 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | in review |
 | 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | in review (#1298) |
-| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | |
-| 3 | Prerendering for the policy pages | `/privacy` `/terms` | |
+| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#PRNUM) |
+| 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#PRNUM) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
 | 5a | Admin | `/admin` | |
 | 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
@@ -230,7 +276,7 @@ deployed staging (`npm run e2e`, daily in `e2e.yml`); nothing below changes them
 and the mock BFF:
 
 ```
-npm run e2e:build-web          # ng build into dist/e2e-web, flags as the Dockerfile sets them, API on the mock
+npm run e2e:build-web          # ng build into dist/e2e-web, React into dist/e2e-web/react, flags as the Dockerfile sets them, API on the mock
 E2E_WEB_PORT=4200 npm run e2e:serve-web   # serves it the way nginx does (in another terminal)
 npm run e2e:characterization   # the flows: session, autosave, Yahoo's return, checkout, stale build, dialogs
 npm run e2e:parity -- --update-snapshots  # baselines: title, accessibility tree, full-page screenshot per page
@@ -338,6 +384,16 @@ one is a PR of its own that updates this list.
   After an in-app click the reload is of the page clicked from, whose own navigation clears the
   mark, so each further click reloads again rather than saying anything.
 
+**The shell and its menus** (wave 2)
+
+- The burger menu's Premium item is never gold: `.nav-menu-item--premium` comes before
+  `.nav-menu-item` in `app.css` at the same weight, so the plain item's colour wins.
+- "Draft" in the header is marked current on every path starting `/draft` or `/projections`:
+  `/drafts/:id` and `/draft-analysis` light it as well as `/draft`.
+- Space on a link item of a menu closes the menu and follows nothing; Enter follows the link.
+- The unverified-email banner keeps "Verification email sent" for the rest of the visit, since it
+  lives in the shell, and a failed resend shows its message and reports nothing.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -346,6 +402,54 @@ one is a PR of its own that updates this list.
   schedule formats game days in UTC, with "today" in New York.
 - Three pages call the generated client directly rather than a service: `role-changes`,
   `start-bench` and `streamer-planner`.
+
+## Where React differs
+
+What a React page does differently from the Angular page it replaced, by wave. Nothing here is
+meant to be visible; an item a user can see is marked so and is Alexander's call.
+
+**Wave 2 and 3: the shell, `/privacy`, `/terms`, `/refunds`**
+
+- *Visible: a link to a section lands on it.* Opening `/terms#refunds` (or `/refunds`, which nginx
+  sends there) in Angular ends at the top of the page: the browser scrolls to the section and
+  Angular's bootstrap then draws the prerendered page again from nothing, which drops the scroll.
+  React hydrates the page it was served and the reader stays on the section, as with scripts off
+  in either app. Reproducing Angular's would be one `scrollTo(0, 0)` on hydration; recommended:
+  keep React's.
+- *Visible: the Draft menu works from the keyboard at desktop width.* In Angular, Enter on the
+  header's "Draft" leaves the focus on the trigger and Escape does not close it; Base UI's menu
+  moves into it and closes on Escape as the account menu does in both apps.
+- The header is drawn from the first paint. Angular hides it until its first navigation ends
+  (`router.url` reads `/`, the landing page's, until then), a blink on every page load.
+- In-app navigation keeps the scroll position as Angular's router does (no `<ScrollRestoration>`),
+  and Back and Forward restore it natively. From 1200 px on `/terms` to `/privacy` Angular lands
+  on 1232 and React on 1200: Chrome's scroll anchoring moves Angular's page as it swaps the
+  component.
+- A menu opens on the press of the button (Base UI), not its release (CDK), and an item can be
+  chosen by pressing on the trigger and releasing over it. Typeahead collects letters typed in
+  quick succession (Base UI) where CDK starts again at each.
+- Base UI's menu code loads with the first menu drawn, not with the page (the budget, above). Until
+  it arrives the trigger is drawn as it will be; a click or an arrow on it opens the menu once it
+  is in, and the focus carries over.
+- Signing out to Angular's `/login` waits for the BFF to clear the refresh cookie, 2 s at most
+  (`LOGOUT_WAIT_MS`): a page load would cancel the request, and `/login` would sign back in from
+  the cookie. Angular navigates within itself and lets the request finish behind.
+- React's documents have no `<base href="/">`, so their own links to the icons and the logo are
+  absolute (`/favicon.ico`, `/slapstat-logo.png`): the same addresses.
+- The text of a prerendered legal page matches Angular's word for word (title, description,
+  canonical, Open Graph and Twitter tags included). React writes a run of text and an inline
+  value as separate text nodes, which Chrome lays out with sub-pixel offsets: the parity
+  screenshots of `/terms` differ by a few anti-aliased pixels on three lines with links, and match
+  exactly once the nodes are merged.
+- Icons are `lucide-react`'s `<svg>`: the same paths and sizes, with its `lucide` class, a
+  `stroke-width` attribute and `aria-hidden="true"`.
+- A menu has none of CDK's classes, ids or `data-cdk-*` attributes (no stylesheet selects them), and
+  sits in a portal at the end of `<body>` where CDK's sat in a popover. The trigger keeps CDK's
+  `role="button"` and gains Base UI's generated `id`; the items keep their roles and ARIA; the
+  menu, as CDK's, has no name.
+- The tooltip (`app/shared/tooltip/`) is ported only as far as the staging banner uses it: no tap
+  to open, no `toggle`, its description in a sibling `<span>`, shown on keyboard focus only. Wave
+  6a, which ports the overlay primitives, brings it to the directive.
 
 ## Baselines
 

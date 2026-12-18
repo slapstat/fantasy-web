@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESTORE_WAIT_MS } from '../../src/app/services/session-rules';
 import { HttpError } from '../http/http-error';
-import { type AuthResponse, createSessionStore, type SessionDeps } from './session-store';
+import {
+  type AuthResponse,
+  createSessionStore,
+  LOGOUT_WAIT_MS,
+  type SessionDeps,
+} from './session-store';
 
 /** A JWT whose payload names `sub` and `email`; the signature is never checked in the browser. */
 function jwt(claims: Record<string, string>): string {
@@ -48,6 +53,7 @@ describe('the session store', () => {
       requestLogout: vi.fn(async () => undefined),
       followers,
       navigate: vi.fn<SessionDeps['navigate']>(),
+      loadsPage: vi.fn<SessionDeps['loadsPage']>(() => false),
       currentUrl: () => currentUrl,
     };
   });
@@ -271,12 +277,52 @@ describe('the session store', () => {
       expect(deps.navigate).toHaveBeenCalledWith('/login');
     });
 
+    it('that ran out writes the page they lost as Angular writes a query', () => {
+      currentUrl = '/s/a b@c';
+
+      createSessionStore(deps).endExpiredSession();
+
+      expect(deps.navigate).toHaveBeenCalledWith('/login?returnUrl=%2Fs%2Fa%20b@c');
+    });
+
     it('on purpose asks the BFF to clear the cookie and goes to the form', () => {
       createSessionStore(deps).logout();
 
       expect(deps.requestLogout).toHaveBeenCalledTimes(1);
       expect(deps.navigate).toHaveBeenCalledWith('/login');
       expect(localStorage.getItem('auth_token')).toBeNull();
+    });
+
+    // A page load would cancel the request, and the next page would sign back in from the cookie.
+    it('on purpose waits for the cookie to be cleared when the form is a page load away', async () => {
+      const answer = Promise.withResolvers<undefined>();
+
+      createSessionStore({
+        ...deps,
+        requestLogout: () => answer.promise,
+        loadsPage: () => true,
+      }).logout();
+
+      expect(localStorage.getItem('auth_token')).toBeNull();
+      await Promise.resolve();
+      expect(deps.navigate).not.toHaveBeenCalled();
+      answer.resolve(undefined);
+      await vi.waitFor(() => expect(deps.navigate).toHaveBeenCalledWith('/login'));
+    });
+
+    it('on purpose leaves for the form after LOGOUT_WAIT_MS when the BFF does not answer', async () => {
+      vi.useFakeTimers();
+
+      createSessionStore({
+        ...deps,
+        requestLogout: () => new Promise<never>(() => undefined),
+        loadsPage: () => true,
+      }).logout();
+      await vi.advanceTimersByTimeAsync(LOGOUT_WAIT_MS - 1);
+      expect(deps.navigate).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(deps.navigate).toHaveBeenCalledWith('/login');
     });
   });
 

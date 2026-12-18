@@ -1,0 +1,35 @@
+import type { DetailedHTMLProps, HTMLAttributes } from 'react';
+
+/** A custom element as React renders it: any HTML attribute, typed as on a `<span>`. */
+type CustomElement = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>;
+
+/**
+ * The elements Angular's components render as their hosts, which React's ports render too, so a
+ * page is made of the same boxes: a host is the flex item of a flex parent (`main.app-main`, the
+ * `app-root` column), and its content lays out inside it as it did. Stylesheets and tests select
+ * some by name too (the e2e suites wait for `app-root`, some thirty stylesheets select
+ * `app-icon`). Angular's `<router-outlet>` is here for the same reason: it stays an empty element
+ * before the page. No element here is defined as a web component; each is a plain element with
+ * the name.
+ */
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'app-root': CustomElement;
+      'app-icon': CustomElement;
+      'ng-icon': CustomElement;
+      'app-player-headshot': CustomElement;
+      'app-loading-indicator': CustomElement;
+      'router-outlet': CustomElement;
+      'app-lazy-environment-banner': CustomElement;
+      'app-environment-banner': CustomElement;
+      'app-lazy-unverified-banner': CustomElement;
+      'app-unverified-banner': CustomElement;
+      'app-site-footer': CustomElement;
+      'app-toast': CustomElement;
+      'app-consent-banner': CustomElement;
+      'app-privacy': CustomElement;
+      'app-terms': CustomElement;
+    }
+  }
+}

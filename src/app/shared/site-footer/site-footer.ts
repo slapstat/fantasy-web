@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
-import { feedbackPage } from '../../services/feedback.service';
+import { feedbackPage } from '../../services/feedback-page';
 
 @Component({
   selector: 'app-site-footer',

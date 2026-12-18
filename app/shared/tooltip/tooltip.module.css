@@ -1,0 +1,43 @@
+/* src/app/shared/tooltip/tooltip.css; `.tooltip` is the bubble (Angular's `<app-tooltip>` host).
+   The positioner sits above the page as CDK's overlay container does (z-index 1000). */
+
+.positioner {
+  z-index: 1000;
+}
+
+.tooltip {
+  display: block;
+  max-width: 15rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--color-surface-dark);
+  color: var(--color-text-on-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  pointer-events: none;
+  animation: tooltip-fade-in var(--transition-fast) ease-out both;
+}
+
+@keyframes tooltip-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* A list tip: each item hangs off its bullet, so a wrapped line lines up under its own text. */
+.tooltip ul {
+  margin: 0;
+  padding-left: 0.9rem;
+}
+
+.tooltip li + li {
+  margin-top: 0.25rem;
+}

@@ -10,6 +10,8 @@ import {
   useNavigate,
 } from 'react-router';
 import indexHtml from '../src/index.html?raw';
+// The app's global styles, angular.json's `styles`: every page and the shell read them.
+import '../src/styles.css';
 import {
   clearStaleBuildReload,
   isStaleBuildError,
@@ -38,8 +40,10 @@ const NOSCRIPT = import.meta.env.SSR ? noscriptOf(indexHtml) : '';
  * holds the two together). Two differences no reader sees: no `<base href>`, since React Router
  * resolves its own links, and the icons by absolute path, which is what Angular's relative ones
  * resolve to under that base. The title, the description and the crawl tags are each page's own
- * (`crawlMeta`), and `<Meta />` writes them. No `<ScrollRestoration>`: Angular scrolls to the top
- * on every navigation, Back included, and the shell will port that rather than restore it.
+ * (`crawlMeta`), and `<Meta />` writes them. No `<ScrollRestoration>`, and no scrolling of React's
+ * own: Angular's router sets no scrolling (`withInMemoryScrolling` is not in app.config.ts), so a
+ * link keeps the window where it was, Back and Forward leave it to the browser, which puts it back
+ * where it was, and only a page load with a fragment scrolls to it, which the browser does too.
  */
 export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   return (

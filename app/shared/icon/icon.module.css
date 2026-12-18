@@ -1,0 +1,41 @@
+/* src/app/shared/icon/icon.css, with ng-icon's own styles (@ng-icons/core), which Angular adds to
+   the inner element. `.host` is the `<app-icon>` element (Angular's `:host`). */
+
+/* The host lays out like a bare inline icon: inline with the text, centred on its box rather than
+   sitting on a baseline (an icon has none, and left to one it sits a few pixels low next to a
+   label), and never squeezed by a flex row that runs short of room. */
+.host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* ng-icon's box: the icon's size, clipped. */
+.host > ng-icon {
+  width: var(--ng-icon__size, 1em);
+  height: var(--ng-icon__size, 1em);
+  line-height: initial;
+  vertical-align: initial;
+  overflow: hidden;
+  /* icon.css: ng-icon puts the svg inline inside an inline-block that has `line-height: normal`
+     and `overflow: hidden`. When the icon is smaller than the text around it, that line box is
+     taller than the icon, the svg sits on its baseline, and the bottom of the drawing can be cut
+     off. As a flex container there is no line box: the svg is laid out as a plain box that fills
+     it. */
+  display: flex;
+}
+
+.host > ng-icon > svg {
+  width: inherit;
+  height: inherit;
+  vertical-align: inherit;
+}
+
+/* ng-icon's colour sits in a layer of its own, below every rule outside one. */
+@layer ng-icon {
+  .host > ng-icon {
+    color: var(--ng-icon__color, currentColor);
+  }
+}

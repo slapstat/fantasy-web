@@ -1,5 +1,13 @@
-import { type RouteConfig, route } from '@react-router/dev/routes';
+import { type RouteConfig, layout, route } from '@react-router/dev/routes';
 
 // Each route here is owned by React in route-owners.json too, or nginx never sends its URL to
 // React; routes.spec.ts fails when the two disagree.
-export default [route('*', 'routes/other-app.tsx')] satisfies RouteConfig;
+export default [
+  // What Angular's root component draws around its router outlet, around each of React's pages.
+  layout('shell/shell.tsx', [
+    route('privacy', 'routes/privacy/privacy.tsx'),
+    route('terms', 'routes/terms/terms.tsx'),
+  ]),
+  route('refunds', 'routes/refunds/refunds.tsx'),
+  route('*', 'routes/other-app.tsx'),
+] satisfies RouteConfig;

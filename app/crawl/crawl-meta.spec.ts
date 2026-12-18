@@ -34,6 +34,19 @@ describe('crawlMeta', () => {
     },
   );
 
+  it('links the page without a trailing slash, as Angular does, whichever address it was read at', () => {
+    expect(tag(crawlMeta('/privacy', '/privacy/'), 'rel', 'canonical')).toEqual({
+      tagName: 'link',
+      rel: 'canonical',
+      href: 'https://slapstat.com/privacy',
+    });
+    expect(tag(crawlMeta('/', '/'), 'rel', 'canonical')).toEqual({
+      tagName: 'link',
+      rel: 'canonical',
+      href: 'https://slapstat.com/',
+    });
+  });
+
   it('keeps every other page out of search results, with no canonical link', () => {
     const tags = crawlMeta('/projections/:id', '/projections/abc');
 

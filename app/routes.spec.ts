@@ -1,12 +1,20 @@
 // @vitest-environment node
+import type { RouteConfigEntry } from '@react-router/dev/routes';
 import { describe, expect, it } from 'vitest';
 import { NOT_FOUND_ROUTE, reactRoutes } from '../src/app/shared/route-owners';
 import routes from './routes';
 
+/** Every route with a path, those inside a layout too, with the paths of the routes around it. */
+function pathsOf(entries: readonly RouteConfigEntry[], parent = ''): string[] {
+  return entries.flatMap((entry) => {
+    const path = entry.path === undefined ? parent : [parent, entry.path].filter(Boolean).join('/');
+    return [...(entry.path === undefined ? [] : [path]), ...pathsOf(entry.children ?? [], path)];
+  });
+}
+
 /** The paths of routes.ts, in route-owners.json's spelling. */
-const pages = routes
-  .map((route) => route.path)
-  .filter((path) => path !== undefined && path !== NOT_FOUND_ROUTE)
+const pages = pathsOf(routes)
+  .filter((path) => path !== NOT_FOUND_ROUTE)
   .map((path) => `/${path}`);
 
 describe('routes.ts', () => {
@@ -23,5 +31,18 @@ describe('routes.ts', () => {
 
   it('ends with the catch-all that sends every other URL to Angular', () => {
     expect(routes.at(-1)).toMatchObject({ path: NOT_FOUND_ROUTE, file: 'routes/other-app.tsx' });
+  });
+
+  // The pages Angular's root component draws its header and footer around get them from React's
+  // shell; the catch-all leaves for Angular and the old refund address only redirects, so neither
+  // draws anything.
+  it("puts every page inside the shell, Angular's root component", () => {
+    const shell = routes.find((route) => route.file === 'shell/shell.tsx');
+
+    const inShell = pathsOf(shell?.children ?? []).map((path) => `/${path}`);
+
+    expect(shell?.path).toBeUndefined();
+    expect(inShell).toEqual(expect.arrayContaining(['/privacy', '/terms']));
+    expect(pages.filter((page) => !inShell.includes(page))).toEqual(['/refunds']);
   });
 });
