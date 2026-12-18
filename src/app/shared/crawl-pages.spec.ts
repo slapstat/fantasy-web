@@ -14,8 +14,9 @@ describe('the indexable pages', () => {
   const indexable = routes.filter((route) => route.data?.[INDEXABLE] === true);
 
   it('are exactly the routes Angular marks indexable', () => {
-    expect(indexable.map((route) => routeKey(route.path ?? '')).sort()).toEqual(
-      Object.keys(INDEXABLE_PAGES).sort(),
+    const byText = (a: string, b: string) => a.localeCompare(b);
+    expect([...indexable.map((route) => routeKey(route.path ?? ''))].sort(byText)).toEqual(
+      [...Object.keys(INDEXABLE_PAGES)].sort(byText),
     );
   });
 

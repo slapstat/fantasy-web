@@ -25,7 +25,11 @@ export const LEAVE_FOR_REACT = new InjectionToken<(path: string, replace: boolea
  * would load that same address again, and again.
  */
 export function routerPath(pathname: string): string {
-  return pathname.replace(/;[^/]*/g, '').replace(/(.)\/+$/, '$1');
+  let path = pathname.replace(/;[^/]*/g, '');
+  while (path.length > 1 && path.endsWith('/')) {
+    path = path.slice(0, -1);
+  }
+  return path;
 }
 
 /** Where the browser says this document was loaded, which a first navigation is for. */

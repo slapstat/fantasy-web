@@ -41,7 +41,8 @@ describe('route owners', () => {
   it("stands a servedByReact route in for each of React's routes, and for nothing else", () => {
     const standIns = routes.filter(isServedByReact).map((route) => routeKey(route.path ?? ''));
 
-    expect(standIns.sort()).toEqual(reactRoutes().sort());
+    const byText = (a: string, b: string) => a.localeCompare(b);
+    expect([...standIns].sort(byText)).toEqual([...reactRoutes()].sort(byText));
   });
 
   it('can spell every route as a pattern nginx and the front door read alike', () => {
