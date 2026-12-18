@@ -3,13 +3,17 @@ import indexHtml from '../index.html' with { loader: 'text' };
 import robots from '../../public/robots.txt' with { loader: 'text' };
 import sitemap from '../../public/sitemap.xml' with { loader: 'text' };
 import { RenderMode } from '@angular/ssr';
+import { REACT_PRERENDERED } from './shared/react-prerendered';
 import { routes } from './app.routes';
 import { serverRoutes } from './app.routes.server';
+import { INDEXABLE_PAGES } from './shared/crawl-pages';
 import { DESCRIPTION, INDEXABLE } from './shared/crawl-tags';
+import { REACT_ROUTES } from './shared/route-owners';
 
 /**
  * Which pages belong in search results is decided once, by `data: { [INDEXABLE]: true }` on the
- * route; shared/crawl-tags.ts marks every other page noindex. The files crawlers read without
+ * route, or for a page React serves by its route in shared/crawl-pages.ts, which its `meta` reads
+ * (app/crawl/crawl-meta.ts); shared/crawl-tags.ts and crawlMeta mark every other page noindex. The files crawlers read without
  * running the app have to agree with that, and they drifted while they were lists of their own:
  * five pages added after robots.txt and sitemap.xml were written landed in neither, and
  * /forgot-password turned up in Google under the site's own title.
@@ -24,8 +28,26 @@ const urlOf = (path: string): string => '/' + path.split(':')[0];
 const isDisallowed = (url: string): boolean => disallowed.some((rule) => url.startsWith(rule));
 
 const paths = routes.map((route) => route.path!);
-const indexableRoutes = routes.filter((route) => route.data?.[INDEXABLE] === true);
-const indexable = indexableRoutes.map((route) => urlOf(route.path!));
+
+/** An indexable page, whichever app serves it: its route's path, title and description. */
+interface IndexablePage {
+  readonly path: string;
+  readonly title: unknown;
+  readonly description: unknown;
+}
+
+const angularIndexable: IndexablePage[] = routes
+  .filter((route) => route.data?.[INDEXABLE] === true)
+  .map((route) => ({
+    path: route.path!,
+    title: route.title,
+    description: route.data?.[DESCRIPTION],
+  }));
+const reactIndexable: IndexablePage[] = REACT_ROUTES.filter(
+  (route) => route in INDEXABLE_PAGES,
+).map((route) => ({ path: route.slice(1), ...INDEXABLE_PAGES[route] }));
+const indexableRoutes = [...angularIndexable, ...reactIndexable];
+const indexable = indexableRoutes.map((route) => urlOf(route.path));
 
 const homeTitle = /<title>([^<]*)<\/title>/.exec(indexHtml)![1];
 const homeDescription = /<meta\s+name="description"\s+content="([^"]*)"/.exec(indexHtml)![1];
@@ -62,9 +84,13 @@ describe('crawl rules', () => {
     const prerendered = serverRoutes
       .filter((route) => route.renderMode === RenderMode.Prerender)
       .map((route) => route.path);
+    const reactPrerendered = REACT_PRERENDERED.map((path) => path.slice(1));
 
     expect(
-      indexableRoutes.map((route) => route.path).filter((path) => !prerendered.includes(path!)),
+      angularIndexable.map((route) => route.path).filter((path) => !prerendered.includes(path)),
+    ).toEqual([]);
+    expect(
+      reactIndexable.map((route) => route.path).filter((path) => !reactPrerendered.includes(path)),
     ).toEqual([]);
   });
 
@@ -75,8 +101,8 @@ describe('crawl rules', () => {
         (route) =>
           typeof route.title !== 'string' ||
           route.title === homeTitle ||
-          typeof route.data?.[DESCRIPTION] !== 'string' ||
-          route.data[DESCRIPTION] === homeDescription,
+          typeof route.description !== 'string' ||
+          route.description === homeDescription,
       )
       .map((route) => route.path);
 

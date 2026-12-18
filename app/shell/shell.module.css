@@ -1,0 +1,315 @@
+/* src/app/app.css, the shell's styles. `.host` is the `<app-root>` element (Angular's `:host`).
+   The menus' rules reach the popups too: they render where Base UI portals them, as CDK's did. */
+
+.app-header {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--color-border-header);
+}
+
+.app-header-inner {
+  max-width: var(--page-width-wide);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-logo img {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.app-nav a {
+  color: rgba(15, 52, 96, 0.65);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+  transition:
+    color var(--transition),
+    border-color var(--transition);
+}
+
+.app-nav a:hover,
+.app-nav a.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-accent);
+}
+
+.nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: rgba(15, 52, 96, 0.65);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  padding: 0.25rem 0;
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition);
+}
+
+.nav-trigger:hover,
+.nav-trigger.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-accent);
+}
+
+/*
+ * The nav's stand-in where its items no longer fit beside the logo. Every link goes into the
+ * menu it opens rather than being dropped: on a phone the four of them plus Sign Out came to
+ * more than the width left over, so they wrapped, "Who's hot" broke across two lines and the
+ * Sign Out button ran off the right edge.
+ */
+.nav-burger {
+  display: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.nav-burger:hover,
+.nav-burger[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+/*
+ * Who is signed in, at the right edge where every site keeps it. The picture is the button; the
+ * ring is the same accent the links underline themselves with, so an open menu or the profile
+ * page reads as "you are here" the way the rest of the nav does. It stays at every width: on a
+ * phone the links fold into the burger, but the account has to stay a tap away.
+ */
+/* The class twice: Angular's `.nav-avatar[_ngcontent-…]` weighs two, and with one this rule would
+   lose its round border to the focus ring's `button:focus-visible` in src/styles.css. */
+.nav-avatar.nav-avatar {
+  --headshot-size: 32px;
+  --headshot-bg: var(--color-primary);
+  --headshot-color: var(--color-primary-contrast);
+  --headshot-initials-size: 0.8rem;
+  display: inline-flex;
+  padding: 0;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+
+.nav-avatar:hover,
+.nav-avatar.active,
+.nav-avatar[aria-expanded='true'] {
+  border-color: var(--color-accent);
+}
+
+/* Only the collapsed nav needs these; the header shows them itself at any width that fits. */
+.nav-menu-item--collapsed {
+  display: none;
+}
+
+.nav-menu-item--signout {
+  width: 100%;
+  background: none;
+  border: none;
+  border-left: 3px solid transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.nav-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.account-menu {
+  min-width: 14rem;
+}
+
+/* Who the menu is about, above what it offers. Nothing here is focusable except the link that
+   stands in for a name that has not been set. */
+.account-menu-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.7rem 0.6rem;
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.account-menu-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* The stand-in for a name nobody has set: it sits where the name goes, but it is a link, so it
+   is coloured and underlined rather than left looking like text that does nothing. */
+.account-menu-name--unset {
+  align-self: flex-start;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.account-menu-name--unset:hover {
+  color: var(--color-primary-hover);
+}
+
+.account-menu-email {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+/*
+ * The one header link that sells something. Gold, the colour Premium wears on every page behind
+ * it, so it reads as the same offer as the badges rather than as one more section of the site.
+ * It is only ever shown to a free account; a subscriber's plan is stated in the account menu.
+ */
+.app-nav a.nav-premium {
+  color: var(--color-gold-strong);
+}
+
+.app-nav a.nav-premium:hover,
+.app-nav a.nav-premium.active {
+  color: var(--color-gold-strong);
+  border-bottom-color: var(--color-gold);
+}
+
+.nav-menu-item--premium {
+  color: var(--color-gold-strong);
+}
+
+/* The plan, under who is signed in: the gold badge for a subscriber, quiet text for the rest. */
+.account-menu-plan {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+}
+
+.account-menu-plan--free {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.nav-menu-item {
+  padding: 0.45rem 0.7rem;
+  /* Reserved on every item so marking one active never shifts its text sideways. */
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    border-color var(--transition);
+}
+
+.nav-menu-item:hover,
+.nav-menu-item:focus-visible {
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+
+/*
+ * The accent bar is the same "you are here" signal the header links carry as an underline,
+ * so the menu marks the current page the way the rest of the nav does. Deliberately not a
+ * heavier font: weight changes the text's width, which made the item look misrendered rather
+ * than selected.
+ */
+.nav-menu-item.active {
+  border-left-color: var(--color-accent);
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+
+/* The shell fills the window and no more, so a page with nothing to scroll to does not scroll.
+   This used to be `min-height: calc(100vh - 56px)` on the main element — the header's height,
+   subtracted by hand. That could only ever be half the answer: the environment banner and the
+   unverified-email banner sit above the header and come and go, and each one made the page that
+   much taller than the window, so every page carried a short scrollbar leading nowhere. Nothing
+   is subtracted now. The column is the window's height, the banners and header take what they
+   take, and main is told to have the rest. */
+.host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* A flex column in turn, so a page that wants the rest of the window can say `flex: 1` on its
+   own host instead of re-deriving what is above it. Growing but never shrinking: a page taller
+   than the window pushes past it and the window scrolls, which is the normal case. */
+.app-main {
+  background: var(--color-bg);
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0 var(--space-4);
+  }
+
+  .app-logo img {
+    height: 26px;
+  }
+
+  .app-nav {
+    gap: var(--space-3);
+  }
+}
+
+/* The header's links fold into the burger as soon as they would wrap onto two lines, which is
+   above phone width: the logo, Home, Draft, Power Rankings, Who's Hot, Streamer Planner, Premium
+   and the avatar need about 831px side by side, so this leaves a little room for fonts that render
+   wider. A link added to the header moves this number. */
+@media (max-width: 840px) {
+  .nav-burger {
+    display: grid;
+  }
+
+  .app-nav a,
+  .nav-trigger {
+    display: none;
+  }
+
+  .nav-menu-item--collapsed {
+    display: block;
+  }
+}

@@ -1,0 +1,56 @@
+/* src/app/shared/unverified-banner/unverified-banner.css, as it is. */
+
+/* A notice rather than an alarm: it sits on every page until the address is verified, so a pale
+   wash with a link reads as a reminder, where a full gold bar with a filled button competed with
+   each page's own primary action. */
+.unverified-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.625rem;
+  padding: 0.5rem 1rem;
+  background: var(--color-warning-surface);
+  border-bottom: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.unverified-banner__icon {
+  flex-shrink: 0;
+}
+
+/* A button, since it sends something, drawn as a link, since it is the one small thing to do
+   here and not the page's action. */
+.unverified-banner__button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-gold-strong);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.unverified-banner__button:hover:not(:disabled) {
+  color: var(--color-warning-text);
+}
+
+.unverified-banner__button:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.unverified-banner__button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.unverified-banner__error {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+}

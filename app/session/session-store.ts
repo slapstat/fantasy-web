@@ -16,6 +16,7 @@ import {
 import { isRefreshRefusal } from '../../src/app/interceptors/request-policy';
 import type { components } from '../api/schema';
 import { HttpError } from '../http/http-error';
+import { routerHref } from '../shared/link/router-href';
 import { createStore, type Store } from '../store';
 
 export type AuthResponse = components['schemas']['AuthResponse'];
@@ -26,6 +27,15 @@ export interface SessionSnapshot {
   readonly admin: boolean;
   readonly emailVerified: boolean;
 }
+
+/** No session: what a page rendered at build time shows, and what signing out leaves. */
+export const SIGNED_OUT: SessionSnapshot = { loggedIn: false, admin: false, emailVerified: true };
+
+/**
+ * How long signing out waits for the BFF to clear the refresh cookie before it leaves for a page
+ * of Angular's: one round trip normally, and a hung server holds nobody on a signed-out page.
+ */
+export const LOGOUT_WAIT_MS = 2000;
 
 export interface SessionDeps {
   /** localStorage, or null where the browser refuses it. */
@@ -40,6 +50,8 @@ export interface SessionDeps {
   readonly followers: readonly IdentityFollower[];
   /** Goes to a page of this site: React's router for its own, a page load for Angular's. */
   readonly navigate: (url: string) => void;
+  /** Whether `navigate` to this address loads another page, which cancels requests in flight. */
+  readonly loadsPage: (url: string) => boolean;
   /** The page being read: path, query and fragment. */
   readonly currentUrl: () => string;
 }
@@ -71,7 +83,7 @@ export function createSessionStore(deps: SessionDeps): SessionStore {
     admin: local?.getItem(ADMIN_KEY) === 'true',
     emailVerified: isEmailVerifiedValue(local?.getItem(EMAIL_VERIFIED_KEY) ?? null),
   });
-  const snapshot = createStore<SessionSnapshot>(read());
+  const snapshot = createStore<SessionSnapshot>(read(), SIGNED_OUT);
   let refreshInFlight: Promise<AuthResponse> | null = null;
   let sessionRestore: Promise<void> | null = null;
 
@@ -102,7 +114,7 @@ export function createSessionStore(deps: SessionDeps): SessionStore {
     local?.removeItem(LEGACY_REFRESH_TOKEN_KEY);
     local?.removeItem(ADMIN_KEY);
     local?.removeItem(EMAIL_VERIFIED_KEY);
-    snapshot.set({ loggedIn: false, admin: false, emailVerified: true });
+    snapshot.set(SIGNED_OUT);
     // Without this the next person to sign in on this browser inherits the previous identity.
     follow();
   }
@@ -158,19 +170,33 @@ export function createSessionStore(deps: SessionDeps): SessionStore {
     },
     storeTokens,
     logout() {
-      deps.requestLogout().catch(() => {
+      const cleared = deps.requestLogout().catch(() => {
         // Deliberately unreported, as in AuthService.logout: signing out goes ahead regardless.
       });
       endSession();
-      deps.navigate('/login');
+      if (!deps.loadsPage('/login')) {
+        deps.navigate('/login');
+        return;
+      }
+      // AuthService.logout goes to the form at once, inside Angular, and the request finishes
+      // behind it. A page load would cancel it, and the form's page would then sign this browser
+      // back in from the refresh cookie the request was to clear: so the page load waits for the
+      // answer, LOGOUT_WAIT_MS at most.
+      let giveUp: ReturnType<typeof setTimeout> | undefined;
+      const timeLimit = new Promise<void>((resolve) => {
+        giveUp = setTimeout(resolve, LOGOUT_WAIT_MS);
+      });
+      void Promise.race([cleared, timeLimit]).then(() => {
+        clearTimeout(giveUp);
+        deps.navigate('/login');
+      });
     },
     endExpiredSession() {
       endSession();
       const lost = deps.currentUrl();
+      // Written as Angular's router writes `queryParams: { returnUrl }`.
       deps.navigate(
-        isAuthPage(lost)
-          ? '/login'
-          : `/login?${new URLSearchParams({ returnUrl: lost }).toString()}`,
+        isAuthPage(lost) ? '/login' : routerHref('/login', { query: { returnUrl: lost } }),
       );
     },
     rememberReturnUrl(url) {

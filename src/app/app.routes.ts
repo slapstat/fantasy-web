@@ -12,6 +12,7 @@ import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 import { demoRedemptionGuard } from './guards/demo-redemption.guard';
 import { DESCRIPTION, INDEXABLE } from './shared/crawl-tags';
 import { INDEXABLE_PAGES } from './shared/crawl-pages';
+import { servedByReact } from './shared/served-by-react';
 
 /**
  * The old payment addresses, /pricing and /account, both land on /premium with whatever they were
@@ -21,9 +22,6 @@ import { INDEXABLE_PAGES } from './shared/crawl-pages';
  */
 const toPremium: RedirectFunction = (route) =>
   inject(Router).createUrlTree(['/premium'], { queryParams: route.queryParams });
-
-const toRefundTerms: RedirectFunction = () =>
-  inject(Router).createUrlTree(['/terms'], { fragment: 'refunds' });
 
 /**
  * Every route is loaded on demand. Statically importing the components put each feature —
@@ -183,30 +181,11 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/admin').then((m) => m.AdminComponent),
     canActivate: [adminGuard],
   },
-  // Public and unguarded on purpose: consent has to be informed, so the policy must be
-  // reachable from the banner before anyone has agreed to anything.
-  {
-    path: 'privacy',
-    loadComponent: () => import('./privacy/privacy').then((m) => m.PrivacyComponent),
-    title: INDEXABLE_PAGES['/privacy'].title,
-    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/privacy'].description },
-  },
-  // Public and unguarded like /privacy, and deliberately not behind the payments flag: a payment
-  // provider's review reads the terms from a signed-out browser before the feature is ever switched
-  // on, and a customer deciding whether to pay has to be able to read them before they do.
-  {
-    path: 'terms',
-    loadComponent: () => import('./terms/terms').then((m) => m.TermsComponent),
-    title: INDEXABLE_PAGES['/terms'].title,
-    data: { [INDEXABLE]: true, [DESCRIPTION]: INDEXABLE_PAGES['/terms'].description },
-  },
-  // The refund policy was a page of its own and is now a section of the terms. The address stays,
-  // for links already out there; nginx answers it with a 301 too, for readers that run no scripts.
-  {
-    path: 'refunds',
-    pathMatch: 'full',
-    redirectTo: toRefundTerms,
-  },
+  // The privacy policy, the terms and the old refund policy address are React's pages now
+  // (app/privacy, app/terms, app/refunds), prerendered there as they were here.
+  servedByReact('privacy'),
+  servedByReact('terms'),
+  servedByReact('refunds'),
   // One page for the plans and for the subscription on them, so /pricing and /account are kept
   // only as the way here: a checkout that already redirected there, a bookmark, a link posted
   // somewhere we cannot edit. The redirect carries the query string, since ?checkout=success is

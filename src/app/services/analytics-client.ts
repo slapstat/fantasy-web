@@ -60,7 +60,7 @@ export function redactEvent(event: CaptureResult | null): CaptureResult | null {
 
 /**
  * The app's only entry point to PostHog — nothing else may import `posthog-js`. Free of any
- * framework, so Angular's `AnalyticsService` and React's analytics (`app/reporting/analytics.ts`)
+ * framework, so Angular's `AnalyticsService` and React's reporting (`app/reporting/reporting.ts`)
  * are one client with one set of rules while both apps serve pages.
  *
  * Off unless `environment.posthogKey` is set, mirroring how an empty `googleClientId` hides

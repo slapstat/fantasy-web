@@ -5,6 +5,7 @@ import { routes } from './app.routes';
 import { authGuard } from './guards/auth.guard';
 import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
 import { demoRedemptionGuard } from './guards/demo-redemption.guard';
+import { isServedByReact } from './shared/served-by-react';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 
@@ -27,21 +28,16 @@ describe('routes', () => {
     // A share link is the whole point of sharing, and consent has to be informed before
     // anyone has agreed to anything — neither may bounce a visitor to the login page.
     expect(routeFor('s/:token').canActivate).toBeUndefined();
-    expect(routeFor('privacy').canActivate).toBeUndefined();
-    // A payment provider reviews the terms, refund policy included, from a signed-out browser, and
-    // a customer has to be able to read them before paying.
-    expect(routeFor('terms').canActivate).toBeUndefined();
+    // The privacy policy and the terms are React's now, and open to a stranger there: React's
+    // routes.spec.ts holds that.
+    expect(isServedByReact(routeFor('privacy'))).toBe(true);
+    expect(isServedByReact(routeFor('terms'))).toBe(true);
   });
 
-  it('sends the old refund policy address to that section of the terms', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const redirect = routeFor('refunds').redirectTo as RedirectFunction;
-
-    const target = TestBed.runInInjectionContext(() =>
-      redirect({ queryParams: {} } as unknown as Parameters<RedirectFunction>[0]),
-    );
-
-    expect((target as UrlTree).toString()).toEqual('/terms#refunds');
+  it('hands the old refund policy address to React, which sends it to that section of the terms', () => {
+    // app/routes/refunds/refunds.spec.tsx checks where React sends it.
+    expect(isServedByReact(routeFor('refunds'))).toBe(true);
+    expect(routeFor('refunds').redirectTo).toBeUndefined();
   });
 
   /**

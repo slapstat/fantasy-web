@@ -33,6 +33,15 @@ function attributeOf(tag: string, name: string): string | null {
   return tag.slice(start, tag.indexOf('"', start));
 }
 
+/**
+ * The file an address names. React Router writes a stylesheet that a lazily loaded module also
+ * loads with a `#` at the end (`icon-1.css#`), so the browser and Vite's preloader take it for
+ * two addresses and neither loads it twice; it is still the one file.
+ */
+function fileOf(address: string): string {
+  return address.split(/[?#]/)[0];
+}
+
 /** The address a tag loads before the page shows: a script, a module preload or a stylesheet. */
 function loadedBy(tag: string): string | null {
   if (tag.startsWith('script')) {
@@ -55,7 +64,7 @@ export function filesOf(html: string): string[] {
     const tag = piece.slice(0, piece.indexOf('>'));
     const address = loadedBy(tag);
     if (address !== null) {
-      files.add(address);
+      files.add(fileOf(address));
     }
     if (tag.startsWith('script') && address === null) {
       const body = piece.slice(piece.indexOf('>') + 1);
@@ -94,7 +103,7 @@ export function routeFiles(
       hydrateFallbackModule,
     ]) {
       if (file) {
-        files.add(file);
+        files.add(fileOf(file));
       }
     }
   }

@@ -8,6 +8,7 @@ import {
   inlineScriptHashes,
   locationsOf,
   MARKER,
+  onlyRedirects,
   reactPolicy,
   renderNginxConf,
 } from './render-nginx-routes';
@@ -50,17 +51,42 @@ describe('renderNginxConf', () => {
     ).toEqual([]);
   });
 
-  it("sends each route to React's build, its prerendered page first, then the SPA page", () => {
-    for (const [opening, pattern] of [
-      ['location ~ ^/privacy/?$', '/privacy'],
-      ['location ~ ^/drafts/[^/]+/?$', '/drafts/:id'],
+  it("sends each route to React's build: a prerendered one to its own page, the rest to the SPA page", () => {
+    const withPrerendered = renderNginxConf(
+      nginxConf,
+      ['/privacy', '/drafts/:id', '/terms'],
+      { 'index.html': SPA_PAGE, 'privacy/index.html': SPA_PAGE },
+      {},
+    );
+    for (const [opening, file] of [
+      ['location ~ ^/privacy/?$', '/privacy/index.html'],
+      ['location ~ ^/drafts/[^/]+/?$', '/index.html'],
+      ['location ~ ^/terms/?$', '/index.html'],
     ]) {
-      const route = block(rendered, opening);
-      expect(route, pattern).toContain('root /usr/share/nginx/react;');
-      expect(route, pattern).toContain(
-        'try_files $uri/index.html /__spa-fallback.html /index.html =404;',
-      );
+      const route = block(withPrerendered, opening);
+      expect(route, opening).toContain('root /usr/share/nginx/react;');
+      expect(route, opening).toContain(`try_files ${file} =404;`);
     }
+  });
+
+  it("serves React Router's __spa-fallback.html, the SPA page it writes once / is prerendered", () => {
+    const route = block(
+      renderNginxConf(
+        nginxConf,
+        ['/drafts/:id'],
+        { 'index.html': SPA_PAGE, '__spa-fallback.html': SPA_PAGE },
+        {},
+      ),
+      'location ~ ^/drafts/[^/]+/?$',
+    );
+
+    expect(route).toContain('try_files /__spa-fallback.html =404;');
+  });
+
+  it('refuses a route the build has no page for', () => {
+    expect(() =>
+      renderNginxConf(nginxConf, ['/terms'], { 'privacy/index.html': SPA_PAGE }, {}),
+    ).toThrow(/no page for \/terms/);
   });
 
   it("gives a React page every header of Angular's pages", () => {
@@ -129,12 +155,28 @@ describe('renderNginxConf', () => {
     expect(() => renderNginxConf(nginxConf, ['/s/:token'], html, {})).toThrow(
       /location ~ \^\/s\/\[A-Za-z0-9_-\]\+\$" answers \/s\/x ahead of React's \/s\/:token/,
     );
-    expect(() => renderNginxConf(nginxConf, ['/pricing'], html, {})).toThrow(
-      /location = \/pricing/,
-    );
     expect(() => renderNginxConf(nginxConf, ['/ingest/:path'], html, {})).toThrow(
       /location \^~ \/ingest\//,
     );
+    const servesAPage = nginxConf.replace(
+      '    location = /refunds {',
+      '    location = /privacy {\n        try_files /privacy.html =404;\n    }\n\n    location = /refunds {',
+    );
+    expect(() => renderNginxConf(servesAPage, ['/privacy'], html, {})).toThrow(
+      /location = \/privacy" answers \/privacy ahead of React's \/privacy/,
+    );
+  });
+
+  it('lets React have an old address nginx.conf only redirects, which a page load still gets', () => {
+    // nginx answers /refunds with its 301 before either app, as it did while the route was
+    // Angular's; React's route carries the same redirect for a link followed inside the app.
+    const withRedirect = renderNginxConf(nginxConf, ['/refunds'], html, {});
+
+    expect(withRedirect.indexOf('location = /refunds {')).toBeGreaterThan(-1);
+    expect(withRedirect.indexOf('location = /refunds {')).toBeLessThan(
+      withRedirect.indexOf('location ~ ^/refunds/?$ {'),
+    );
+    expect(block(withRedirect, 'location = /refunds')).toContain('return 301 "/terms#refunds";');
   });
 
   it('refuses to give React the not-found page, which is every address nobody claims', () => {
@@ -191,6 +233,13 @@ describe('claimedBy', () => {
   it('leaves a page address to whichever location comes after them all', () => {
     expect(claimedBy(locations, '/privacy')).toBeNull();
     expect(claimedBy(locations, '/drafts/x/')).toBeNull();
+  });
+
+  it('tells an old address nginx.conf only redirects from a location that serves something', () => {
+    expect(onlyRedirects(nginxConf, { modifier: '=', path: '/refunds' })).toBe(true);
+    expect(onlyRedirects(nginxConf, { modifier: '=', path: '/pricing' })).toBe(true);
+    expect(onlyRedirects(nginxConf, { modifier: '^~', path: '/ingest/' })).toBe(false);
+    expect(onlyRedirects(nginxConf, { modifier: '~', path: '^/s/[A-Za-z0-9_-]+$' })).toBe(false);
   });
 
   it('names the location that answers a script, a shared link or an old address', () => {

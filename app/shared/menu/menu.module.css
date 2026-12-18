@@ -1,0 +1,4 @@
+/* Above the page, as CDK's overlay container is (`.cdk-overlay-container`, z-index 1000). */
+.positioner {
+  z-index: 1000;
+}

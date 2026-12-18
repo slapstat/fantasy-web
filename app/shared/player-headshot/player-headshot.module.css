@@ -1,0 +1,25 @@
+/* src/app/shared/player-headshot/player-headshot.css; `.host` is the `<app-player-headshot>` element
+   (Angular's `:host`). */
+
+.host {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  /* Sized by the caller, so the same component serves the tables and the draft board. */
+  width: var(--headshot-size, 28px);
+  height: var(--headshot-size, 28px);
+  background: var(--headshot-bg, #e6e9f2);
+  color: var(--headshot-color, #475569);
+  font-size: var(--headshot-initials-size, 0.6rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.host img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

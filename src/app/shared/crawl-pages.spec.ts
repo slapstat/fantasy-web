@@ -3,7 +3,7 @@ import indexHtml from '../../index.html' with { loader: 'text' };
 import { routes } from '../app.routes';
 import { DESCRIPTION, INDEXABLE } from './crawl-tags';
 import { HOME_DESCRIPTION, HOME_TITLE, INDEXABLE_PAGES } from './crawl-pages';
-import { routeKey } from './route-owners';
+import { REACT_ROUTES, routeKey } from './route-owners';
 
 /**
  * React's pages take their crawl tags from this list, Angular's from their routes. The two have to
@@ -13,9 +13,14 @@ import { routeKey } from './route-owners';
 describe('the indexable pages', () => {
   const indexable = routes.filter((route) => route.data?.[INDEXABLE] === true);
 
-  it('are exactly the routes Angular marks indexable', () => {
+  // A page React serves has left app.routes.ts for a stub, which marks nothing: this list alone
+  // makes it indexable.
+  it('are exactly the routes Angular marks indexable and the pages React serves of them', () => {
     const byText = (a: string, b: string) => a.localeCompare(b);
-    expect([...indexable.map((route) => routeKey(route.path ?? ''))].sort(byText)).toEqual(
+    const angular = indexable.map((route) => routeKey(route.path ?? ''));
+    const react = Object.keys(INDEXABLE_PAGES).filter((route) => REACT_ROUTES.includes(route));
+
+    expect([...angular, ...react].sort(byText)).toEqual(
       [...Object.keys(INDEXABLE_PAGES)].sort(byText),
     );
   });

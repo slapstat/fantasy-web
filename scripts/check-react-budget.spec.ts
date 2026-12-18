@@ -42,18 +42,26 @@ describe('filesOf', () => {
 
     expect(filesOf(html)).toEqual(['/react-assets/manifest-1.js', '/react-assets/root-2.js']);
   });
+
+  // React Router marks a stylesheet a lazily loaded module also loads with a trailing #.
+  it('reads a stylesheet React Router marks with a # as the file it is', () => {
+    const html = '<link rel="stylesheet" href="/react-assets/icon-1.css#"/>';
+
+    expect(filesOf(html)).toEqual(['/react-assets/icon-1.css']);
+  });
 });
 
 describe('routeFiles', () => {
   it("collects a route's own modules and every one of the routes above it", () => {
     const routes = {
-      root: { module: '/root.js', imports: ['/shared.js'], css: ['/root.css'] },
+      root: { module: '/root.js', imports: ['/shared.js'], css: ['/root.css', '/icon.css#'] },
       'routes/drafts': { parentId: 'root', module: '/drafts.js', clientLoaderModule: '/load.js' },
       'routes/other': { parentId: 'root', module: '/other.js' },
     };
 
     expect([...routeFiles(routes, 'routes/drafts')].sort((a, b) => a.localeCompare(b))).toEqual([
       '/drafts.js',
+      '/icon.css',
       '/load.js',
       '/root.css',
       '/root.js',

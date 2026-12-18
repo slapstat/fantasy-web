@@ -10,22 +10,28 @@
 #
 # Run after `npm run build`. /premium is not checked here: CI builds without PREMIUM_BASE_PRICE_USD,
 # so the page has no price to quote; the Dockerfile checks it, price and all, in every image build.
+#
+# Each page is read from the build of the app that serves it (route-owners.json): Angular's
+# prerender (src/app/app.routes.server.ts), or React's (react-router.config.ts).
 set -euo pipefail
 
-out=dist/fantasy-web/browser
+angular=dist/fantasy-web/browser
+react=dist/react/client
 
-# path|text that only that page's own content contains
+# build|path|text that only that page's own content contains
 checks=(
-  "index.html|Prepare for the upcoming"
-  "terms/index.html|Charges we always refund"
-  "privacy/index.html|Privacy policy"
-  "register/index.html|Already have an account?"
+  "${angular}|index.html|Prepare for the upcoming"
+  "${react}|terms/index.html|Charges we always refund"
+  "${react}|privacy/index.html|Privacy policy"
+  "${angular}|register/index.html|Already have an account?"
 )
 
 home_title=$(sed -n 's:.*<title>\([^<]*\)</title>.*:\1:p' src/index.html | head -n 1)
 
 failed=0
 for check in "${checks[@]}"; do
+  out="${check%%|*}"
+  check="${check#*|}"
   file="${out}/${check%%|*}"
   text="${check#*|}"
   if [ ! -f "$file" ]; then
@@ -40,11 +46,13 @@ for check in "${checks[@]}"; do
     failed=1
   fi
   # Each page credits itself, not the home page: Google folded /login into the home page when its
-  # HTML carried only the home page's head. crawl-tags.ts writes these while prerendering.
+  # HTML carried only the home page's head. crawl-tags.ts (Angular) and crawlMeta (React) write these.
   page="/${check%%|*}"
   page="${page%index.html}"
   page="${page%/}"
-  if ! grep -qF -- "<link rel=\"canonical\" href=\"https://slapstat.com${page:-/}\">" "$file"; then
+  # Angular writes the tag as <link ...>, React as <link .../>: the same tag to any HTML parser.
+  canonical="<link rel=\"canonical\" href=\"https://slapstat.com${page:-/}\""
+  if ! grep -qF -e "${canonical}>" -e "${canonical}/>" "$file"; then
     echo "::error::${file} has no canonical link to https://slapstat.com${page:-/}."
     failed=1
   fi
@@ -54,12 +62,17 @@ for check in "${checks[@]}"; do
   fi
 done
 
-if [ ! -f "${out}/index.csr.html" ]; then
-  echo "::error::${out}/index.csr.html is missing; nginx serves it for every client-rendered route."
+if [ ! -f "${angular}/index.csr.html" ]; then
+  echo "::error::${angular}/index.csr.html is missing; nginx serves it for every client-rendered route."
+  failed=1
+fi
+
+if [ ! -f "${react}/index.html" ]; then
+  echo "::error::${react}/index.html is missing; nginx serves it for every React route not prerendered."
   failed=1
 fi
 
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi
-echo "The public pages are prerendered with their content, and the client-rendered shell exists."
+echo "The public pages are prerendered with their content, and both client-rendered shells exist."
