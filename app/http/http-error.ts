@@ -1,3 +1,5 @@
+import { httpErrorRules } from '../../src/app/shared/http-error-rules';
+
 /**
  * A call to the BFF that failed: the status it answered with, or 0 when nothing came back at all
  * (a dropped connection, a refused CORS preflight, an edge 429 without CORS headers). React's
@@ -34,3 +36,16 @@ export async function unwrap<T>(call: Promise<CallResult<T>>): Promise<T> {
   }
   return data as T;
 }
+
+const rules = httpErrorRules((error) => (error instanceof HttpError ? error.status : null));
+
+/**
+ * How a page reads a failed call: the rules Angular's `shared/http-error.ts` applies to its
+ * `HttpErrorResponse`, over `HttpError` (`src/app/shared/http-error-rules.ts`).
+ */
+export const { isConnectivityError, isFailureOnOurSide, isNotFound, messageForError } = rules;
+
+export {
+  FAILURE_ON_OUR_SIDE_MESSAGE,
+  SERVER_UNREACHABLE_MESSAGE,
+} from '../../src/app/shared/http-error-rules';

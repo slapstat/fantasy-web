@@ -171,14 +171,44 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Links.** `AppLink` (`app/shared/link/app-link.tsx`) is a client navigation to a React route
   and a page load to Angular's, the same `<a href>` either way; `useLinkActive` is
   `routerLinkActive`'s default match, and `routerHref` writes a query and a fragment as Angular's
-  router does.
+  router does. A path that comes from outside the code (a query parameter) goes through
+  `routerLinkPath` first, which writes it as `[routerLink]="path"` would: `//host` comes out
+  `/host`, so such a link cannot leave the site.
+- **Guards** are client loaders in `app/session/guards.ts` (`adminGuard`, `authGuard`): they let a
+  navigation through by returning and turn it away by throwing a redirect, which replaces the
+  history entry where Angular's router replaces it (the first page, Back and Forward, a replacing
+  navigation; `replacesEntry()` in `app/coexistence/navigation-under-way.ts`). `authGuard` writes
+  `returnUrl` as Angular's `state.url` (`routerUrl`).
+- **A navigation that fails is turned back.** A page whose module fails to load, or whose loader
+  throws anything but a redirect or a 404, says so in a toast and leaves the reader where they
+  were, as Angular's router does; the next navigation to it tries again
+  (`app/coexistence/stale-build-guard.ts`). Only the document's first page, which has nowhere to
+  stay, ends on the root's error page. This is why `react-router.config.ts` sets
+  `splitRouteModules: false`: React Router imports a split-off `clientLoader` itself, past the
+  guarded module cache.
+- **Several stylesheets on one component** (Angular's `styleUrls`): import the CSS Modules in
+  Angular's order, which is the order Vite emits them, and pass them all to
+  `moduleClasses(shared, own)`. Imported the other way round, the shared sheet's rules win where
+  both set a property (the feedback form's radios stacked).
+- **A view that replaces the focused element** (`@if … @else`, where sending a form swaps it for
+  a confirmation) sets where the next Tab starts. Angular draws each branch before an anchor of
+  its own, the first branch's before the second's; give React's the same order with an empty
+  `<template />` between them (`routes/feedback/feedback.tsx`), or Tab after sending lands
+  somewhere else than in Angular. The side-by-side check finds these: the same keys on master's
+  build and the branch's, comparing the focus after each.
+- **Pipes** are plain functions (`src/app/pipes/relative-time.ts`). Where a pure pipe's caching
+  shows (`relativeTime` reads the clock once per input), memoise on the input (`useMemo`).
+- **Reads a page makes afresh on each visit**, as Angular's components did in `ngOnInit`, are
+  queries with `gcTime: 0` (`routes/admin/admin.tsx`), so a second visit shows the loading state
+  as Angular's did instead of the last visit's answer.
 - **The e2e build serves both apps.** `npm run e2e:build-web` builds React into
   `dist/e2e-web/react` after Angular, and `e2e:serve-web` answers a React route from it as nginx
   does (its prerendered page, else the SPA page), so the characterization and parity suites run
   against the routes as owned.
-- **What crossing apps costs.** Every crossing is a page load. A React navigation that replaces its
-  history entry (`navigate(to, { replace: true })`) and lands on an Angular page still adds an
-  entry: the catch-all's loader cannot see the pending navigation's `replace`.
+- **What crossing apps costs.** Every crossing is a page load. The catch-all takes the current
+  history entry's place where the navigation that reached it would have (the first page, Back and
+  Forward, `navigate(to, { replace: true })`), read off the navigation under way
+  (`replacesEntry()`), so a guard's redirect into Angular leaves no entry for Back to bounce off.
 
 ## Waves
 
@@ -189,7 +219,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
-| 5a | Admin | `/admin` | |
+| 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | in review (#1304) |
 | 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
 | 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
@@ -234,7 +264,7 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 | `/refunds` | 2 | redirect | | → `/terms#refunds` (and nginx's 301) |
 | `/premium` | 9 | `PremiumComponent` | | `?checkout=success`; prerendered, noindex |
 | `/pricing`, `/account` | 9 | redirect | | → `/premium` with the query kept (and nginx's 301) |
-| `/feedback` | 5b | `FeedbackComponent` | `authGuard` | `?from=` |
+| `/feedback` | 5a | `FeedbackComponent` | `authGuard` | `?from=` |
 | `/profile` | 5b | `ProfileComponent` | `authGuard` | `#username` focuses the username field once the account has loaded |
 | `/login` | 4 | `LoginComponent` | | `?returnUrl=` |
 | `/register` | 4 | `RegisterComponent` | | `?returnUrl=`, `?reason=`; prerendered, indexable |
@@ -394,6 +424,21 @@ one is a PR of its own that updates this list.
 - The unverified-email banner keeps "Verification email sent" for the rest of the visit, since it
   lives in the shell, and a failed resend shows its message and reports nothing.
 
+**Admin and feedback** (wave 5a)
+
+- "Sync started. Waiting for the result…" types its ellipsis rather than showing the moving dots:
+  Angular's sits in `admin.ts`, which `check-pending-states.sh` does not read, so the guard names
+  React's line as an exception.
+- When the Premium list fails to load, the admin page says "Couldn't load Premium members." and
+  "Nobody has Premium yet." together. A sync run's "just now" does not move on while the page is
+  open, and an open "Earlier runs" stays open when a new run takes the top.
+- The Yahoo return banner looks `reason` and `detail` up in a plain object, so `?reason=toString`
+  (any `Object.prototype` key) puts a function's source text in the banner. A repeated key is a
+  list and matches nothing.
+- The feedback summary's `maxlength="120"` stops typing and pasting at 120 characters, so "Summary
+  is limited to 120 characters." never shows to a reader. A submit refused for empty fields leaves
+  an earlier error banner up: the banner clears only when a send starts.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -451,6 +496,35 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   to open, no `toggle`, its description in a sibling `<span>`, shown on keyboard focus only. Wave
   6a, which ports the overlay primitives, brings it to the directive.
 
+**Wave 5a: `/admin`, `/feedback`, failed navigations**
+
+- *Visible: the document's first page failing to load.* Angular leaves the reader on `/` with the
+  header, nothing under it and the toast; React draws its error page at the address, with the same
+  sentence. Neither can show the page; React has no empty tree to fall back on, and `/` is
+  Angular's. Recommended: keep React's.
+- React turns a failed in-app navigation back by navigating to the page shown, replacing its
+  entry, as Angular puts the shown page's address back (`canceledNavigationResolution:
+  'replace'`). The shown page's loaders run again: its guard, which lets it through.
+- A guard runs once the page's module has loaded, the loader being in it
+  (`splitRouteModules: false`): a reader the admin guard turns away has downloaded the admin
+  page's code, which Angular's guard, running before the component was fetched, spared them. The
+  BFF guards every admin endpoint either way.
+- The feedback form's fields have no `name`: Angular's Signal Forms writes
+  `name="ng.form0.title"`, numbered by the forms made so far, which nothing reads.
+- The admin page asks for the Premium members before its three Yahoo reads (a child's query starts
+  first), and a list reload started while one runs (after a grant or an end) cancels it, where
+  Angular sent both; the list shows the later answer either way.
+- A button's text has no space at either end in the DOM, where Angular keeps one from the
+  template's line breaks; the text drawn is the same.
+- The feedback card holds an empty `<template>` between the sent view and the form, where
+  Angular's `@if` keeps its anchor comment, so Tab after sending goes where Angular's does.
+- A controlled field's `value` attribute (and a textarea's text) follows what is typed: React
+  keeps the default value in step, where Angular sets only the property. Nothing resets a form.
+- Following a link out of a moved page to an Angular page is a page load (the shell's links from
+  `/admin`, Done from `/feedback` to `/draft`), so the next Tab starts at the top of the new page,
+  where after Angular's in-app navigation it started from the link. It lasts until the page the
+  link leads to moves as well.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -504,6 +578,14 @@ React route opens on until its own is prerendered, loads 399.84 kB raw before it
 React DOM, React Router, the root and the catch-all). `npm run check:react-budget` holds every
 React page to the 503.09 kB above, not to Angular's total in the same build, so what the two apps
 share never makes room for React.
+
+**After wave 5a**, the same build: React's SPA page loads 421.20 kB raw before any route's
+modules. Opened on `/admin` it loads 502.64 kB before it shows (the page 20.8 kB, TanStack Query's
+`useQuery` 8.0 kB, its stylesheet 6.7 kB, the shell), 0.45 kB under the ceiling, where Angular's
+loaded 536.30 (its initial total and the page's 33.21 kB chunk); on `/feedback` 474.60 kB against
+Angular's 574.23. `/privacy` and `/terms`, prerendered, load 474.72 and 472.16 kB. The budget
+counts a prerendered page with its own route only, since that is the one it is served for; until
+this wave it added the heaviest route of the app to each, which no route was heavy enough to show.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to

@@ -22,4 +22,16 @@ describe('moduleClasses', () => {
   it('writes a name once, as the test runner leaves names unscoped', () => {
     expect(moduleClasses({ toast: 'toast' })('toast', 'toast')).toBe('toast');
   });
+
+  it("adds each module's scoped name, for a component styled by several", () => {
+    const shared = moduleClasses(
+      { 'form-group': '_form-group_a1', 'auth-card': '_auth-card_a1' },
+      { 'form-group': '_form-group_f1', 'feedback-card': '_feedback-card_f1' },
+    );
+
+    expect(shared('form-group')).toBe('form-group _form-group_a1 _form-group_f1');
+    expect(shared('auth-card feedback-card')).toBe(
+      'auth-card _auth-card_a1 feedback-card _feedback-card_f1',
+    );
+  });
 });

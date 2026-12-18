@@ -1,0 +1,12 @@
+/* src/app/shared/yahoo-mark/yahoo-mark.css; `.host` is the `<app-yahoo-mark>` element (Angular's
+   `:host`). */
+
+.host {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Yahoo's own purple, not a theme colour: a trademark is drawn as its owner draws it. */
+.mark {
+  color: #6001d2;
+}

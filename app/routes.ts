@@ -7,6 +7,8 @@ export default [
   layout('shell/shell.tsx', [
     route('privacy', 'routes/privacy/privacy.tsx'),
     route('terms', 'routes/terms/terms.tsx'),
+    route('admin', 'routes/admin/admin.tsx'),
+    route('feedback', 'routes/feedback/feedback.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   route('*', 'routes/other-app.tsx'),

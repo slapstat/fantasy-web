@@ -34,6 +34,9 @@ while IFS= read -r hit; do
   line=${rest%%:*}
   text=${rest#*:}
   [ "$file" = "src/app/shared/loading-indicator/loading-indicator.html" ] && continue
+  # Angular's admin page types this one in admin.ts, which this guard does not read; React's port
+  # keeps it word for word (docs/REACT-MIGRATION.md, "Quirks kept for parity").
+  [ "$file" = "app/routes/admin/admin.tsx" ] && grep -q "'Sync started. Waiting for the result…'" <<<"$text" && continue
   exempt_line "$text" && continue
   offenders+=("${file}:${line}  $(sed 's/^[[:space:]]*//' <<<"$text" | cut -c1-72)")
 done < <(
