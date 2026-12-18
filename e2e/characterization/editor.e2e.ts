@@ -63,7 +63,7 @@ test('an edit followed at once by a full reload is lost', async ({ page, who }) 
   expect(await saves(who)).toEqual([]);
 });
 
-test('Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y undo and redo a stat edit', async ({ page }) => {
+test('Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y undo and redo a stat edit', async ({ page, who }) => {
   await openBoard(page);
   // The top row's Goals (after GP): 99 keeps it on top, so the row stays put through it all.
   const goals = page.locator('tbody tr').first().locator('input.stat-input').nth(1);
@@ -85,6 +85,10 @@ test('Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y undo and redo a stat edit', async ({ pag
   await expect(goals).toHaveValue(before);
   await expect(page.getByRole('button', { name: 'Undo last change' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Redo change' })).toBeEnabled();
+
+  // Back where it began: the save compares with the board as last saved and sends nothing.
+  await page.waitForTimeout(2_000);
+  expect(await saves(who)).toEqual([]);
 });
 
 test('Ctrl+Z in the search field is left to the browser', async ({ page }) => {

@@ -24,8 +24,8 @@ and leaves every page it did not touch exactly as it was.
   change, no fix of an existing quirk in the same change: those come after, in a PR of their own,
   and the PR that makes one updates [Quirks kept for parity](#quirks-kept-for-parity).
 - **No new or changed user-visible text.** Text moves word for word. A text that differs between
-  the two apps is a parity bug. `npm run check:copy` holds React's copy to `COPY-RULES.md` as it
-  holds Angular's.
+  the two apps is a parity bug. Wave 1 points `npm run check:copy`, which scans `src/app/` today,
+  at React's files too, so `COPY-RULES.md` holds both.
 - **A page is frozen while it is ported.** A change to a page not yet ported lands in Angular and
   is carried over when the page moves; a change to a page already in React lands in React only.
 - **Copies that live in both apps are frozen on the Angular side** while both apps use them: the
@@ -80,9 +80,9 @@ From wave 1 to wave 12 one image serves both apps on one origin.
 | Unit tests | Vitest through `ng test` | Vitest + React Testing Library + user-event |
 | Errors, analytics | `@sentry/browser`, `posthog-js` | the same two packages |
 
-Two CDK modules have no counterpart named here yet: `@angular/cdk/scrolling` (the draft board's
-virtual list) and `@angular/cdk/drag-drop` (the draft order in `draft-setup`). Wave 11 picks them,
-and records the choice in `DECISIONS.md`.
+One CDK use has no counterpart named here yet: `@angular/cdk/drag-drop` reorders the draft's
+teams in `draft-setup`, with `@angular/cdk/scrolling` scrolling the settings dialog along while a
+team is dragged. Wave 11 picks its replacement and records the choice in `DECISIONS.md`.
 
 ## Waves
 
@@ -151,14 +151,15 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 ## What every wave passes before it merges
 
 1. **The specs of what moved are ported scenario for scenario.** The PR body lists the `it()` count
-   per area before and after, and it never drops. Wave 0's count, by occurrences of `it(` and
-   `test(` in `src/app/<area>/**/*.spec.ts`: `services` 417, `draft-projection` 403, `shared` 368,
+   per area before and after, and it never drops. Wave 0's count: 2,971 tests in 208 files as
+   Vitest counts them (each `it.each` row counts once). By occurrences of `it(`, `it.each(` and
+   `test(` in `src/app/<area>/**/*.spec.ts`: `services` 424, `draft-projection` 403, `shared` 368,
    `draft-mode` 256, `player-scout` 229, `streamer-planner` 206, `whos-hot` 132,
    `shared-projection` 92, `models` 82, `projection-create` 67, `draft-start` 64,
    `team-power-rankings` 59, `projection-list` 46, `profile` 45, `app` (root) 43, `auth` 41,
-   `guards` 39, `landing` 30, `interceptors` 27, `start-bench` 27, `premium` 25, `admin` 22,
+   `guards` 39, `landing` 30, `admin` 28, `interceptors` 27, `start-bench` 27, `premium` 25,
    `draft-analysis` 17, `pipes` 14, `role-changes` 13, `feedback` 9, `home` 6, `terms` 5,
-   `privacy` 4, `not-found` 1: 2,792 in all.
+   `privacy` 4, `not-found` 1: 2,805 in all.
 2. **The flows and the parity comparison.** `npm run e2e:characterization` passes against the build
    with the wave's routes on React, and `npm run e2e:parity` matches baselines taken from the build
    just before, on the mock BFF (below).
@@ -219,7 +220,7 @@ CDN get one stub image). The editor's flows run on the real clock: RxJS's `debou
 **The parity run is a diff, not a golden file.** Build and serve the code before a change, take the
 baselines, then build and serve the code after it and compare. Baselines (`e2e/__snapshots__/`)
 are gitignored and stay on the machine that took them, because fonts render differently from one
-machine to the next. `parity-desktop` (1280×800) and `parity-mobile` (390×844) visit 50 pages
+machine to the next. `parity-desktop` (1280×800) and `parity-mobile` (390×844) visit 46 pages
 four times each (signed out, user, Premium, admin), and a test fails if a route of `app.routes.ts`
 has no page in `e2e/parity/routes.ts`.
 
@@ -260,8 +261,8 @@ one is a PR of its own that updates this list.
 
 - Autosave waits 1.2 s after the last edit (`AUTOSAVE_DEBOUNCE_MS`). Leaving the page in-app
   flushes a waiting save in `ngOnDestroy`; a reload or a closed tab inside the window loses it.
-- An edit undone and redone inside one debounce sends no save: the save compares with the board
-  as loaded.
+- Edits that end where the board began send no save: a save compares with the board as last
+  saved, and on opening, the board as loaded.
 - Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y are handled on the whole document, except in a text field that
   is not a stat cell: there they are left to the browser. Undo covers stat edits and columns, not
   stat weights.
@@ -277,10 +278,10 @@ one is a PR of its own that updates this list.
 
 **Checkout and stale builds**
 
-- `/premium?checkout=success` reads the plan twice on arrival (as the session starts and by the page), then
-  every 2 s; at 30 s it gives up (14 reads after the first two), says confirmation has not arrived
-  and offers "Check again", which reads once. The address keeps `?checkout=success` after the
-  welcome.
+- `/premium?checkout=success` reads the plan twice on arrival (as the session starts, and by the
+  page), then every 2 s; at 30 s it gives up (14 reads after the first two), says confirmation has
+  not arrived and offers "Check again", which reads once. The address keeps `?checkout=success`
+  after the welcome.
 - A lazy chunk that fails to load reloads the page once (`slapstat_reloaded_for_stale_build`); a
   second failure shows "Couldn't load that page. Please refresh and try again." On a first visit
   the reader is then left on `/`, the router's empty tree, with nothing drawn under the header.
@@ -298,10 +299,10 @@ one is a PR of its own that updates this list.
 
 ## Baselines
 
-Taken on `master` at 6a327d1, 2026-12-18, before any wave.
+Taken on `master` at 1706d0f, 2026-12-18, before any wave.
 
-**Bundle.** `npm run build` with CI's placeholders: initial total **502.67 kB** raw, 132.42 kB
-transferred (the 500 kB warning budget is already exceeded by 2.67 kB). React's initial load is held
+**Bundle.** `npm run build` with CI's placeholders: initial total **503.09 kB** raw, 132.64 kB
+transferred (the 500 kB warning budget is already exceeded by 3.09 kB). React's initial load is held
 to no more than this. Per route, the lazy chunks a cold visit loads beyond the initial bundle, from
 `npx ng build --stats-json --output-path=dist/stats-build` and
 `node e2e/web/route-chunks.ts dist/stats-build/browser-stats.json` (raw kB; a chunk two routes
@@ -311,33 +312,33 @@ share counts in each):
 |---|---|---:|
 | `/` (classic landing, the default) | `landing/classic-landing/classic-landing.ts` | 204.74 |
 | `/` (new landing, `NEW_LANDING_ENABLED`) | `landing/landing.ts` | 241.27 |
-| `/home` | `home/home.ts` | 79.95 |
-| `/draft` | `draft-start/draft-start.ts` | 53.36 |
-| `/draft/new/…`, `/drafts/:id` | `draft-mode/draft-mode.ts` | 287.69 |
-| `/team-power-rankings` | `team-power-rankings/team-power-rankings.ts` | 101.32 |
-| `/draft-analysis` | `draft-analysis/draft-analysis.ts` | 34.86 |
-| `/projections` | `projection-list/projection-list.ts` | 66.10 |
-| `/projections/new` | `projection-create/projection-create.ts` | 238.70 |
-| `/projections/:id` | `draft-projection/draft-projection.ts` | 275.62 |
-| `/s/:token` | `shared-projection/shared-projection.ts` | 145.14 |
-| `/whos-hot` | `whos-hot/whos-hot.ts` | 171.27 |
-| `/streamer-planner` | `streamer-planner/streamer-planner.ts` | 238.85 |
-| `/player-scout` | `player-scout/player-scout.ts` | 207.00 |
-| `/role-changes` | `role-changes/role-changes.ts` | 30.60 |
-| `/start-bench` | `start-bench/start-bench.ts` | 103.41 |
-| `/admin` | `admin/admin.ts` | 33.11 |
+| `/home` | `home/home.ts` | 79.93 |
+| `/draft` | `draft-start/draft-start.ts` | 53.35 |
+| `/draft/new/…`, `/drafts/:id` | `draft-mode/draft-mode.ts` | 287.67 |
+| `/team-power-rankings` | `team-power-rankings/team-power-rankings.ts` | 101.31 |
+| `/draft-analysis` | `draft-analysis/draft-analysis.ts` | 34.85 |
+| `/projections` | `projection-list/projection-list.ts` | 66.08 |
+| `/projections/new` | `projection-create/projection-create.ts` | 238.69 |
+| `/projections/:id` | `draft-projection/draft-projection.ts` | 275.60 |
+| `/s/:token` | `shared-projection/shared-projection.ts` | 145.13 |
+| `/whos-hot` | `whos-hot/whos-hot.ts` | 171.25 |
+| `/streamer-planner` | `streamer-planner/streamer-planner.ts` | 238.84 |
+| `/player-scout` | `player-scout/player-scout.ts` | 206.99 |
+| `/role-changes` | `role-changes/role-changes.ts` | 30.59 |
+| `/start-bench` | `start-bench/start-bench.ts` | 103.40 |
+| `/admin` | `admin/admin.ts` | 33.21 |
 | `/privacy` | `privacy/privacy.ts` | 9.84 |
 | `/terms` | `terms/terms.ts` | 7.41 |
 | `/premium` | `premium/premium.ts` | 18.98 |
 | `/feedback` | `feedback/feedback.ts` | 71.14 |
 | `/profile` | `profile/profile.ts` | 24.82 |
 | `/login` | `auth/login/login.ts` | 82.56 |
-| `/register` | `auth/register/register.ts` | 82.92 |
+| `/register` | `auth/register/register.ts` | 82.91 |
 | `/auth/google/callback` | `auth/google-callback/google-callback.ts` | 5.65 |
 | `/forgot-password` | `auth/forgot-password/forgot-password.ts` | 68.18 |
 | `/reset-password` | `auth/reset-password/reset-password.ts` | 72.74 |
 | `/verify-email` | `auth/verify-email/verify-email.ts` | 6.10 |
-| `**` | `not-found/not-found.ts` | 0.93 |
+| `**` | `not-found/not-found.ts` | 0.92 |
 
 Beside these the app loads `@sentry/browser` (430.62 kB) and `posthog-js` (335.48 kB) as lazy
 chunks of their own, not counted above.
@@ -345,7 +346,9 @@ chunks of their own, not counted above.
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to
 0.33) to the re-sorted table painted, measured in the page with `performance.mark` and `measure`.
-Three runs of 40 measurements (after 5 warm-up) on one Windows machine (16 logical cores, headless
-Chromium from Playwright 1.64.1): median **239.5, 251.0 and 238.9 ms**, p95 **261.8, 375.3 and
-325.7 ms**. The figure is per machine: compare React's with Angular's taken on the same machine,
-the same day.
+Four runs of 40 measurements (after 5 warm-up) on one Windows machine (16 logical cores, headless
+Chromium from Playwright 1.64.1), three on 6a327d1 and one on 1706d0f (the two commits between
+touch neither the editor nor its table): median **239.5, 251.0, 238.9 and 259.3 ms**, p95
+**261.8, 375.3, 325.7 and 338.5 ms**. The figure is per machine and moves with the machine's load:
+compare React's with Angular's taken on the same machine, the same day, alternating the two
+builds.
