@@ -186,8 +186,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 |---|---|---|---|
 | 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | in review |
 | 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | in review (#1298) |
-| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#PRNUM) |
-| 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#PRNUM) |
+| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
+| 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
 | 5a | Admin | `/admin` | |
 | 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
