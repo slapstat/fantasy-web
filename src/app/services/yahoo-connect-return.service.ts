@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
-
-const STORAGE_KEY = 'slapstat.yahoo-connect-return';
-const MAX_PATH_LENGTH = 2048;
+import {
+  forgetConnectReturn,
+  rememberConnectReturn,
+  takeConnectReturn,
+} from './yahoo-connect-return-storage';
 
 /**
  * Remembers the page a user's own Yahoo connect started from, so the claim on the way back can
@@ -24,27 +26,12 @@ export class YahooConnectReturnService {
   private handedBack: string | null = null;
 
   remember(path: string): void {
-    try {
-      if (isAppPath(path)) {
-        sessionStorage.setItem(STORAGE_KEY, path);
-      } else {
-        sessionStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      // Storage blocked by a privacy mode: the connect still works and lands on projections.
-    }
+    rememberConnectReturn(path);
   }
 
   /** The remembered path, if it is still a safe app path; read once and cleared. */
   take(): string | null {
-    let path: string | null = null;
-    try {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
-      sessionStorage.removeItem(STORAGE_KEY);
-      path = stored !== null && isAppPath(stored) ? stored : null;
-    } catch {
-      // Storage blocked: nothing was remembered, so nothing is handed back.
-    }
+    const path = takeConnectReturn();
     this.handedBack = path;
     return path;
   }
@@ -62,21 +49,6 @@ export class YahooConnectReturnService {
   }
 
   forget(): void {
-    try {
-      sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Nothing to do: an entry that cannot be removed cannot be read either.
-    }
+    forgetConnectReturn();
   }
-}
-
-function isAppPath(path: string): boolean {
-  return (
-    path.length <= MAX_PATH_LENGTH &&
-    path.startsWith('/') &&
-    path[1] !== '/' &&
-    path[1] !== '\\' &&
-    // Control characters (a tab or newline inside `/\t/host`) are stripped by URL parsers.
-    ![...path].some((char) => char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f)
-  );
 }

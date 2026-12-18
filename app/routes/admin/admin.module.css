@@ -1,0 +1,272 @@
+/* src/app/admin/admin.css, as it is. */
+
+.admin {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.admin-header h1 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.admin-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-card h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.admin-card-desc {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.admin-status .status {
+  font-weight: var(--weight-semibold);
+}
+
+.status-ok {
+  color: var(--color-success, #15803d);
+}
+
+.status-off {
+  color: var(--color-danger, #b91c1c);
+}
+
+.status-loading {
+  color: var(--color-text-muted);
+}
+
+.admin-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.admin-error {
+  color: var(--color-danger, #b91c1c);
+  margin: 0;
+}
+
+.admin-success {
+  color: var(--color-success, #15803d);
+  margin: 0;
+}
+
+.connect-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.run-latest {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3);
+  background: var(--color-surface-muted, var(--color-surface));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.run-latest.run-failed {
+  border-color: var(--color-danger, #b91c1c);
+}
+
+.run-headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.run-when {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.run-counts {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.run-diff {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.diff-added {
+  color: var(--color-success, #15803d);
+  font-weight: var(--weight-semibold);
+}
+
+.diff-removed {
+  color: var(--color-danger, #b91c1c);
+  font-weight: var(--weight-semibold);
+}
+
+.run-details,
+.run-history {
+  font-size: var(--text-sm);
+}
+
+.run-details summary,
+.run-history summary {
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.run-details ul,
+.run-history ul {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-left: var(--space-4);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.run-history li {
+  list-style: none;
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.run-history-diff {
+  color: var(--color-text-muted);
+}
+
+.run-empty {
+  font-style: italic;
+}
+
+/* The probe's inputs are free-form on purpose: its value is varying one of them at a time. */
+.probe-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.probe-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.probe-field label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.probe-field input {
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.probe-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.probe-result {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  font-size: var(--text-sm);
+}
+
+.probe-result.probe-failed {
+  border-left-color: var(--color-error);
+}
+
+.probe-result p {
+  margin: 0 0 var(--space-1);
+}
+
+.probe-message {
+  color: var(--color-text);
+}
+
+/* Yahoo's paths are long and full of semicolons — let it wrap rather than stretch the card. */
+.probe-path {
+  margin: var(--space-1) 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  overflow-wrap: anywhere;
+}
+
+/* The account's own leagues, so a key is one click rather than a hunt through Yahoo. */
+.probe-leagues {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.probe-leagues__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.probe-leagues ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.probe-leagues li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.probe-leagues__name {
+  color: var(--color-text);
+}
+
+.link-button {
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-xs);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  cursor: pointer;
+  text-decoration: underline;
+}

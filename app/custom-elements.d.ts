@@ -30,6 +30,10 @@ declare module 'react' {
       'app-consent-banner': CustomElement;
       'app-privacy': CustomElement;
       'app-terms': CustomElement;
+      'app-yahoo-mark': CustomElement;
+      'app-admin': CustomElement;
+      'app-admin-premium': CustomElement;
+      'app-feedback': CustomElement;
     }
   }
 }
