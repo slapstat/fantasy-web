@@ -337,6 +337,21 @@ describe('the session store', () => {
       expect(sessionStorage.getItem('auth_return_url')).toBeNull();
     });
 
+    // As AuthService's "where signing up lands": the nudge to verify waits on the page itself.
+    it('does not hold an unverified account back from it', () => {
+      const session = createSessionStore(deps);
+      session.rememberReturnUrl('/s/abc123?action=projection');
+
+      session.storeTokens(tokens({ emailVerified: false }));
+
+      expect(deps.navigate).toHaveBeenCalledExactlyOnceWith('/s/abc123?action=projection');
+      expect(session.snapshot.get()).toEqual({
+        loggedIn: true,
+        admin: false,
+        emailVerified: false,
+      });
+    });
+
     it('is home without one', () => {
       createSessionStore(deps).storeTokens(tokens());
 
@@ -355,5 +370,27 @@ describe('the session store', () => {
         expect(deps.navigate).toHaveBeenCalledWith('/home');
       },
     );
+  });
+
+  describe('a confirmed address', () => {
+    it('takes the nudge away now and on the next page load, as AuthService.verifyEmail does', () => {
+      localStorage.setItem('auth_token', jwt({ sub: 'account-uuid' }));
+      localStorage.setItem('email_verified', 'false');
+      const session = createSessionStore(deps);
+
+      session.markEmailVerified();
+
+      expect(session.snapshot.get()).toEqual({ loggedIn: true, admin: false, emailVerified: true });
+      expect(localStorage.getItem('email_verified')).toBe('true');
+    });
+
+    it('is written for a visitor who is not signed in too', () => {
+      const session = createSessionStore(deps);
+
+      session.markEmailVerified();
+
+      expect(session.snapshot.get().loggedIn).toBe(false);
+      expect(localStorage.getItem('email_verified')).toBe('true');
+    });
   });
 });

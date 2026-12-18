@@ -28,11 +28,11 @@
   "/account": "angular",
   "/feedback": "react",
   "/profile": "angular",
-  "/login": "angular",
-  "/register": "angular",
-  "/auth/google/callback": "angular",
-  "/forgot-password": "angular",
-  "/reset-password": "angular",
-  "/verify-email": "angular",
+  "/login": "react",
+  "/register": "react",
+  "/auth/google/callback": "react",
+  "/forgot-password": "react",
+  "/reset-password": "react",
+  "/verify-email": "react",
   "*": "angular"
 }

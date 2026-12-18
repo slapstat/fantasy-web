@@ -76,7 +76,7 @@ From wave 1 to wave 12 one image serves both apps on one origin.
 | API client | `ng-openapi-gen` from `specs/bff-openapi.yaml` | `openapi-typescript` + `openapi-fetch` from the same pinned spec |
 | Overlays | CDK overlay, portal and menu (popover, tooltip, user menu) | Base UI, unstyled, under today's CSS |
 | Icons | `@ng-icons/lucide` behind `<app-icon>` | `lucide-react` behind the same sizes (`IconSize`) |
-| Forms | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain controlled fields, validators as plain functions; no form library |
+| Forms | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain fields, validators as plain functions; no form library. The account forms' inputs are uncontrolled, so a password never reaches the `value` attribute (wave 4); the feedback form's are controlled (wave 5a) |
 | Styles | component CSS, `styles.css` global | CSS Modules with the same rules, `:host` becoming a class on the host element React renders under Angular's name; `styles.css` unchanged and shared |
 | Unit tests | Vitest through `ng test` | Vitest + React Testing Library + user-event |
 | Errors, analytics | `@sentry/browser`, `posthog-js` | the same two packages |
@@ -137,7 +137,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Where pages go.** A page is `app/routes/<page>/<page>.tsx` with its stylesheet and spec beside
   it (`check-copy.mjs` exempts `app/routes/privacy` and `app/routes/terms` from the length caps,
   as it does Angular's legal pages). What several pages use is under `app/shared/`, the shell
-  (Angular's `app.ts`) is `app/shell/shell.tsx`, the layout route of `app/routes.ts`.
+  (Angular's `app.ts`) is `app/shell/shell.tsx`, the layout route of `app/routes.ts`. The account
+  pages and their parts are under `app/auth/<page>/`, as Angular's are under `src/app/auth/`:
+  `check-password-fields.sh` allows a password field there and nowhere else.
 - **A page is drawn in the same boxes.** Each ported component renders Angular's host element by
   its name (`<app-privacy>`, `<app-site-footer>`, `<app-toast>`, …, typed in
   `app/custom-elements.d.ts`) around its markup, and the shell keeps an empty `<router-outlet>`
@@ -173,7 +175,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `routerLinkActive`'s default match, and `routerHref` writes a query and a fragment as Angular's
   router does. A path that comes from outside the code (a query parameter) goes through
   `routerLinkPath` first, which writes it as `[routerLink]="path"` would: `//host` comes out
-  `/host`, so such a link cannot leave the site.
+  `/host`, so such a link cannot leave the site. `withQueryOf(path, location.search)`
+  (`app/shared/link/preserve-query.ts`) is `queryParamsHandling="preserve"`.
 - **Guards** are client loaders in `app/session/guards.ts` (`adminGuard`, `authGuard`): they let a
   navigation through by returning and turn it away by throwing a redirect, which replaces the
   history entry where Angular's router replaces it (the first page, Back and Forward, a replacing
@@ -187,9 +190,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `splitRouteModules: false`: React Router imports a split-off `clientLoader` itself, past the
   guarded module cache.
 - **Several stylesheets on one component** (Angular's `styleUrls`): import the CSS Modules in
-  Angular's order, which is the order Vite emits them, and pass them all to
-  `moduleClasses(shared, own)`. Imported the other way round, the shared sheet's rules win where
-  both set a property (the feedback form's radios stacked).
+  Angular's order and pass them all to `moduleClasses(shared, own)`. The order holds only while
+  one page imports the shared module: once several routes do (the account pages and the feedback
+  form share `app/shared/auth-page/`), the build gives it a stylesheet of its own, which React
+  Router links after the page's, and the shared rules win where both set a property on the same
+  element (the feedback card narrowed, its radios stacked). So a page's rule that overrides a
+  shared one doubles its class (`.feedback-card.feedback-card`), which also gives it the weight
+  Angular's attribute gave it.
 - **A view that replaces the focused element** (`@if … @else`, where sending a form swaps it for
   a confirmation) sets where the next Tab starts. Angular draws each branch before an anchor of
   its own, the first branch's before the second's; give React's the same order with an empty
@@ -201,6 +208,27 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Reads a page makes afresh on each visit**, as Angular's components did in `ngOnInit`, are
   queries with `gcTime: 0` (`routes/admin/admin.tsx`), so a second visit shows the loading state
   as Angular's did instead of the last visit's answer.
+- **The account forms** use no library (wave 4). A field is `useField()` (`app/auth/form-field.ts`): its value
+  and whether it is touched, by Signal Forms' rule (on blur; every field when the form is sent,
+  which sends nothing while one is invalid). Its box is uncontrolled, `{...field.input}`: a
+  controlled input has React copy each keystroke, a password included, into the `value`
+  attribute. The rules are plain functions both apps can read (`src/app/auth/auth-validation.ts`),
+  and `auth-validation.spec.ts` holds them to the errors Signal Forms itself reports, message,
+  kind and order. `useFormName()` gives the fields Signal Forms' names (`ng.form0.email`), which
+  password managers read; the feedback form, whose fields nothing fills in, goes without (wave 5a).
+- **What a request asks for.** Every call to the BFF carries the `Accept` header Angular's
+  generated client sends for that operation: `application/json` unless the spec answers something
+  else (`*/*` for an empty answer, an image type for a picture). `acceptLikeAngular`
+  (`app/http/accept.ts`) is a middleware on `api`; `accept.spec.ts` reads every generated
+  function and fails when an operation's header is not the table's.
+- **An error's message** comes from one set of rules both apps use
+  (`src/app/shared/http-error-rules.ts`), each telling it how to read a status: `messageForError`,
+  `isConnectivityError` and the rest in `src/app/shared/http-error.ts` and `app/http/http-error.ts`.
+- **Something a page does once, as it arrives** (spends Google's `state`, confirms an address with
+  its token) is guarded by a ref, not by the effect alone: strict mode runs an effect twice in
+  development, and the second would fail over the first. A page rendered at build time reads its
+  query only once hydrated (`useHydrated()`): `/register` was built without one, and hydration
+  would keep the built page's links and subtitle.
 - **The e2e build serves both apps.** `npm run e2e:build-web` builds React into
   `dist/e2e-web/react` after Angular, and `e2e:serve-web` answers a React route from it as nginx
   does (its prerendered page, else the SPA page), so the characterization and parity suites run
@@ -214,11 +242,11 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 
 | Wave | What moves | Routes | Status |
 |---|---|---|---|
-| 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | in review |
-| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | in review (#1298) |
+| 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | done (#1297) |
+| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | done (#1298) |
 | 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
-| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
+| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | in review (#1304) |
 | 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
 | 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
@@ -424,6 +452,28 @@ one is a PR of its own that updates this list.
 - The unverified-email banner keeps "Verification email sent" for the rest of the visit, since it
   lives in the shell, and a failed resend shows its message and reports nothing.
 
+**The sign-in pages** (wave 4)
+
+- The whole card has a native tooltip, "Sign in" or "Create account": the form's `title` input
+  is set as plain text, so Angular writes it onto `<app-auth-form>` as the attribute too.
+- A signed-in visitor can open `/login` and `/register` and sign in again: no guard sends them on.
+- One message for every failure: the forgotten-password form says "Couldn't complete the request"
+  offline as well; the reset and verify pages say the link "is invalid or has expired" for a 5xx
+  or no answer too; signing in says "Invalid email or password." for every refusal that is not a
+  lost connection (a 400, a 403, a 429).
+- The busy state of sign-in and sign-up ends as the next page starts loading, so the button is
+  live again while it loads, and a second press sends a second request.
+- The error banner stays while the fields are edited, until the form is sent again.
+- Confirming an address writes `email_verified=true` for whoever is signed in on the browser, or
+  for nobody.
+- Back to Google's callback after a sign-in says "Google sign-in failed.": the `state` was spent.
+- "Email is too long." and "Password must be at most 72 characters." can only be reached by a
+  filled-in value: `maxlength` stops typing at 254 and 72. The forgotten-password page's "Back to
+  sign in" keeps the query; the reset page's "Back to sign in" and "Go to sign in" do not.
+- Pressing Enter in the prerendered `/register` before its scripts run sends the form as a plain
+  GET to `/register?ng.form0.email=…&ng.form0.password=…`, the password in the address (the form
+  has no `method`, its fields have names). Its own issue to decide.
+
 **Admin and feedback** (wave 5a)
 
 - "Sync started. Waiting for the result…" types its ellipsis rather than showing the moving dots:
@@ -476,9 +526,12 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - Base UI's menu code loads with the first menu drawn, not with the page (the budget, above). Until
   it arrives the trigger is drawn as it will be; a click or an arrow on it opens the menu once it
   is in, and the focus carries over.
-- Signing out to Angular's `/login` waits for the BFF to clear the refresh cookie, 2 s at most
-  (`LOGOUT_WAIT_MS`): a page load would cancel the request, and `/login` would sign back in from
-  the cookie. Angular navigates within itself and lets the request finish behind.
+- Signing out goes to `/login` and lets the request that clears the refresh cookie finish behind,
+  as Angular's did, when the form is a navigation within the app. When it is a page load to the
+  other app, it waits for the BFF's answer, 2 s at most (`LOGOUT_WAIT_MS`, in
+  `session-rules.ts`): the page load would cancel the request, and the form's page would sign back
+  in from the cookie. Since wave 4 that is Angular's sign-out (`AuthService.logout`), on its way to
+  React's `/login`; `auth.e2e.ts` signs out with the BFF answering 400 ms late.
 - React's documents have no `<base href="/">`, so their own links to the icons and the logo are
   absolute (`/favicon.ico`, `/slapstat-logo.png`): the same addresses.
 - The text of a prerendered legal page matches Angular's word for word (title, description,
@@ -495,6 +548,31 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - The tooltip (`app/shared/tooltip/`) is ported only as far as the staging banner uses it: no tap
   to open, no `toggle`, its description in a sibling `<span>`, shown on keyboard focus only. Wave
   6a, which ports the overlay primitives, brings it to the directive.
+
+**Wave 4: the sign-in pages**
+
+- *Visible: the prerendered `/register` stays on screen as it starts.* Angular, which does not
+  hydrate, draws the page again from nothing and leaves the card blank until the page's chunk is
+  in; React hydrates the card it was served. Text typed into it before then is kept and checked,
+  where Angular emptied the boxes.
+- Signing out from an Angular page waits for the BFF before the page load to React's `/login`
+  (above): up to one round trip, signed out, on the page signed out of.
+- `user_registered` is captured as before, after the session is stored, and the page load to
+  Angular's `/home` follows at once: the event leaves with PostHog's unload send rather than with a
+  later batch.
+- The markup Angular's compiler leaves and nothing reads is not written: the `routerlink` and
+  `queryparamshandling` attributes on links, the plain-text inputs on host elements
+  (`<app-loading-indicator variant label>`, `<app-icon name>`), `class=""` on an input that was
+  invalid, comment nodes, and the spaces at either end of a text. The `title` on
+  `<app-auth-form>` is kept: a browser shows it (Quirks, above). The fields' `ng.form<N>` names
+  count the account forms only, where Angular counts the feedback form too: nothing reads the
+  number.
+- The pages read `sessionStorage` through a guard, as React's session store does: where a browser
+  refuses it, the forms work and Google's sign-in fails closed. Angular's `AuthService` cannot be
+  built there.
+- The prerendered `/register`'s head has the same tags with the same values as Angular's, in
+  React Router's order, without `<base href="/">` and with the icon links absolute (above); its
+  text is the same word for word.
 
 **Wave 5a: `/admin`, `/feedback`, failed navigations**
 
@@ -600,6 +678,15 @@ Angular's loaded 536.30 (its initial total and the page's 33.21 kB chunk); on `/
 474.60 kB against Angular's 574.23. `/privacy` and `/terms`, prerendered, load 474.72 and 472.16 kB. The budget
 counts a prerendered page with its own route only, since that is the one it is served for; until
 this wave it added the heaviest route of the app to each, which no route was heavy enough to show.
+
+**After wave 4**, the same build: React's SPA page loads 428.42 kB raw before any route's modules,
+7.2 kB more than after wave 5a: React Router's manifest went from 5.55 to 11.60 kB with the six
+account routes, and the `Accept` middleware added 0.95 kB. Before each page shows, against
+Angular's page for the same route: `/login` 491.54 kB (585.65), `/register` prerendered 491.93 kB
+(586.00), `/forgot-password` 482.02 kB (571.27), `/reset-password` 484.94 kB (575.83),
+`/verify-email` 479.69 kB (509.19), `/auth/google/callback` 479.19 kB (508.74). Each page's own
+modules beyond the shell come to 7 to 20 kB, where Angular's lazy chunks for them were 5.65 to
+82.91 kB. `/admin` now loads 509.81 kB (536.30).
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to

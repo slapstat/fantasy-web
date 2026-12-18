@@ -23,7 +23,7 @@ checks=(
   "${angular}|index.html|Prepare for the upcoming"
   "${react}|terms/index.html|Charges we always refund"
   "${react}|privacy/index.html|Privacy policy"
-  "${angular}|register/index.html|Already have an account?"
+  "${react}|register/index.html|Already have an account?"
 )
 
 home_title=$(sed -n 's:.*<title>\([^<]*\)</title>.*:\1:p' src/index.html | head -n 1)

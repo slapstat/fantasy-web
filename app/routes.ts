@@ -7,6 +7,14 @@ export default [
   layout('shell/shell.tsx', [
     route('privacy', 'routes/privacy/privacy.tsx'),
     route('terms', 'routes/terms/terms.tsx'),
+    // The account pages sit in app/auth/, as Angular's do in src/app/auth/: the one folder a
+    // password field may be in (check-password-fields.sh).
+    route('login', 'auth/login/login.tsx'),
+    route('register', 'auth/register/register.tsx'),
+    route('auth/google/callback', 'auth/google-callback/google-callback.tsx'),
+    route('forgot-password', 'auth/forgot-password/forgot-password.tsx'),
+    route('reset-password', 'auth/reset-password/reset-password.tsx'),
+    route('verify-email', 'auth/verify-email/verify-email.tsx'),
     route('admin', 'routes/admin/admin.tsx'),
     route('feedback', 'routes/feedback/feedback.tsx'),
   ]),

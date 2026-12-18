@@ -1,0 +1,141 @@
+/* src/app/auth/auth-form/auth-form.css, with `:host` as `.host` (the `<app-auth-form>` element). */
+
+/* The card is centred in whatever the shell leaves, which is why neither of these subtracts a
+   header height any more — the banners above it are not a fixed quantity. */
+.host {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.auth-container {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-6);
+  background: var(--color-bg);
+}
+.auth-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 420px;
+}
+.auth-title {
+  font-size: 1.75rem;
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+  margin: 0 0 var(--space-1);
+}
+.auth-subtitle {
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-6);
+  font-size: 0.95rem;
+}
+/* The subtitle is optional. Without it the form would sit on the title's small bottom margin, so
+   it takes the gap the subtitle would have left. Adjacent margins collapse, so this matches that
+   gap instead of adding to it. */
+.auth-title + form {
+  margin-top: var(--space-6);
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: 1.25rem;
+}
+.form-group label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+.form-group input {
+  padding: 0.625rem 0.875rem;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  transition: border-color var(--transition);
+  outline: none;
+}
+.form-group input:focus {
+  border-color: var(--color-primary);
+}
+.form-group input.invalid {
+  border-color: var(--color-error);
+}
+.field-error {
+  font-size: var(--text-xs);
+  color: var(--color-error);
+}
+.error-banner {
+  background: #fdecea;
+  border: 1px solid var(--color-error);
+  color: var(--color-danger);
+  border-radius: var(--radius-md);
+  padding: 0.625rem 0.875rem;
+  font-size: var(--text-sm);
+  margin-bottom: 1.25rem;
+}
+.auth-forgot {
+  text-align: right;
+  margin: -0.5rem 0 1.25rem;
+  font-size: var(--text-sm);
+}
+.auth-forgot a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.auth-forgot a:hover {
+  text-decoration: underline;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  margin: var(--space-5) 0;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--color-border);
+}
+.auth-divider span {
+  padding: 0 var(--space-3);
+}
+.auth-social {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.auth-footer {
+  text-align: center;
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.auth-footer a {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .auth-container {
+    padding: var(--space-4);
+  }
+
+  .auth-card {
+    padding: var(--space-5);
+  }
+}

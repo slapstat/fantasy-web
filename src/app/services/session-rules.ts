@@ -36,6 +36,14 @@ export function isEmailVerifiedValue(stored: string | null): boolean {
  */
 export const RESTORE_WAIT_MS = 5000;
 
+/**
+ * How long signing out waits for the BFF to clear the refresh cookie before a page load takes the
+ * visitor to the other app's `/login`: one round trip normally, and a hung server holds nobody on
+ * a signed-out page. The page load would cancel the request, and the form's page would then sign
+ * this browser back in from the cookie.
+ */
+export const LOGOUT_WAIT_MS = 2000;
+
 /** The forms and the pages that only exist to get someone to one. */
 export const AUTH_PATHS = [
   '/login',
