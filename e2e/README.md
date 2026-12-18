@@ -1,7 +1,12 @@
 # End-to-end tests (Playwright)
 
 Full-stack E2E that drive a real browser against the **deployed staging app**
-(`https://staging.slapstat.com`).
+(`https://staging.slapstat.com`): the `*.spec.ts` files, run by `playwright.config.ts`.
+
+The `*.e2e.ts` files are a second suite, run by `playwright.mock.config.ts` against a production
+build of this checkout and the mock BFF in `mock-bff/` (synthetic data only): the parity pages,
+the characterization flows and the table timing the move to React is measured against. How to run
+them: `docs/REACT-MIGRATION.md`, "The e2e suite".
 
 ## Run locally
 
