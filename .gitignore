@@ -53,6 +53,8 @@ Thumbs.db
 /test-results
 /blob-report
 /playwright/.cache
+# The parity baselines: taken on this machine from the build before a change, never committed.
+/e2e/__snapshots__/
 
 # Local test output artifact
 test-output.txt

@@ -1,0 +1,351 @@
+# Moving `fantasy-web` from Angular to React
+
+The plan and the record of moving this app from Angular 22 to React, one route at a time. Tracking
+issue: #1295; why, and what was chosen over what: `DECISIONS.md`, 2026-12-18. The shape follows
+Återkraft's move (its `docs/REACT-MIGRATION.md`), adapted to an app that is live, sells Premium and
+is in the middle of a season.
+
+This file is updated by every wave: its status in [Waves](#waves), what it found in
+[Quirks kept for parity](#quirks-kept-for-parity), its figures in [Baselines](#baselines).
+
+## Why
+
+Alexander's decision, 2026-12-18: React in all his projects, mainly so that later work can build
+on shadcn/ui. The move is the framework only. No page changes how it looks, reads or behaves on the
+way; shadcn/ui and any redesign come after, as work of their own.
+
+It goes route by route rather than as a parallel rewrite, because SlapStat has paying users
+mid-season: every wave ships on its own, can be switched back by flipping the owner of its routes,
+and leaves every page it did not touch exactly as it was.
+
+## Rules
+
+- **Parity first.** A wave ports behaviour, markup and styles as they are. No redesign, no copy
+  change, no fix of an existing quirk in the same change: those come after, in a PR of their own,
+  and the PR that makes one updates [Quirks kept for parity](#quirks-kept-for-parity).
+- **No new or changed user-visible text.** Text moves word for word. A text that differs between
+  the two apps is a parity bug. `npm run check:copy` holds React's copy to `COPY-RULES.md` as it
+  holds Angular's.
+- **A page is frozen while it is ported.** A change to a page not yet ported lands in Angular and
+  is carried over when the page moves; a change to a page already in React lands in React only.
+- **Copies that live in both apps are frozen on the Angular side** while both apps use them: the
+  shell (header, navigation, footer, banners, toasts) and the shared leaf components (`app-icon`,
+  `app-team-logo`, the tooltip, the popover, the dialogs' frame).
+- **Nothing Angular is deleted before wave 13**, so every wave can be switched back by flipping the
+  owner of its routes.
+
+## Coexistence (waves 1 to 12)
+
+From wave 1 to wave 12 one image serves both apps on one origin.
+
+- **Routing.** `route-owners.json` names the app that owns each route. The image build renders one
+  nginx `location` per route from it, so a page moves, or moves back, by changing its owner. The
+  five prerendered pages keep their own `index.html` in whichever app owns them.
+- **Crossing between apps is a page load.** Angular replaces a moved route by a stub that leaves for
+  React, and React's catch-all leaves for Angular's routes. Both go through
+  `src/app/shared/leave-for.ts`, whose `pageshow` repair puts right a page the browser restores
+  from its back/forward cache, so a reader who signed out in one app finds nothing of theirs one
+  press of Back away in the other.
+- **The session is shared with no code.** Both apps read the same `localStorage` keys
+  (`auth_token`, `is_admin`, `email_verified`, the `slapstat.*` and `slapstat_*` keys), the same
+  `sessionStorage` keys (`auth_return_url`, `google_oauth_state`, `slapstat.yahoo-connect-return`,
+  `slapstat.pending-projection`, `slapstat_reloaded_for_stale_build`) and the BFF's HttpOnly
+  `slapstat_refresh` cookie on `/api/v1/auth`. A format change to any of them lands in both apps
+  in one PR.
+- **Framework-free modules are imported, not copied.** React imports from `src/app/` what has no
+  Angular in it (scoring, labels, formats, storage keys, `leave-for.ts`, the stale-chunk test), so
+  no rule can drift between the two copies.
+- **Build-time flags** come from the same `src/environments/environment.prod.ts` the Dockerfile
+  fills, so one build arg switches a feature in both apps.
+- **React's bundles live under a path of their own.** Angular's hashed chunks sit in the build root
+  and `publish-assets.sh` copies the root's `*.js` and `*.css` onto the chunk volume both
+  containers share during a deploy. React's go under their own directory, which wave 1 adds to that
+  script and to nginx's long-cache location, so neither app's files can shadow or prune the other's.
+- **Dev server.** React's dev server fronts both apps on port 4200 and proxies Angular's routes to
+  `ng serve` on another port: staging's CORS allows only 4200 (`start:staging`).
+
+## Stack
+
+| Concern | Angular today | React |
+|---|---|---|
+| Framework | Angular 22, standalone, zoneless, signals | React 19 + Vite |
+| Routing | `app.routes.ts`, lazy `loadComponent`, functional guards | React Router 8, framework mode, `ssr: false`; `/`, `/premium`, `/terms`, `/privacy`, `/register` prerendered, every other route from the SPA fallback |
+| Server state | services over `HttpClient`, signals | TanStack Query v5 with `retry`, `refetchOnWindowFocus` and `refetchOnReconnect` off: the HTTP layer keeps today's rules |
+| HTTP rules | interceptors in `src/app/interceptors/` | the same rules in one fetch wrapper: retry on 0, 502, 503 and 504 twice, after 250 ms then 500 ms, status 0 only for GET, HEAD and OPTIONS; a 20 s timeout for reads and 60 s for writes; the bearer header; `/api/v1/auth/` with credentials; one shared refresh on a 401 |
+| API client | `ng-openapi-gen` from `specs/bff-openapi.yaml` | `openapi-typescript` + `openapi-fetch` from the same pinned spec |
+| Overlays | CDK overlay, portal and menu (popover, tooltip, user menu) | Base UI, unstyled, under today's CSS |
+| Icons | `@ng-icons/lucide` behind `<app-icon>` | `lucide-react` behind the same sizes (`IconSize`) |
+| Forms | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain controlled fields, validators as plain functions; no form library |
+| Styles | component CSS, `styles.css` global | CSS Modules with the same rules, `:host` becoming a class on the component's root element; `styles.css` unchanged and shared |
+| Unit tests | Vitest through `ng test` | Vitest + React Testing Library + user-event |
+| Errors, analytics | `@sentry/browser`, `posthog-js` | the same two packages |
+
+Two CDK modules have no counterpart named here yet: `@angular/cdk/scrolling` (the draft board's
+virtual list) and `@angular/cdk/drag-drop` (the draft order in `draft-setup`). Wave 11 picks them,
+and records the choice in `DECISIONS.md`.
+
+## Waves
+
+| Wave | What moves | Routes | Status |
+|---|---|---|---|
+| 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | in review |
+| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | |
+| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | |
+| 3 | Prerendering for the policy pages | `/privacy` `/terms` | |
+| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | |
+| 5a | Admin | `/admin` | |
+| 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
+| 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
+| 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
+| 7 | Player Scout | `/player-scout` `/fa-scout` | |
+| 8 | Streamer Planner | `/streamer-planner` | |
+| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | |
+| 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
+| 10b | A shared board | `/s/:token` | |
+| 11 | Draft (on React by June) | `/draft` `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
+| 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
+| 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
+
+Every URL of `src/app/app.routes.ts`, with what a port has to carry. A guard listed here runs before
+the page's chunk loads, and its redirect is part of the page's behaviour. The parity suite fails if
+a route is added to `app.routes.ts` without a page of it here and in `e2e/parity/routes.ts`.
+
+| URL | Wave | Angular component | Guards | Query, fragment, redirects |
+|---|---|---|---|---|
+| `/` | 12 | `LandingComponent` (`landing/landing.ts`) with `NEW_LANDING_ENABLED`, else `ClassicLandingComponent` (`landing/classic-landing/`) | `landingRedirectGuard` | `?yahoo=confirm#link=<code>` claims a Yahoo link, `&account=service` through the admin API; `?yahoo=error&reason=`; a signed-in reader goes to `/home`, an admin's Yahoo outcome to `/admin`, a remembered page back to it. Prerendered, indexable |
+| `/home` | 5b | `HomeComponent` | `authGuard`, `demoRedemptionGuard` (a landing-demo edit waiting → `/projections`) | `?yahoo=connected` or `?yahoo=error&reason=` from the landing guard, read by nothing |
+| `/draft` | 11 | `DraftStartComponent` | `authGuard` | `?start=` |
+| `/draft/new/preset/:preset` | 11 | `DraftModeComponent` | `authGuard` | |
+| `/draft/new/board/:board` | 11 | `DraftModeComponent` | `authGuard` | |
+| `/drafts/:id` | 11 | `DraftModeComponent` | `authGuard` | |
+| `/drafts/:id/summary` | 11 | redirect | | → `/drafts/:id` |
+| `/team-power-rankings` | 6b | `TeamPowerRankingsComponent` | `authGuard` | `?draft=` |
+| `/draft-analysis` | 6b | `DraftAnalysisComponent` | `authGuard`, `draftAnalysisEnabledGuard` | |
+| `/projections` | 5b | `ProjectionListComponent` | `authGuard` | |
+| `/projections/new` | 10a | `ProjectionCreateComponent` | `authGuard` | `?start=` |
+| `/projections/:board/draft` | 10a | redirect | | → `/draft/new/board/:board` |
+| `/projections/:id` | 10a | `DraftProjectionComponent` | `authGuard` | reads `slapstat.yahoo-connect-return` on the way back from Yahoo |
+| `/s/:token` | 10b | `SharedProjectionComponent` | none, on purpose | links to `/login` and `/register` with `?returnUrl=&reason=`; nginx serves crawlers the BFF's preview document instead |
+| `/whos-hot` | 6a | `WhosHotComponent` | `whosHotEnabledGuard`, `authGuard` | |
+| `/streamer-planner` | 8 | `StreamerPlannerComponent` | `authGuard` | |
+| `/player-scout` | 7 | `PlayerScoutComponent` | `authGuard`, `playerScoutEnabledGuard` | |
+| `/fa-scout` | 7 | redirect | | → `/player-scout` |
+| `/role-changes` | 6b | `RoleChangesComponent` | `authGuard`, `roleChangesEnabledGuard` | |
+| `/start-bench` | 6b | `StartBenchComponent` | `authGuard`, `startBenchEnabledGuard` | |
+| `/admin` | 5a | `AdminComponent` | `adminGuard` | `?yahoo=connected` or `?yahoo=error&reason=` |
+| `/privacy` | 2, 3 | `PrivacyComponent` | | prerendered, indexable |
+| `/terms` | 2, 3 | `TermsComponent` | | `#refunds`; prerendered, indexable |
+| `/refunds` | 2 | redirect | | → `/terms#refunds` (and nginx's 301) |
+| `/premium` | 9 | `PremiumComponent` | | `?checkout=success`; prerendered, noindex |
+| `/pricing`, `/account` | 9 | redirect | | → `/premium` with the query kept (and nginx's 301) |
+| `/feedback` | 5b | `FeedbackComponent` | `authGuard` | `?from=` |
+| `/profile` | 5b | `ProfileComponent` | `authGuard` | `#username` focuses the username field once the account has loaded |
+| `/login` | 4 | `LoginComponent` | | `?returnUrl=` |
+| `/register` | 4 | `RegisterComponent` | | `?returnUrl=`, `?reason=`; prerendered, indexable |
+| `/auth/google/callback` | 4 | `GoogleCallbackComponent` | | `?code=&state=`, `?error=` |
+| `/forgot-password` | 4 | `ForgotPasswordComponent` | | |
+| `/reset-password` | 4 | `ResetPasswordComponent` | | `?token=` |
+| `/verify-email` | 4 | `VerifyEmailComponent` | | `?token=` |
+| `**` | 12 | `NotFoundComponent` | | |
+
+## What every wave passes before it merges
+
+1. **The specs of what moved are ported scenario for scenario.** The PR body lists the `it()` count
+   per area before and after, and it never drops. Wave 0's count, by occurrences of `it(` and
+   `test(` in `src/app/<area>/**/*.spec.ts`: `services` 417, `draft-projection` 403, `shared` 368,
+   `draft-mode` 256, `player-scout` 229, `streamer-planner` 206, `whos-hot` 132,
+   `shared-projection` 92, `models` 82, `projection-create` 67, `draft-start` 64,
+   `team-power-rankings` 59, `projection-list` 46, `profile` 45, `app` (root) 43, `auth` 41,
+   `guards` 39, `landing` 30, `interceptors` 27, `start-bench` 27, `premium` 25, `admin` 22,
+   `draft-analysis` 17, `pipes` 14, `role-changes` 13, `feedback` 9, `home` 6, `terms` 5,
+   `privacy` 4, `not-found` 1: 2,792 in all.
+2. **The flows and the parity comparison.** `npm run e2e:characterization` passes against the build
+   with the wave's routes on React, and `npm run e2e:parity` matches baselines taken from the build
+   just before, on the mock BFF (below).
+3. **A side-by-side pass in the browser**, keyboard and every dialog the wave's pages open
+   included.
+4. **The `angular-parity-reviewer` agent on every ported component**, every high-severity finding
+   fixed. It comes with the angular-to-react plugin: a session without the plugin has not done this
+   check and says so in the PR.
+5. **Type check, production build and the bundle budget.** No React route loads more than its
+   Angular route did ([Baselines](#baselines)).
+6. **Then staging, then a production release**, which is Alexander's.
+
+## The e2e suite
+
+Two Playwright configs share `e2e/`. `playwright.config.ts` runs the `*.spec.ts` flows against
+deployed staging (`npm run e2e`, daily in `e2e.yml`); nothing below changes them.
+`playwright.mock.config.ts` runs the `*.e2e.ts` files against a production build of this checkout
+and the mock BFF:
+
+```
+npm run e2e:build-web          # ng build into dist/e2e-web, flags as the Dockerfile sets them, API on the mock
+E2E_WEB_PORT=4200 npm run e2e:serve-web   # serves it the way nginx does (in another terminal)
+npm run e2e:characterization   # the flows: session, autosave, Yahoo's return, checkout, stale build, dialogs
+npm run e2e:parity -- --update-snapshots  # baselines: title, accessibility tree, full-page screenshot per page
+npm run e2e:parity             # the comparison against those baselines
+npm run e2e:perf               # the table's re-sort timing (reported, not asserted)
+```
+
+The config starts the mock BFF itself (`npm run e2e:mock-bff`) unless one already answers, and the
+web server too with `E2E_SERVE_WEB=1`. Ports: `MOCK_BFF_PORT` (8080) and `E2E_WEB_URL`
+(`http://localhost:4200`); build with the same `MOCK_BFF_PORT` the run uses.
+`npm run e2e:typecheck` type-checks the mock, its fixtures and the suites.
+
+**The mock BFF** (`e2e/mock-bff/`) is a small Node server, run as TypeScript by Node itself, with no
+dependency of its own. It answers every endpoint the pages call on load and in the flows, from
+synthetic fixtures built in code and typed against the generated API models, so a spec change that
+breaks a fixture fails the type check. Nothing in it comes from staging or production, and no name
+in it is a real person's: the pool is about 1,000 skaters and 100 goalies generated from a seed.
+Every runtime flag of `GET /api/v1/features` is on. Signing in is a fake JWT in
+`localStorage.auth_token`, whose subject names one of four personas (visitor, user, Premium user,
+admin) and the account it uses, so parallel tests never share an account's state. Its control
+endpoints under `/__mock/` (reset an account, read its request log, make it Premium as Stripe's
+webhook would) are for the suites only.
+
+**The build** applies the Dockerfile's own substitutions to `environment.prod.ts` (read from the
+Dockerfile, so a new build arg reaches it), with every switch that adds something to a page on
+(ESPN leagues, the spreadsheet import, hand ranking, tiers: the last two are off in both
+environments today, and a port still keeps them), the classic landing page and production's
+notices, and no PostHog or Sentry. Any build arg can be overridden by an environment variable of
+its name; a baseline and its comparison are built with the same set.
+
+**Determinism.** The clock is fixed at 2026-12-16 03:00 UTC (evening of 2026-12-15 in New York,
+the time zone every run uses), animations and the caret are off, Chromium renders text without LCD
+antialiasing, and requests to any host but the two local ones are cut (club crests from the NHL's
+CDN get one stub image). The editor's flows run on the real clock: RxJS's `debounceTime` reads
+`Date.now()`, and with the date fixed the autosave never fires.
+
+**The parity run is a diff, not a golden file.** Build and serve the code before a change, take the
+baselines, then build and serve the code after it and compare. Baselines (`e2e/__snapshots__/`)
+are gitignored and stay on the machine that took them, because fonts render differently from one
+machine to the next. `parity-desktop` (1280×800) and `parity-mobile` (390×844) visit 50 pages
+four times each (signed out, user, Premium, admin), and a test fails if a route of `app.routes.ts`
+has no page in `e2e/parity/routes.ts`.
+
+**CI.** `pr-checks.yml`'s `characterization` job builds this branch against the mock and runs the
+flows on every PR. The parity and perf projects run locally only: their baselines are per machine.
+
+## Quirks kept for parity
+
+Found by reading the code or pinned by `e2e/characterization/`. A port keeps every one; changing
+one is a PR of its own that updates this list.
+
+**Session and guards**
+
+- `adminGuard` trusts `is_admin` from storage without waiting for the session to be restored. It
+  only hides UI: the BFF enforces admin on every admin endpoint. A signed-out visit to `/admin`
+  lands on `/login?returnUrl=%2Fprojections`, not on a `returnUrl` of `/admin`.
+- A guarded page sends a visitor to `/login?returnUrl=<the whole address>`, query and fragment
+  included, encoded once more (`/projections?y=a%20b#frag` becomes
+  `returnUrl=%2Fprojections%3Fy%3Da%2520b%23frag`). The redirect replaces the history entry: Back
+  goes to the page before the guarded one.
+- Signing in finishes on `returnUrl` as a new history entry, so Back returns to the login form;
+  signing out lands on `/login` as a new entry too, and Back from there goes to the page signed out
+  of, which bounces to `/login?returnUrl=…` without adding an entry. Signing out leaves only the
+  analytics consent in `localStorage`.
+
+**Yahoo's return**
+
+- A remembered start page (`slapstat.yahoo-connect-return`) is returned to exactly as remembered:
+  Yahoo's `?yahoo=…` is not added, so the page cannot tell a connect from a plain visit except
+  through that same key. Without one the reader lands on `/home?yahoo=connected` (or
+  `?yahoo=error&reason=link_expired` when the BFF no longer knows the code, `reason=claim_failed`
+  when the fragment carries none), and `/home` reads none of it.
+- A plain `?yahoo=error` with nothing remembered goes to `/home` without its query; an admin's goes
+  to `/admin` with all of it. A signed-out `?yahoo=confirm` drops the query and shows the landing
+  page.
+
+**The editor**
+
+- Autosave waits 1.2 s after the last edit (`AUTOSAVE_DEBOUNCE_MS`). Leaving the page in-app
+  flushes a waiting save in `ngOnDestroy`; a reload or a closed tab inside the window loses it.
+- An edit undone and redone inside one debounce sends no save: the save compares with the board
+  as loaded.
+- Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y are handled on the whole document, except in a text field that
+  is not a stat cell: there they are left to the browser. Undo covers stat edits and columns, not
+  stat weights.
+
+**Dialogs and Escape** (no dialog closes on a backdrop click; `check-backdrop-clicks.sh`)
+
+- Escape does not close the share dialog (its Close button does) or the "Set to 84 games?"
+  question (Cancel does).
+- Escape closes the league-import dialog, the spreadsheet import, the picture crop, the draft's
+  settings, "Finish the draft?" and "Remove pick #N?". On a synced board the platform switch's
+  "Disconnect your Yahoo league?" takes the first Escape and the league dialog the second.
+- Removing a draft's latest pick asks nothing; an earlier pick asks first.
+
+**Checkout and stale builds**
+
+- `/premium?checkout=success` reads the plan twice on arrival (as the session starts and by the page), then
+  every 2 s; at 30 s it gives up (14 reads after the first two), says confirmation has not arrived
+  and offers "Check again", which reads once. The address keeps `?checkout=success` after the
+  welcome.
+- A lazy chunk that fails to load reloads the page once (`slapstat_reloaded_for_stale_build`); a
+  second failure shows "Couldn't load that page. Please refresh and try again." On a first visit
+  the reader is then left on `/`, the router's empty tree, with nothing drawn under the header.
+  After an in-app click the reload is of the page clicked from, whose own navigation clears the
+  mark, so each further click reloads again rather than saying anything.
+
+**Rendering**
+
+- `/premium` is prerendered but noindex, and carries the home page's title.
+- Dates: no `LOCALE_ID` is provided, so Angular formats in `en-US`, and the `date` pipe in the
+  browser's time zone. Player Scout's compare menu formats in `en-GB`; the Streamer Planner's
+  schedule formats game days in UTC, with "today" in New York.
+- Three pages call the generated client directly rather than a service: `role-changes`,
+  `start-bench` and `streamer-planner`.
+
+## Baselines
+
+Taken on `master` at 6a327d1, 2026-12-18, before any wave.
+
+**Bundle.** `npm run build` with CI's placeholders: initial total **502.67 kB** raw, 132.42 kB
+transferred (the 500 kB warning budget is already exceeded by 2.67 kB). React's initial load is held
+to no more than this. Per route, the lazy chunks a cold visit loads beyond the initial bundle, from
+`npx ng build --stats-json --output-path=dist/stats-build` and
+`node e2e/web/route-chunks.ts dist/stats-build/browser-stats.json` (raw kB; a chunk two routes
+share counts in each):
+
+| Route | Angular component | Lazy kB |
+|---|---|---:|
+| `/` (classic landing, the default) | `landing/classic-landing/classic-landing.ts` | 204.74 |
+| `/` (new landing, `NEW_LANDING_ENABLED`) | `landing/landing.ts` | 241.27 |
+| `/home` | `home/home.ts` | 79.95 |
+| `/draft` | `draft-start/draft-start.ts` | 53.36 |
+| `/draft/new/…`, `/drafts/:id` | `draft-mode/draft-mode.ts` | 287.69 |
+| `/team-power-rankings` | `team-power-rankings/team-power-rankings.ts` | 101.32 |
+| `/draft-analysis` | `draft-analysis/draft-analysis.ts` | 34.86 |
+| `/projections` | `projection-list/projection-list.ts` | 66.10 |
+| `/projections/new` | `projection-create/projection-create.ts` | 238.70 |
+| `/projections/:id` | `draft-projection/draft-projection.ts` | 275.62 |
+| `/s/:token` | `shared-projection/shared-projection.ts` | 145.14 |
+| `/whos-hot` | `whos-hot/whos-hot.ts` | 171.27 |
+| `/streamer-planner` | `streamer-planner/streamer-planner.ts` | 238.85 |
+| `/player-scout` | `player-scout/player-scout.ts` | 207.00 |
+| `/role-changes` | `role-changes/role-changes.ts` | 30.60 |
+| `/start-bench` | `start-bench/start-bench.ts` | 103.41 |
+| `/admin` | `admin/admin.ts` | 33.11 |
+| `/privacy` | `privacy/privacy.ts` | 9.84 |
+| `/terms` | `terms/terms.ts` | 7.41 |
+| `/premium` | `premium/premium.ts` | 18.98 |
+| `/feedback` | `feedback/feedback.ts` | 71.14 |
+| `/profile` | `profile/profile.ts` | 24.82 |
+| `/login` | `auth/login/login.ts` | 82.56 |
+| `/register` | `auth/register/register.ts` | 82.92 |
+| `/auth/google/callback` | `auth/google-callback/google-callback.ts` | 5.65 |
+| `/forgot-password` | `auth/forgot-password/forgot-password.ts` | 68.18 |
+| `/reset-password` | `auth/reset-password/reset-password.ts` | 72.74 |
+| `/verify-email` | `auth/verify-email/verify-email.ts` | 6.10 |
+| `**` | `not-found/not-found.ts` | 0.93 |
+
+Beside these the app loads `@sentry/browser` (430.62 kB) and `posthog-js` (335.48 kB) as lazy
+chunks of their own, not counted above.
+
+**Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
+1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to
+0.33) to the re-sorted table painted, measured in the page with `performance.mark` and `measure`.
+Three runs of 40 measurements (after 5 warm-up) on one Windows machine (16 logical cores, headless
+Chromium from Playwright 1.64.1): median **239.5, 251.0 and 238.9 ms**, p95 **261.8, 375.3 and
+325.7 ms**. The figure is per machine: compare React's with Angular's taken on the same machine,
+the same day.
