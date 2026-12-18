@@ -1,9 +1,10 @@
 /**
- * Fails when a React page loads more before it shows than an Angular page does (docs/REACT-
- * MIGRATION.md): Angular's initial total is the ceiling, so moving a page to React can never make
- * it heavier to open. Both are counted the same way, from one `npm run build`: the scripts and
- * styles a page's HTML loads, and for React the modules of the heaviest route the page can open
- * on, its parents' included. Bytes as written to disk, as `ng build` reports its initial total.
+ * Fails when a React page loads more before it shows than an Angular page did (docs/REACT-
+ * MIGRATION.md): Angular's initial total before the move is the ceiling, so moving a page to React
+ * can never make it heavier to open. A React page counts the scripts and styles its HTML loads and
+ * the modules of the heaviest route it can open on, its parents' included; Angular's, counted the
+ * same way from its index.csr.html, is printed beside it. Bytes as written to disk, as `ng build`
+ * reports its initial total.
  *
  *   node scripts/check-react-budget.ts [angular-browser-build] [react-client-build]
  */
@@ -105,6 +106,13 @@ const sizeOf = (dir: string, addresses: Iterable<string>) =>
 
 const kB = (bytes: number) => `${(bytes / 1000).toFixed(2)} kB`;
 
+/**
+ * The ceiling: Angular's initial total on master before the move began (1706d0f, 2026-12-18),
+ * 503.09 kB raw. Fixed, not read from the build: Angular's own total grows with what the two apps
+ * share, and that must not make room for React.
+ */
+export const CEILING = 503_093;
+
 /** Angular's initial total: what its index.csr.html loads before the app starts. */
 export function angularInitial(browserDir: string): number {
   return sizeOf(browserDir, filesOf(readFileSync(join(browserDir, 'index.csr.html'), 'utf8')));
@@ -148,11 +156,11 @@ export function reactInitial(clientDir: string): Record<string, number> {
 if (import.meta.main) {
   const [angularDir = 'dist/fantasy-web/browser', reactDir = 'dist/react/client'] =
     process.argv.slice(2);
-  const ceiling = angularInitial(angularDir);
-  console.log(`Angular's initial total, the ceiling: ${kB(ceiling)}`);
+  console.log(`The ceiling, Angular's initial total before the move: ${kB(CEILING)}`);
+  console.log(`Angular's initial total in this build: ${kB(angularInitial(angularDir))}`);
   const over = Object.entries(reactInitial(reactDir)).filter(([page, size]) => {
-    console.log(`${size > ceiling ? 'OVER' : 'ok  '} ${page}: ${kB(size)}`);
-    return size > ceiling;
+    console.log(`${size > CEILING ? 'OVER' : 'ok  '} ${page}: ${kB(size)}`);
+    return size > CEILING;
   });
   if (over.length > 0) {
     console.error(`${over.length} React page(s) load more than Angular's before showing anything.`);
