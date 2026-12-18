@@ -73,12 +73,49 @@ export const account = createAccountStore({
     );
     return picture instanceof Blob ? picture : null;
   },
+  putUsername: (username) => unwrap(api.PUT('/api/v1/account/username', { body: { username } })),
+  // A form with the picture as its `file`, as Angular's generated client sends it (no file name,
+  // so the browser calls it "blob"), and the Accept header and empty answer it expects.
+  putAvatar: async (picture) => {
+    await unwrap(
+      api.PUT('/api/v1/account/avatar', {
+        body: { file: picture as unknown as string },
+        bodySerializer: (body) => avatarForm(body?.file as unknown as Blob),
+        headers: { Accept: '*/*' },
+        parseAs: 'text',
+      }),
+    );
+  },
+  deleteAvatar: async () => {
+    await unwrap(
+      api.DELETE('/api/v1/account/avatar', { headers: { Accept: '*/*' }, parseAs: 'text' }),
+    );
+  },
   createObjectURL: (picture) => URL.createObjectURL(picture),
   revokeObjectURL: (url) => URL.revokeObjectURL(url),
 });
+
+/** The picture's upload: a form with the picture as its `file`, as Angular's client builds it. */
+export function avatarForm(picture: Blob): FormData {
+  const form = new FormData();
+  form.append('file', picture);
+  return form;
+}
 
 /** The account's plan, read live and following the session (`EntitlementService`). */
 export const entitlements = createEntitlementStore({
   session: session.snapshot,
   getEntitlements: () => unwrap(api.GET('/api/v1/billing/entitlements')),
 });
+
+/**
+ * Revokes every session the account holds, this one included, then signs out here
+ * (`AuthService.signOutEverywhere`). When the request fails nothing was revoked, so this session
+ * is left alone for the caller to report.
+ */
+export async function signOutEverywhere(): Promise<void> {
+  await unwrap(
+    api.POST('/api/v1/account/sessions/revoke', { headers: { Accept: '*/*' }, parseAs: 'text' }),
+  );
+  session.logout();
+}

@@ -1,7 +1,9 @@
 import { data } from 'react-router';
 import { leaveFor } from '../../src/app/shared/leave-for';
 import { isReactRoute } from '../../src/app/shared/route-owners';
+import { tabStorage } from '../../src/app/services/notifications';
 import { pendingFragment, replacesEntry } from '../coexistence/navigation-under-way';
+import { notifications } from '../shared/toast/notifications';
 import type { Route } from './+types/other-app';
 
 /**
@@ -26,6 +28,8 @@ export function clientLoader({ request }: Route.ClientLoaderArgs) {
   // from its back/forward cache would still be waiting on it: that one starts afresh instead.
   // A navigation that was to take the current entry's place (a guard turning the document's first
   // page away, as Angular's do) takes it with the page load too, so Back skips the page left.
+  // The toasts on screen go along, as a navigation within one app keeps them.
+  notifications.carryOver(tabStorage());
   leaveFor(
     window.location.origin + url.pathname + url.search + pendingFragment(),
     () => window.location.reload(),

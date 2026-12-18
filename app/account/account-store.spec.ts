@@ -15,6 +15,9 @@ function setup() {
     tokenEmail: vi.fn(() => 'token@example.com'),
     getAccount: vi.fn(() => Promise.resolve(PROFILE)),
     getAvatar: vi.fn<() => Promise<Blob | null>>(() => Promise.resolve(picture)),
+    putUsername: vi.fn((username: string) => Promise.resolve({ ...PROFILE, username })),
+    putAvatar: vi.fn<(picture: Blob) => Promise<void>>(() => Promise.resolve()),
+    deleteAvatar: vi.fn(() => Promise.resolve()),
     createObjectURL: vi.fn(() => `blob:fake/${++objectUrls}`),
     revokeObjectURL: vi.fn(),
   };
@@ -78,6 +81,47 @@ describe('createAccountStore', () => {
 
     expect(deps.revokeObjectURL).toHaveBeenCalledWith('blob:fake/1');
     expect(account.snapshot.get().avatarUrl).toEqual('blob:fake/2');
+  });
+
+  it('saves the name, and remembers the profile the BFF answers with', async () => {
+    const { account, deps } = store;
+
+    const saved = await account.setUsername('beerleaguehero');
+
+    expect(deps.putUsername).toHaveBeenCalledWith('beerleaguehero');
+    expect(saved.username).toEqual('beerleaguehero');
+    expect(account.snapshot.get().username).toEqual('beerleaguehero');
+  });
+
+  it('uploads the picture and shows it straight away', async () => {
+    const { account, deps } = store;
+
+    await account.setAvatar(picture);
+
+    expect(deps.putAvatar).toHaveBeenCalledWith(picture);
+    expect(deps.createObjectURL).toHaveBeenCalledWith(picture);
+    expect(account.snapshot.get().avatarUrl).toEqual('blob:fake/1');
+  });
+
+  it('removes the picture', async () => {
+    const { account, deps } = store;
+    await account.setAvatar(picture);
+
+    await account.removeAvatar();
+
+    expect(deps.deleteAvatar).toHaveBeenCalled();
+    expect(deps.revokeObjectURL).toHaveBeenCalledWith('blob:fake/1');
+    expect(account.snapshot.get().avatarUrl).toBeNull();
+  });
+
+  it('keeps the picture shown when the upload fails', async () => {
+    const { account, deps } = store;
+    await account.loadAvatar();
+    deps.putAvatar.mockRejectedValue(new Error('down'));
+
+    await expect(account.setAvatar(picture)).rejects.toThrow('down');
+
+    expect(account.snapshot.get().avatarUrl).toEqual('blob:fake/1');
   });
 
   // The header falls back to an initial and the page reports its own outage.

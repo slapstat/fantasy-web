@@ -23,7 +23,7 @@ describe('deferredModule', () => {
   });
 
   // As Angular's error handler reports a @defer block that failed to load.
-  it('reports a load that fails, and tries again the next time', async () => {
+  it('reports a load that fails, gives null for it, and tries again the next time', async () => {
     const report = vi.spyOn(reporter, 'report').mockImplementation(() => undefined);
     const failure = new Error('chunk gone');
     const load = vi
@@ -32,9 +32,10 @@ describe('deferredModule', () => {
       .mockResolvedValueOnce({ text: 'loaded' });
     const useModule = deferredModule(load);
 
-    await useModule.load();
+    // A press that brought the module in learns from the load whether it came.
+    expect(await useModule.load()).toBeNull();
     expect(report).toHaveBeenCalledWith(failure);
-    await useModule.load();
+    expect(await useModule.load()).toEqual({ text: 'loaded' });
 
     expect(load).toHaveBeenCalledTimes(2);
   });

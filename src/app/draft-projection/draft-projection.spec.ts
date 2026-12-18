@@ -1,7 +1,8 @@
 import { MockBuilder, MockedComponentFixture, MockRender, ngMocks } from 'ng-mocks';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { signal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { of, Subject, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
@@ -17,6 +18,7 @@ import { Goalie, Skater } from '../models/player.model';
 import { ProjectionResponse } from '../api/models/projection-response';
 import { Projection } from '../models/projection.model';
 import { renameOnOpenExtras } from './rename-intent';
+import { BeforeLeavingForReact } from '../shared/served-by-react';
 
 describe('DraftProjectionComponent', () => {
   const mockSkaters: Skater[] = [
@@ -134,6 +136,8 @@ describe('DraftProjectionComponent', () => {
       .mock(ProjectionShareService, notSharedYet)
       // Real, so the toolbar says which league the projection is synced with.
       .keep(LeagueImportButtonComponent)
+      // Real, so a move to a page React serves waits for the save it holds.
+      .keep(BeforeLeavingForReact)
       .provide({ provide: Location, useValue: locationStub })
       .provide({ provide: Router, useValue: routerStub })
       .provide({
@@ -870,6 +874,37 @@ describe('DraftProjectionComponent', () => {
 
     expect(updateSpy).toHaveBeenCalledTimes(1);
     expect(updateSpy.mock.calls[0][1].data.settings.leagueSize).toEqual(14);
+  }, 10000);
+
+  /**
+   * My Projections is a page React serves: a page load, which ends this page without destroying
+   * it. The last edit goes out before it, and the tab waits for the answer, since leaving would
+   * cut the request off.
+   */
+  it('sends the last edit before the tab moves to a page React serves, and waits for it', async () => {
+    const fixture = MockRender(DraftProjectionComponent);
+    await fixture.whenStable();
+    const component = fixture.point.componentInstance;
+    const answer = new Subject<ProjectionResponse>();
+    const updateSpy = vi
+      .spyOn(ngMocks.findInstance(ProjectionStorageService), 'updateProjection')
+      .mockReturnValue(answer);
+
+    component.leagueSize.set(14);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    let finished = false;
+    void TestBed.inject(BeforeLeavingForReact)
+      .finish()
+      ?.then(() => (finished = true));
+
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+    expect(updateSpy.mock.calls[0][1].data.settings.leagueSize).toEqual(14);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(finished).toBe(false);
+    answer.next(mockProjection);
+    answer.complete();
+    await vi.waitFor(() => expect(finished).toBe(true));
   }, 10000);
 
   /** The state on the way out is the one the debounce was armed with, not one saved over since. */

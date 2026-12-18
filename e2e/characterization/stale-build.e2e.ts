@@ -64,8 +64,10 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
   page,
   context,
 }) => {
-  await loseChunksBeyond(page, context, '/home');
-  await expect(page.getByRole('heading', { name: /^Welcome back/ })).toBeVisible();
+  // A page Angular serves, with a link to another of its pages.
+  await loseChunksBeyond(page, context, '/whos-hot');
+  const heading = page.getByRole('heading', { name: "Who's Hot", level: 1 });
+  await expect(heading).toBeVisible();
   let loads = 0;
   page.on('request', (request) => {
     if (request.resourceType() === 'document') {
@@ -75,13 +77,13 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
 
   await page.getByRole('link', { name: 'Power Rankings' }).first().click();
   await expect.poll(() => loads).toBe(1);
-  // The address never moved, so the reload is of /home, which loads: its navigation completes
-  // and clears the mark, and a second click reloads again rather than saying anything.
-  await expect(page).toHaveURL('/home');
-  await expect(page.getByRole('heading', { name: /^Welcome back/ })).toBeVisible();
+  // The address never moved, so the reload is of /whos-hot, which loads: its navigation
+  // completes and clears the mark, and a second click reloads again rather than saying anything.
+  await expect(page).toHaveURL('/whos-hot');
+  await expect(heading).toBeVisible();
   expect(await mark(page)).toBeNull();
 
   await page.getByRole('link', { name: 'Power Rankings' }).first().click();
   await expect.poll(() => loads).toBe(2);
-  await expect(page).toHaveURL('/home');
+  await expect(page).toHaveURL('/whos-hot');
 });

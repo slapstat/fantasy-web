@@ -1,0 +1,143 @@
+/* src/app/profile/avatar-crop-dialog/avatar-crop-dialog.css, with one rule's class doubled (below). */
+
+/* The dialog frame is the app's: same backdrop, card, header and actions as the other dialogs. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog-card {
+  width: min(420px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.dialog-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem -0.25rem 0 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dialog-body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Square, because the crop is: one viewport side is one side of the square that gets saved, which
+   is what lets a drag be converted without knowing anything else about the layout. */
+.viewport {
+  position: relative;
+  width: min(280px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  cursor: grab;
+  user-select: none;
+  /* Without this a drag on a phone scrolls the page instead of moving the picture. */
+  touch-action: none;
+}
+
+.viewport:active {
+  cursor: grabbing;
+}
+
+/* The class twice: Angular's `.viewport[_ngcontent-…]:focus-visible` weighs three, as much as
+   `[tabindex]:not([tabindex='-1']):focus-visible` in styles.css, and wins by coming after it. */
+.viewport.viewport:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.picture {
+  position: absolute;
+  /* The same orientation the save reads the file at, so what is placed is what is written. */
+  image-orientation: from-image;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The circle is a hole in the dim: everything the avatar will not show is behind the shadow that
+   spreads out from it, and the viewport's overflow trims the rest. */
+.mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
+  pointer-events: none;
+}
+
+.zoom-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.zoom-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.zoom-slider {
+  flex: 1;
+  accent-color: var(--color-primary);
+}
+
+.field-error {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+/* Reset undoes the placing rather than answering the dialog, so it sits away from the two that do. */
+.reset-button {
+  margin-right: auto;
+}

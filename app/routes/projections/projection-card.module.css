@@ -1,0 +1,150 @@
+/* src/app/projection-list/projection-card/projection-card.css; `.host` is the `<li>` (Angular's
+   `:host`). */
+
+/* A card rather than a row across the page: a name, a line of meta and two buttons do not fill
+   1100px, and stretched that far the buttons sat a screen's width from the name they act on. The
+   shape is the create page's starting-point card (projection-create.css), with the actions as a
+   row of their own under it. */
+.host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.8rem;
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.host:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+
+/* A board from a spreadsheet wears the colour spreadsheets are known by. */
+.card-icon--spreadsheet {
+  color: var(--color-success);
+}
+
+.card-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+/* One name line over one meta line, whatever the name, as on the Draft Mode page's cards
+   (draft-start.css). An uploaded file lends the board its file name ("Kopia av Apples & Ginos
+   2024-25 NHL Skater Projections_"), and wrapped it made its whole row of the grid taller than
+   the rows around it. Cut with an ellipsis instead; the title carries the rest on hover. */
+.card-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.card-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+/* Pushed to the foot, so the buttons line up along a row of cards whose names wrap to different
+   heights. */
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+/* Equal halves: every card's primary action then sits in the same column as the eye runs down
+   the grid, whether it reads Edit or View. */
+.card-actions .btn {
+  flex: 1;
+}
+
+/* The question takes a line of its own: beside two buttons in a card this wide, a long name would
+   break after every word. */
+.card-actions .confirm-text {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Share and Delete live behind this rather than as buttons of their own: the card had four
+   equally loud actions, one of them a permanently red Delete on every row. The kebab is the
+   same affordance the table headers use for their column menus. */
+.card-menu {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  /* Tucked into the card's corner rather than indented by its padding. */
+  margin: -0.25rem -0.3rem 0 0;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+.card-menu:hover,
+.card-menu:focus-visible,
+.card-menu[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* Rendered inside the overlay panel, which supplies the surface, border and shadow; the items
+   are the shared .kebab-menu (styles.css). */
+.card-menu-panel {
+  min-width: 11rem;
+}
+
+/* Focused programmatically when the confirmation replaces the actions, so it needs no ring. */
+.card-actions .confirm-text:focus {
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  /* No hover on touch, so the trigger stays at full strength — and gets a full 44px target. */
+  .card-menu {
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-text-muted);
+  }
+}
