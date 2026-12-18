@@ -40,7 +40,12 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
  */
 export default function Home() {
   const navigate = useNavigate();
-  const projections = useQuery({ queryKey: projectionKeys.editable, queryFn: listEditable });
+  // Read afresh on each visit, as the resource Angular's component made was (`gcTime: 0`).
+  const projections = useQuery({
+    queryKey: projectionKeys.editable,
+    queryFn: listEditable,
+    gcTime: 0,
+  });
   const username = useValue(account.snapshot).username;
   const aiProjectionServed = useValue(features.snapshot).flags.aiProjection;
   const entitlement = useValue(entitlements.snapshot);

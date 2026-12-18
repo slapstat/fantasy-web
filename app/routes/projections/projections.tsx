@@ -67,7 +67,12 @@ const GROUPS: readonly { readonly group: ProjectionGroup; readonly name: string 
 export default function Projections() {
   const navigate = useNavigate();
   const alive = useAlive();
-  const projections = useQuery({ queryKey: projectionKeys.editable, queryFn: listEditable });
+  // Read afresh on each visit, as the resource Angular's component made was (`gcTime: 0`).
+  const projections = useQuery({
+    queryKey: projectionKeys.editable,
+    queryFn: listEditable,
+    gcTime: 0,
+  });
   // An Angular resource is loading again while it reloads, and shows the spinner then too.
   const isLoading = projections.isFetching;
   const loadError = !isLoading && projections.isError ? projections.error : null;
