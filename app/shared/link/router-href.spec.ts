@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { routerHref, routerUrl } from './router-href';
+import { routerHref, routerLinkPath, routerUrl } from './router-href';
 
 // Each expected href is what Angular's routerLink writes for the same path, queryParams and
 // fragment (DefaultUrlSerializer).
@@ -56,5 +56,23 @@ describe('routerUrl', () => {
   it('writes the fragment as encodeURI would, once decoded', () => {
     expect(routerUrl(at('/x'), '#a%20b')).toBe('/x#a%20b');
     expect(routerUrl(at('/x'), '#a b')).toBe('/x#a%20b');
+  });
+});
+
+// Each expected href is what Angular's `[routerLink]="path"` writes for the same string.
+describe('routerLinkPath', () => {
+  it('keeps a plain path as it is', () => {
+    expect(routerLinkPath('/draft')).toBe('/draft');
+    expect(routerLinkPath('/')).toBe('/');
+  });
+
+  it('drops empty segments, so a path cannot name another host', () => {
+    expect(routerLinkPath('//elsewhere.example')).toBe('/elsewhere.example');
+    expect(routerLinkPath('/projections/')).toBe('/projections');
+  });
+
+  it('encodes each segment as Angular does', () => {
+    expect(routerLinkPath('/a%20b')).toBe('/a%2520b');
+    expect(routerLinkPath('/a/../b')).toBe('/a/b');
   });
 });

@@ -9,13 +9,18 @@ vi.mock('../../src/app/shared/route-owners', () => ({
 const { clientLoader } = await import('./other-app');
 
 /**
- * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a link
- * followed (`PUSH`), unless `historyAction` says the navigation takes the current entry's place.
+ * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a
+ * link's (`PUSH`), Back or Forward (`POP`), a `replace`, or with `null` the document's first.
  */
-function browserOn(pathname: string, hash = '', historyAction = 'PUSH') {
+function browserOn(
+  pathname: string,
+  hash = '',
+  historyAction: 'PUSH' | 'POP' | 'REPLACE' | null = 'PUSH',
+) {
   const location = {
     origin: 'http://localhost',
     pathname,
+    hash: '',
     href: '',
     reload: vi.fn(),
     replace: vi.fn(),
@@ -30,7 +35,10 @@ function browserOn(pathname: string, hash = '', historyAction = 'PUSH') {
     },
     removeEventListener: vi.fn(),
     __reactRouterDataRouter: {
-      state: { initialized: true, navigation: { historyAction, location: { hash } } },
+      state: {
+        initialized: historyAction !== null,
+        navigation: { historyAction: historyAction ?? undefined, location: { hash } },
+      },
     },
   });
   const pageshow = (persisted: boolean) => listeners.forEach((listener) => listener({ persisted }));
@@ -49,17 +57,6 @@ describe('a URL React has no page for', () => {
     const pending = load('http://localhost/terms?from=privacy');
 
     expect(location.href).toBe('http://localhost/terms?from=privacy#refunds');
-    expect(await Promise.race([pending, Promise.resolve('still waiting')])).toBe('still waiting');
-  });
-
-  /** As Angular's router replaces the entry when a guard turns the first navigation away. */
-  it('takes the current entry for a navigation that was to replace it', async () => {
-    const { location } = browserOn('/home', '', 'REPLACE');
-
-    const pending = load('http://localhost/login?returnUrl=%2Fhome');
-
-    expect(location.replace).toHaveBeenCalledWith('http://localhost/login?returnUrl=%2Fhome');
-    expect(location.href).toBe('');
     expect(await Promise.race([pending, Promise.resolve('still waiting')])).toBe('still waiting');
   });
 
@@ -102,4 +99,28 @@ describe('a URL React has no page for', () => {
       expect(location.reload).toHaveBeenCalledTimes(reloads);
     },
   );
+
+  // Angular's guards replace the entry there too, so a redirect from React's guard to an Angular
+  // page leaves no entry for Back to bounce off (e2e/characterization/session.e2e.ts).
+  it.each([
+    ['the first page', null],
+    ['Back or Forward', 'POP'],
+    ['a replace', 'REPLACE'],
+  ] as const)("takes the current entry's place for %s", (_label, historyAction) => {
+    const { location } = browserOn('/admin', '', historyAction);
+
+    void load('http://localhost/projections');
+
+    expect(location.replace).toHaveBeenCalledWith('http://localhost/projections');
+    expect(location.href).toBe('');
+  });
+
+  it("adds an entry for a link's navigation", () => {
+    const { location } = browserOn('/privacy', '', 'PUSH');
+
+    void load('http://localhost/projections');
+
+    expect(location.href).toBe('http://localhost/projections');
+    expect(location.replace).not.toHaveBeenCalled();
+  });
 });

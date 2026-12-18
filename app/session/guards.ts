@@ -6,15 +6,29 @@ import { routerHref, routerUrl } from '../shared/link/router-href';
 
 /**
  * Angular's route guards as client loaders: each lets the navigation through by returning, and
- * turns it away by throwing a redirect, before the page's chunk loads, as a guard runs before the
- * route's component loads. A redirect replaces the history entry exactly where Angular's router
+ * turns it away by throwing a redirect, before the page is drawn. Unlike Angular's guard, which
+ * runs before the route's component is fetched, it runs once the page's chunk has loaded, the
+ * loader being in it (`splitRouteModules: false`, react-router.config.ts). A redirect replaces the
+ * history entry exactly where Angular's router
  * replaces it (the document's first navigation, Back and Forward, a replacing navigation), and
  * adds one after a link, as its does (`e2e/characterization/session.e2e.ts` pins both).
  */
 function turnAway(to: string): never {
-  // React Router's way for a loader to send the visitor on.
   // eslint-disable-next-line @typescript-eslint/only-throw-error
   throw replacesEntry() ? replace(to) : redirect(to);
+}
+
+/**
+ * Angular's `adminGuard`: an admin goes through, anyone else to `/projections`. It reads the
+ * session's admin flag as stored, without waiting for a session to be restored from the refresh
+ * cookie, as Angular's does (docs/REACT-MIGRATION.md, "Quirks kept for parity"): a signed-out
+ * visitor goes to `/projections`, whose own guard then sends them on to sign in.
+ */
+export function adminGuard(): null {
+  if (!session.snapshot.get().admin) {
+    turnAway('/projections');
+  }
+  return null;
 }
 
 /**

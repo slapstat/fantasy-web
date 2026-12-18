@@ -10,9 +10,12 @@ export type ClassName = string | false | null | undefined;
  * element keeps the class Angular gave it: the global stylesheet, the e2e suites and a reader of
  * the DOM find the same classes on either app's page. A name the module does not define (`btn`,
  * from `src/styles.css`) is passed through as it is.
+ *
+ * A component Angular gave several stylesheets (`styleUrls`) takes their modules in the same
+ * order, and a name gets the scoped name of each module that defines it.
  */
 export function moduleClasses(
-  styles: Readonly<Record<string, string>>,
+  ...modules: readonly Readonly<Record<string, string>>[]
 ): (...names: readonly ClassName[]) => string {
   return (...names) => {
     const classes: string[] = [];
@@ -24,10 +27,12 @@ export function moduleClasses(
         if (single === '') {
           continue;
         }
-        const scoped = styles[single];
         classes.push(single);
-        if (scoped && scoped !== single) {
-          classes.push(scoped);
+        for (const styles of modules) {
+          const scoped = styles[single];
+          if (scoped && scoped !== single) {
+            classes.push(scoped);
+          }
         }
       }
     }

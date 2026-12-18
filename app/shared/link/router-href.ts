@@ -40,13 +40,29 @@ export function routerUrl(url: URL, fragment: string): string {
   // a repeated key's values together, at its first place, and keys that read as integers first.
   const params: Record<string, string[]> = {};
   for (const [key, value] of url.searchParams) {
-    params[key] = [...(params[key] ?? []), value];
+    params[key] ??= [];
+    params[key].push(value);
   }
   const query = Object.entries(params)
     .flatMap(([key, values]) => values.map((value) => `${encodeQuery(key)}=${encodeQuery(value)}`))
     .join('&');
   const hash = fragment.startsWith('#') ? fragment.slice(1) : fragment;
   return path + (query ? '?' + query : '') + (fragment ? '#' + encodeURI(decodeOrKeep(hash)) : '');
+}
+
+/**
+ * The path Angular's `routerLink` writes into a link's `href` for a path given to it as a string:
+ * split on `/`, with empty segments and `..` left out (and a leading `.`), each segment encoded as
+ * Angular's URL serializer encodes one. So `//host` comes out `/host`, a trailing slash goes, and
+ * `%` comes out `%25`. For an absolute path, which is all this app hands a link.
+ */
+export function routerLinkPath(path: string): string {
+  const segments = path
+    .split('/')
+    .filter(
+      (segment, index) => segment !== '' && segment !== '..' && !(index === 0 && segment === '.'),
+    );
+  return '/' + segments.map(encodeSegment).join('/');
 }
 
 function decodeOrKeep(value: string): string {

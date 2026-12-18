@@ -4,13 +4,33 @@
  * Before that router has drawn its first page, a loader runs for the document's first navigation,
  * and these answer for that.
  */
+
+/** React Router's router, as far as this app reads and drives it. */
 export interface NavigatingRouter {
-  readonly state: {
-    readonly initialized: boolean;
-    readonly navigation: {
-      readonly historyAction?: string;
-      readonly location?: { readonly hash: string };
-    };
+  readonly state: NavigatingRouterState;
+  subscribe(listener: (state: NavigatingRouterState) => void): () => void;
+  navigate(
+    to: { pathname: string; search: string; hash: string },
+    options: { replace: true; state: unknown },
+  ): Promise<void>;
+}
+
+export interface NavigatingRouterState {
+  /** False until the document's first navigation has ended. */
+  readonly initialized: boolean;
+  /** The page shown. */
+  readonly location: {
+    readonly pathname: string;
+    readonly search: string;
+    readonly hash: string;
+    readonly state: unknown;
+  };
+  /** The navigation under way; its fields are absent while none is. */
+  readonly navigation: {
+    readonly historyAction?: string;
+    /** Where it goes, a new object for each navigation. */
+    readonly location?: { readonly hash: string };
+    readonly matches?: readonly { readonly route: { readonly id: string } }[];
   };
 }
 

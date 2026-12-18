@@ -2,7 +2,6 @@ import { RedirectFunction, Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
-import { adminGuard } from './guards/admin.guard';
 import { authGuard } from './guards/auth.guard';
 import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
 import { draftAnalysisEnabledGuard } from './guards/draft-analysis-enabled.guard';
@@ -168,11 +167,8 @@ export const routes: Routes = [
     loadComponent: () => import('./start-bench/start-bench').then((m) => m.StartBenchComponent),
     canActivate: [authGuard, startBenchEnabledGuard],
   },
-  {
-    path: 'admin',
-    loadComponent: () => import('./admin/admin').then((m) => m.AdminComponent),
-    canActivate: [adminGuard],
-  },
+  // The admin page is React's now (app/routes/admin), its guard with it.
+  servedByReact('admin'),
   // The privacy policy, the terms and the old refund policy address are React's pages now
   // (app/privacy, app/terms, app/refunds), prerendered there as they were here.
   servedByReact('privacy'),
@@ -196,11 +192,8 @@ export const routes: Routes = [
     pathMatch: 'full',
     redirectTo: toPremium,
   },
-  {
-    path: 'feedback',
-    loadComponent: () => import('./feedback/feedback').then((m) => m.FeedbackComponent),
-    canActivate: [authGuard],
-  },
+  // The feedback form is React's now (app/routes/feedback), signed in as it was here.
+  servedByReact('feedback'),
   // The profile is React's now (app/routes/profile), signed in as it was here.
   servedByReact('profile'),
   // Not indexable: a sign-in form has nothing to find in search, and while it was indexed Google
