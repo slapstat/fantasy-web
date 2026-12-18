@@ -17,6 +17,13 @@
     "format:check": "prettier --check \"src/**/*.{ts,html,css,json}\" \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\" vite.config.ts react-router.config.ts vitest.react.config.ts tsconfig.react.json route-owners.json",
     "generate:api": "ng-openapi-gen && openapi-typescript specs/bff-openapi.yaml -o app/api/schema.d.ts",
     "e2e": "playwright test",
+    "e2e:mock-bff": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning e2e/mock-bff/server.ts",
+    "e2e:build-web": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning e2e/web/build-web.ts",
+    "e2e:serve-web": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning e2e/web/serve-web.ts",
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json",
+    "e2e:parity": "playwright test -c playwright.mock.config.ts --project=parity-desktop --project=parity-mobile",
+    "e2e:characterization": "playwright test -c playwright.mock.config.ts --project=characterization",
+    "e2e:perf": "playwright test -c playwright.mock.config.ts --project=perf",
     "check:copy": "node .github/scripts/check-copy.mjs"
   },
   "private": true,

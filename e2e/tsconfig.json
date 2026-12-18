@@ -1,0 +1,30 @@
+{
+  "//": "Type-checks the mock BFF, its fixtures and the runs against it (npm run e2e:typecheck). The fixtures are typed against the generated API models, so a spec change that breaks one fails here. Node runs these files by stripping their types, hence erasableSyntaxOnly and the .ts extensions.",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "mock-bff/**/*.ts",
+    "web/**/*.ts",
+    "support/**/*.ts",
+    "parity/**/*.ts",
+    "characterization/**/*.ts",
+    "perf/**/*.ts",
+    "../playwright.mock.config.ts"
+  ]
+}
