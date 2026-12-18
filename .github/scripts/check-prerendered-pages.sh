@@ -8,8 +8,9 @@
 # page, or a route that falls back to client rendering, breaks nothing a browser would notice, so
 # this reads the built files the way that reader does.
 #
-# Run after `npm run build`. /premium is not checked here: CI builds without PREMIUM_BASE_PRICE_USD,
-# so the page has no price to quote; the Dockerfile checks it, price and all, in every image build.
+# Run after `npm run build`. /premium (React's, prerendered) is not checked here: CI builds without
+# PREMIUM_BASE_PRICE_USD, so the page has no price to quote, and as a noindex page it carries no
+# canonical and the home page's title; the Dockerfile checks it, price and all, in every image build.
 #
 # Each page is read from the build of the app that serves it (route-owners.json): Angular's
 # prerender (src/app/app.routes.server.ts), or React's (react-router.config.ts).

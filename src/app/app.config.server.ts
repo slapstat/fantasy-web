@@ -13,7 +13,8 @@ import { serverRoutes } from './app.routes.server';
 
 /**
  * The one request a prerendered page may make at build time: which features this environment
- * serves, so the Premium page lists the perks it will actually sell.
+ * serves, so a page sells only what it will actually serve (the landing page's AI projection).
+ * The Premium page, which asked it for its perks, is React's now and asks it in its own `loader`.
  */
 const PRERENDER_ALLOWED_PATHS = ['/api/v1/features'];
 

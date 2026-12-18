@@ -59,8 +59,8 @@ const scriptsOf = (html: string) =>
 const scriptSources = (policy: string) =>
   (/(?:^|;\s*)script-src ([^;]*)/.exec(policy)?.[1] ?? '').split(' ');
 
-// Every URL nobody gave React is still Angular's, and so are its prerendered pages.
-for (const path of ['/', '/premium', `/no-such-page-${Date.now()}`]) {
+// Every URL nobody gave React is still Angular's, and so is its prerendered page.
+for (const path of ['/', `/no-such-page-${Date.now()}`]) {
   check(!isReactRoute(path), `${path} is Angular's by route-owners.json`);
   const page = await request(path);
   check(page.status === 200 && isAngular(page.body), `${path} is Angular's`);

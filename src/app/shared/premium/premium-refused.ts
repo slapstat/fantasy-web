@@ -1,16 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { isPremiumRefusalStatus } from './premium-refusal';
 
 /**
- * What the BFF answers when a request needs a subscription this account does not have.
- *
- * <p>The pages hold these requests back on their own, so reaching one means the two disagreed:
- * a subscription that lapsed mid-session, an entitlement read that failed, or the moment
- * between a page rendering and the live read landing. Rare, but the message matters — "please
- * try again" over a refusal that will never change is the worst thing to say.
+ * What the BFF answers when a request needs a subscription this account does not have
+ * (`premium-refusal.ts` says when that happens, and why the message is what it is).
  */
 export function isPremiumRefusal(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && error.status === 403;
+  return error instanceof HttpErrorResponse && isPremiumRefusalStatus(error.status);
 }
 
-export const PREMIUM_REFUSED_MESSAGE =
-  'The AI projection is part of Premium. Open Premium from the account menu to subscribe.';
+export { PREMIUM_REFUSED_MESSAGE } from './premium-refusal';
