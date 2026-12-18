@@ -1,4 +1,5 @@
 import { redirect, replace } from 'react-router';
+import { peekPendingProjection } from '../../src/app/services/pending-projection';
 import { session } from '../app-services';
 import { pendingFragment, replacesEntry } from '../coexistence/navigation-under-way';
 import { routerHref, routerUrl } from '../shared/link/router-href';
@@ -7,7 +8,8 @@ import { routerHref, routerUrl } from '../shared/link/router-href';
  * Angular's route guards as client loaders: each lets the navigation through by returning, and
  * turns it away by throwing a redirect, before the page is drawn. Unlike Angular's guard, which
  * runs before the route's component is fetched, it runs once the page's chunk has loaded, the
- * loader being in it (`splitRouteModules: false`, react-router.config.ts). A redirect replaces the history entry exactly where Angular's router
+ * loader being in it (`splitRouteModules: false`, react-router.config.ts). A redirect replaces the
+ * history entry exactly where Angular's router
  * replaces it (the document's first navigation, Back and Forward, a replacing navigation), and
  * adds one after a link, as its does (`e2e/characterization/session.e2e.ts` pins both).
  */
@@ -45,4 +47,15 @@ export async function authGuard(request: Request): Promise<null> {
   }
   const returnUrl = routerUrl(new URL(request.url), pendingFragment());
   return turnAway(routerHref('/login', { query: { returnUrl } }));
+}
+
+/**
+ * Angular's `demoRedemptionGuard`: a reader with landing-demo work waiting goes to the
+ * projections list, which saves it and opens it; everyone else goes through. Its comment says why.
+ */
+export function demoRedemptionGuard(peek = peekPendingProjection): null {
+  if (peek()) {
+    turnAway('/projections');
+  }
+  return null;
 }

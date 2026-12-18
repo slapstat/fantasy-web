@@ -110,7 +110,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   auth endpoints), `services/session-rules.ts` (storage keys, the 5 s restore cap, the return-URL
   guard), `services/error-reporter.ts` and `services/analytics-client.ts` (the only importers of
   `@sentry/browser` and `posthog-js`), `shared/crawl-pages.ts` (the indexable pages),
-  `shared/route-owners.ts`, `shared/stale-build.ts`, `shared/leave-for.ts`.
+  `shared/route-owners.ts`, `shared/stale-build.ts`, `shared/leave-for.ts`,
+  `shared/http-error-rules.ts`, `shared/share-import/share-token.ts`, `pipes/relative-time.ts`,
+  `pipes/stat-names.ts`, and the model code a page needs without Angular's injector:
+  `services/avatar-image.ts` (the crop's canvas), `services/pending-projection.ts`,
+  `services/player-responses.ts`, `services/projection-share-rows.ts` and the cores the four
+  model services now subclass (`projection-calculation.ts`, `projection-ranking.ts`,
+  `projection-serializer-core.ts`, `stat-info.ts`).
 - **Moving a route.** Set its owner in `route-owners.json` to `react`, put `servedByReact(path)`
   (`src/app/shared/served-by-react.ts`) in place of its Angular route, and add its page to
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
@@ -172,6 +178,20 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Menus** are `Menu`, `MenuLinkItem` and `MenuItem` from `app/shared/menu/menu.tsx`, with CDK's
   behaviour (its doc comment lists it) and CDK's position (below, start-aligned, flipped at the
   window's edge). Give the trigger as a `<button type="button">` element; it gets the ARIA.
+- **Popovers** are `Popover` (`app/shared/popover/popover.tsx`, on Base UI), Angular's
+  `[appPopover]`: its doc comment lists the behaviour. It hears its keys on `<body>`, where CDK's
+  overlay hears them, and Escape stops there, so a dialog the popover sits in stays open.
+  `openPopovers.closeAll()` is what a dialog calls on its way in.
+- **Tooltips** are `Tooltip` and `HelpTip` (`app/shared/tooltip/`, `app/shared/help-tip/`),
+  Angular's `[appTooltip]` and `<app-help-tip>`. The description goes into a hidden container at
+  the end of `<body>`, as CDK's `AriaDescriber` writes it, and none is written for a tip that
+  says only what the trigger's `aria-label` does. A `Tooltip` hands any other prop and its ref on
+  to its trigger, so `<Popover trigger={<Tooltip …><button /></Tooltip>}>` gives one button both,
+  as Angular puts both directives on one.
+- **Dialogs** are `Dialog` (`app/shared/dialog/dialog.tsx`), Angular's hand-built ones: drawn in
+  place with their backdrop, `role="dialog"` and `aria-modal`, closed by Escape (no modifier) on
+  the document. No backdrop click, focus trap or scroll lock, since Angular's have none;
+  `initialFocus` and `returnFocus` for the dialogs that move the focus themselves.
 - **Icons** are `<Icon name size>` from `app/shared/icon/icon.tsx`, with Angular's names mapped to
   `lucide-react` (pinned, so an icon's drawing cannot change under a page; `icon.spec.tsx` pins each
   name's paths to `@ng-icons/lucide`'s).
@@ -182,7 +202,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `routerLinkPath` first, which writes it as `[routerLink]="path"` would: `//host` comes out
   `/host`, so such a link cannot leave the site. `withQueryOf(path, location.search)`
   (`app/shared/link/preserve-query.ts`) is `queryParamsHandling="preserve"`.
-- **Guards** are client loaders in `app/session/guards.ts` (`adminGuard`, `authGuard`): they let a
+- **Guards** are client loaders in `app/session/guards.ts` (`adminGuard`, `authGuard`,
+  `demoRedemptionGuard`, run in Angular's order by the route's loader): they let a
   navigation through by returning and turn it away by throwing a redirect, which replaces the
   history entry where Angular's router replaces it (the first page, Back and Forward, a replacing
   navigation; `replacesEntry()` in `app/coexistence/navigation-under-way.ts`). `authGuard` writes
@@ -212,7 +233,23 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   shows (`relativeTime` reads the clock once per input), memoise on the input (`useMemo`).
 - **Reads a page makes afresh on each visit**, as Angular's components did in `ngOnInit`, are
   queries with `gcTime: 0` (`routes/admin/admin.tsx`), so a second visit shows the loading state
-  as Angular's did instead of the last visit's answer.
+  as Angular's did instead of the last visit's answer. Angular's `resource().isLoading()` is true
+  on a reload as well, which is TanStack's `isFetching`, not its `isLoading`
+  (`routes/projections/projections.tsx`).
+- **A callback that lands after the page has gone** (a request's answer) checks `useAlive()`
+  (`app/shared/alive.ts`), Angular's `takeUntilDestroyed`. A mutation's own per-call callbacks
+  are dropped by TanStack on unmount already.
+- **Code a press brings in** loads in the handler (`useParts.load()`, which gives the module, or
+  null when it failed and was reported) and is drawn from `useParts.useLoaded()`, which starts no
+  load of its own: the spreadsheet import and the share dialog. A failed load is answered as the
+  press's own failure would be.
+- **An Angular page that reads `history.state`** on its first navigation (the editor's rename
+  after a copy) is opened with `loadWithState(url, state)` (`app/coexistence/load-with-state.ts`):
+  the state is pushed with the address, then the page loads.
+- **Native listeners where React's differ:** React listens to `wheel` passively and fires
+  `onChange` on every keystroke. Where Angular's `(wheel)` prevents the page's scroll, or its
+  `(change)` reads a field once it is committed, attach the native listener in an effect
+  (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row).
 - **The account forms** use no library (wave 4). A field is `useField()` (`app/auth/form-field.ts`): its value
   and whether it is touched, by Signal Forms' rule (on blur; every field when the form is sent,
   which sends nothing while one is invalid). Its box is uncontrolled, `{...field.input}`: a
@@ -242,6 +279,14 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   history entry's place where the navigation that reached it would have (the first page, Back and
   Forward, `navigate(to, { replace: true })`), read off the navigation under way
   (`replacesEntry()`), so a guard's redirect into Angular leaves no entry for Back to bounce off.
+  A page load drops what lives in the page, and two things must not be dropped. The toasts on
+  screen go along both ways (`Notifications.carryOver`/`takeCarried`, through the tab's
+  `sessionStorage`, gone after 10 s): the editor that cannot find a board says so on its way to
+  the list, which React serves. And an Angular page that has work left registers it with
+  `BeforeLeavingForReact`, which `servedByReact`'s guard waits for, up to 3 s, before it leaves:
+  the editor sends the edit its debounce still holds and waits for the answer, which its
+  `ngOnDestroy` did when My Projections was Angular's (characterization `editor.e2e.ts`). A tab
+  closed or reloaded still loses that edit, as it always has.
 
 ## Waves
 
@@ -252,8 +297,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
-| 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | in review (#1304) |
-| 5b | Home, feedback, profile, the projections list | `/home` `/feedback` `/profile` `/projections` | |
+| 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | done (#1304) |
+| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | in review (#1306) |
 | 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
@@ -491,6 +536,34 @@ one is a PR of its own that updates this list.
   is limited to 120 characters." never shows to a reader. A submit refused for empty fields leaves
   an earlier error banner up: the banner clears only when a send starts.
 
+**Home, profile and the projections list** (wave 5b)
+
+- `/home?yahoo=connected` and `?yahoo=error`, where Yahoo's return used to land, are read by
+  nothing.
+- The projections list turns into the spinner on any reload, a delete's included, and a delete
+  has no in-flight state of its own. "Create a copy" has none either: a second press anywhere is
+  ignored while one runs. The card's menu stays open after a Share or a copy that failed.
+- A demo save that fails keeps the stash, and tries again only on the next page load.
+- The share dialog has no Escape. Opened for a second board while it is open, it keeps the first
+  board's share. A publish that answers after it closed still counts as shared.
+- The crop dialog closes on Escape mid-upload (the upload goes on, and a failure shows under the
+  picture), and the picture can still be dragged and zoomed while it saves. A second picture
+  chosen while it is open (by keyboard, past the dialog) is saved cropped by the first one's
+  square: the dialog shows the picture it opened with.
+- On the profile, the account is read twice on a cold load (the shell and the page); `#username`
+  takes the focus once; "Saved" stays up while the name is edited again, and the field keeps
+  what was typed, not the trimmed name; a failed upload's error stays under the picture after the
+  dialog is closed; "Signing out" stays on the button after a sign-out everywhere that worked.
+- The share-link import reads any 400 as "That's a link to your own projection.", and a link it
+  cannot read after an "already following" note keeps the note's colour.
+- The spreadsheet import reads its heading row once it is committed (Enter, leaving the field,
+  the spinner) and keeps a number out of range in the field. A new sheet resets "not found" but
+  not "different spelling". Escape anywhere on the page closes it, and does nothing while it
+  saves.
+- A tooltip whose text is cleared and comes back stays hidden until the next hover or focus;
+  Escape never closes one; a `HelpTip` hovered and then clicked closes. Enter closes a popover
+  only from a number, text or untyped field, not from a search box.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -547,9 +620,8 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   sits in a portal at the end of `<body>` where CDK's sat in a popover. The trigger keeps CDK's
   `role="button"` and gains Base UI's generated `id`; the items keep their roles and ARIA; the
   menu, as CDK's, has no name.
-- The tooltip (`app/shared/tooltip/`) is ported only as far as the staging banner uses it: no tap
-  to open, no `toggle`, its description in a sibling `<span>`, shown on keyboard focus only. Wave
-  6a, which ports the overlay primitives, brings it to the directive.
+- The tooltip (`app/shared/tooltip/`) was ported only as far as the staging banner used it. Wave
+  5b brought it to the directive (below).
 
 **Wave 4: the sign-in pages**
 
@@ -604,6 +676,42 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   `/admin`, Done from `/feedback` to `/draft`), so the next Tab starts at the top of the new page,
   where after Angular's in-app navigation it started from the link. It lasts until the page the
   link leads to moves as well.
+
+**Wave 5b: `/home`, `/profile`, `/projections`, the overlay primitives**
+
+- *Visible, on a crash only: sharing that fails to prepare.* When ranking the board throws, React
+  says "Couldn't open sharing for this projection." and frees the Share item; Angular's RxJS
+  rethrows the error outside the subscription, shows nothing, and leaves the item on "Opening"
+  until the page is left. Recommended: keep React's.
+- The popover is Base UI's: a press outside closes it on `pointerdown`, not on the click, and a
+  right or middle click outside leaves it open. Tab out of the panel lands after the trigger, and
+  Shift+Tab from its first control on the trigger (Base UI's focus guards, two `<span>`s beside
+  the trigger while it is open); the rest of `<body>` gets `data-base-ui-inert`. The trigger
+  gains `aria-controls`, an `id` and `data-*` attributes, and focus enters the panel a frame
+  later. Where neither side fits, Base UI tries the other end too and shifts sideways only, so a
+  panel too tall for the window can run off it where CDK pushes it in; it flips a pixel or two
+  before the edge. It sits in a portal at z-index 1000, where CDK 22 uses the top layer.
+- The tooltip's bubble is a Base UI `<div role="tooltip">` in a portal, not `<app-tooltip>`; by a
+  side edge of the window it slides flush with the edge, where CDK falls back to lining it up with
+  the trigger's end. The description container has an `id`, one message per tooltip, and stays
+  once empty; CDK's shares a message between triggers with the same text and marks each trigger
+  `cdk-describedby-host`. What a screen reader announces is the same.
+- The popover's and tooltip's code arrives with the first trigger drawn; the spreadsheet import's
+  dialog and the share dialog with the first press, whose spinner covers the download. A chunk
+  that fails to load is reported and answered as the press's own failure.
+- Copying a follow opens Angular's editor with a page load carrying the rename in
+  `history.state` (`loadWithState`), where Angular navigated within itself.
+- The profile is read in an effect after the first render, where Angular's `ngOnInit` ran before
+  it: both show the loading state first.
+- The spreadsheet import's columns are proposed again a task after the heading row changes (a
+  native `change` listener), where Angular's handler re-renders in the same task.
+- React writes no white-space text nodes around a control's text where Angular's templates keep
+  them (`" Share "`, `"Share"`). Nothing shows it: side by side, the three pages, the share dialog
+  and the crop dialog are pixel-identical to Angular's.
+- Leaving the editor for a page React serves (My Projections, Home, the profile) with an edit its
+  debounce still holds waits for that save's answer, up to 3 s, before the page load; Angular
+  sent it from `ngOnDestroy` and moved on at once. A save takes a fraction of that, and only an
+  edit made in the last 1.2 s holds the move at all.
 
 ## Baselines
 

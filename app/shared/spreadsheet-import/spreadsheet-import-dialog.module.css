@@ -1,0 +1,273 @@
+/* src/app/shared/spreadsheet-import/spreadsheet-import-dialog.css, as it is. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog-card {
+  width: min(560px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.dialog-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem -0.25rem 0 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.dialog-body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.source-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Green, as on the Import a spreadsheet button that opened this dialog. */
+.spreadsheet-icon {
+  display: inline-flex;
+  color: var(--color-success);
+}
+
+.source-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.source-option .source-hint {
+  margin: 0;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.field-error {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+/* Within the dialog: a bare element selector stays global in a CSS Module, and would restyle every
+   select on the page once the dialog had loaded, where Angular's reached only its own. */
+.dialog-card select,
+.row-input {
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.name-setting {
+  margin-bottom: var(--space-3);
+}
+
+.name-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+/* The tip sits beside the label rather than inside it: a label may not hold a button, and inside
+   one a tap on the tip lands on the field. */
+.setting-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.setting-label .field-label {
+  margin-bottom: 0;
+}
+
+.sheet-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.row-input {
+  width: 72px;
+}
+
+.column-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.column-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.column-row + .column-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.column-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.column-heading {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.column-sample {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.column-row select {
+  flex: none;
+  width: 11rem;
+}
+
+.summary {
+  margin-top: var(--space-3);
+}
+
+.summary-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+/* One per line: side by side, the spelling list and the not-found list read as one control. */
+.unmatched-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.ambiguous {
+  margin-top: var(--space-2);
+}
+
+.ambiguous-list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ambiguous-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.ambiguous-name {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.unmatched-list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  max-height: 10rem;
+  overflow-y: auto;
+  font-size: var(--text-xs);
+  color: var(--color-text);
+  columns: 2;
+}
+
+@media (max-width: 640px) {
+  .column-row select {
+    width: 9rem;
+  }
+
+  .unmatched-list {
+    columns: 1;
+  }
+}

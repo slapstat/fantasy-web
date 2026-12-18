@@ -2,7 +2,8 @@
  * The toasts: what both apps' toast hosts draw, and what every page calls to tell the user that
  * an action failed or worked. Free of any framework, so Angular's `NotificationService` and
  * React's toasts (`app/shared/toast/notifications.ts`) are one set of rules while both apps serve
- * pages; each app keeps its own queue, since a page load of the other app starts with none.
+ * pages. Each app keeps its own queue; a move from one app to the other, a page load, carries the
+ * toasts on screen over (`carryOver`, `takeCarried`), as a move within one app keeps them.
  */
 export interface AppNotification {
   readonly id: number;
@@ -13,6 +14,20 @@ export interface AppNotification {
 export const AUTO_DISMISS_MS = 7000;
 /** Shorter than a failure's: a confirmation is read at a glance, and nothing needs doing about it. */
 export const SUCCESS_DISMISS_MS = 4000;
+
+/** Where the toasts on screen wait for the tab's next page while a move between the apps loads it. */
+const CARRIED_KEY = 'slapstat.carried-notifications';
+/** Toasts carried longer ago than this were left by a load that never finished: dropped. */
+export const CARRY_LIFETIME_MS = 10_000;
+
+/** The tab's sessionStorage, or null where there is none (a build) or it is refused. */
+export function tabStorage(): Storage | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** Sends a failure the user was told about to error reporting, with what it was written about. */
 export type ReportMessage = (message: string, context?: Record<string, unknown>) => void;
@@ -68,6 +83,55 @@ export class Notifications {
 
   dismiss(id: number): void {
     this.update(this.active.filter((notification) => notification.id !== id));
+  }
+
+  /**
+   * Keeps the toasts on screen for the page this tab loads next, when a navigation leaves for the
+   * other app: that is a page load, which would drop them where a navigation within one app keeps
+   * them (the editor that cannot find a board says so on its way to the list, which is React's).
+   */
+  carryOver(storage: Storage | null, now = Date.now()): void {
+    if (!storage || this.active.length === 0) {
+      return;
+    }
+    const toasts = this.active.map(({ message, type }) => ({ message, type }));
+    try {
+      storage.setItem(CARRIED_KEY, JSON.stringify({ at: now, toasts }));
+    } catch {
+      // Storage full or refused: the toasts go with the page, as they did before.
+    }
+  }
+
+  /**
+   * Shows what the page before carried over, once and afresh, and reports none of it again: the
+   * failure was reported when it was first shown.
+   */
+  takeCarried(storage: Storage | null, now = Date.now()): void {
+    let carried: unknown;
+    try {
+      const raw = storage?.getItem(CARRIED_KEY);
+      if (!raw) {
+        return;
+      }
+      storage?.removeItem(CARRIED_KEY);
+      carried = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    const { at, toasts } = (carried ?? {}) as { at?: unknown; toasts?: unknown };
+    if (typeof at !== 'number' || now - at > CARRY_LIFETIME_MS || !Array.isArray(toasts)) {
+      return;
+    }
+    for (const toast of toasts as { message?: unknown; type?: unknown }[]) {
+      if (typeof toast.message !== 'string') {
+        continue;
+      }
+      if (toast.type === 'success') {
+        this.show(toast.message, 'success', SUCCESS_DISMISS_MS);
+      } else if (toast.type === 'error') {
+        this.show(toast.message, 'error', AUTO_DISMISS_MS);
+      }
+    }
   }
 
   private show(message: string, type: AppNotification['type'], dismissAfterMs: number): void {

@@ -1,0 +1,14 @@
+/* The positioner sits above the page as CDK's overlay container does (z-index 1000). The panel's
+   own look is the global `.app-popover-panel` (src/styles.css), CDK's panel class. */
+.positioner {
+  z-index: 1000;
+}
+
+/* CDK's `.cdk-overlay-pane` (@angular/cdk/overlay-prebuilt.css), the element Angular gives the
+   panel class: the panel's content is its flex item. */
+.pane {
+  display: flex;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+}

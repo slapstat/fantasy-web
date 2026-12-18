@@ -1,8 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DOCUMENT_PATH, LEAVE_FOR_REACT, routerPath, servedByReact } from './served-by-react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotificationService } from '../services/notification.service';
+import {
+  BeforeLeavingForReact,
+  DOCUMENT_PATH,
+  FINISH_BEFORE_LEAVING_MS,
+  LEAVE_FOR_REACT,
+  routerPath,
+  servedByReact,
+} from './served-by-react';
 
 @Component({ template: 'an Angular page' })
 class AngularPageComponent {}
@@ -22,6 +30,7 @@ describe('servedByReact', () => {
       providers: [
         provideRouter([
           { path: 'home', component: AngularPageComponent },
+          { path: 'whos-hot', component: AngularPageComponent },
           servedByReact('premium'),
           servedByReact('drafts/:id'),
           { path: '**', component: NotFoundComponent },
@@ -95,6 +104,91 @@ describe('servedByReact', () => {
 
     expect(leave).not.toHaveBeenCalled();
     expect(landed).toBe(true);
+  });
+
+  /** The editor's last edit is still on its way when its My Projections link is pressed. */
+  describe('with work the page on screen has to finish', () => {
+    let finished: () => void;
+    let finish: ReturnType<typeof vi.fn<() => Promise<void>>>;
+
+    beforeEach(() => {
+      finish = vi.fn(() => new Promise<void>((resolve) => (finished = resolve)));
+      TestBed.inject(BeforeLeavingForReact).add(finish, TestBed.inject(DestroyRef));
+    });
+
+    it('leaves once it is finished', async () => {
+      await onAngularPage();
+
+      const landing = router.navigateByUrl('/premium');
+      await vi.waitFor(() => expect(finish).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(leave).not.toHaveBeenCalled();
+      finished();
+
+      expect(await landing).toBe(false);
+      expect(leave).toHaveBeenCalledWith('/premium', false);
+      expect(router.url).toEqual('/home');
+    });
+
+    it('leaves nothing behind once the user has gone elsewhere in the app meanwhile', async () => {
+      await onAngularPage();
+
+      void router.navigateByUrl('/premium');
+      await vi.waitFor(() => expect(finish).toHaveBeenCalled());
+      await router.navigateByUrl('/whos-hot');
+      finished();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(leave).not.toHaveBeenCalled();
+      expect(router.url).toEqual('/whos-hot');
+    });
+
+    it('waits no longer than it may', async () => {
+      vi.useFakeTimers();
+      try {
+        const finishing = TestBed.inject(BeforeLeavingForReact).finish()!;
+        let done = false;
+        void finishing.then(() => (done = true));
+
+        await vi.advanceTimersByTimeAsync(FINISH_BEFORE_LEAVING_MS - 1);
+        expect(done).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(done).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('has nothing to wait for once the page that had work is gone', () => {
+    const page = TestBed.inject(DestroyRef);
+    const leaving = TestBed.inject(BeforeLeavingForReact);
+    expect(leaving.finish()).toBeNull();
+    leaving.add(() => Promise.resolve(), page);
+    expect(leaving.finish()).not.toBeNull();
+
+    TestBed.resetTestingModule();
+
+    expect(leaving.finish()).toBeNull();
+  });
+
+  /** The editor that cannot find a board says so on its way to the list, which React serves. */
+  describe('with toasts on screen', () => {
+    afterEach(() => sessionStorage.clear());
+
+    it('takes them along to the page React serves', async () => {
+      await onAngularPage();
+      TestBed.inject(NotificationService).notice("That projection isn't in this account.");
+      leave.mockImplementation(() =>
+        expect(sessionStorage.getItem('slapstat.carried-notifications')).toContain(
+          "That projection isn't in this account.",
+        ),
+      );
+
+      await router.navigateByUrl('/premium');
+
+      expect(leave).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

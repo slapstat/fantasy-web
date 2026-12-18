@@ -7,6 +7,7 @@ vi.mock('../../src/app/shared/route-owners', () => ({
 }));
 
 const { clientLoader } = await import('./other-app');
+const { notifications } = await import('../shared/toast/notifications');
 
 /**
  * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a
@@ -58,6 +59,20 @@ describe('a URL React has no page for', () => {
 
     expect(location.href).toBe('http://localhost/terms?from=privacy#refunds');
     expect(await Promise.race([pending, Promise.resolve('still waiting')])).toBe('still waiting');
+  });
+
+  /** A React page that says something on its way to an Angular one: what a page load would drop. */
+  it('takes the toasts on screen along to the page Angular serves', () => {
+    const { location } = browserOn('/projections');
+    const carryOver = vi.spyOn(notifications, 'carryOver').mockImplementation(() => {
+      expect(location.href).toBe('');
+    });
+
+    void load('http://localhost/projections/p1');
+
+    expect(carryOver).toHaveBeenCalledTimes(1);
+    expect(location.href).toBe('http://localhost/projections/p1');
+    carryOver.mockRestore();
   });
 
   it('is not one nginx gives React: a missing page there is a 404, never a load that loops', () => {

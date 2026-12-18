@@ -5,19 +5,10 @@ import { ProjectionStorageService } from '../../services/projection-storage.serv
 import { NotificationService } from '../../services/notification.service';
 import { ProjectionResponse } from '../../api/models/projection-response';
 import { LoadingIndicatorComponent } from '../loading-indicator/loading-indicator';
+import { shareTokenFrom } from './share-token';
 
-/**
- * Pulls the token out of whatever gets pasted: a whole share URL, the path from one, or the
- * token on its own. Anything else is not a link we published.
- */
-export function shareTokenFrom(pasted: string): string | null {
-  const trimmed = pasted.trim();
-  const fromLink = /\/s\/([A-Za-z0-9_-]+)/.exec(trimmed);
-  if (fromLink) {
-    return fromLink[1];
-  }
-  return /^[A-Za-z0-9_-]{8,64}$/.test(trimmed) ? trimmed : null;
-}
+// Framework-free, so React's share import reads a pasted link the same way.
+export { shareTokenFrom } from './share-token';
 
 /**
  * Follows a projection somebody published under a share link, and says what went wrong when it

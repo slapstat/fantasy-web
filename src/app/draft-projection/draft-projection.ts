@@ -14,9 +14,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { rxResource, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, debounceTime, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  finalize,
+  map,
+  Observable,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { PlayerService } from '../services/player.service';
 import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
+import { BeforeLeavingForReact } from '../shared/served-by-react';
 import { Player } from '../models/player.model';
 import { applyPositionOverrides, PositionOverrides } from '../models/position-override';
 import { SkaterPosition } from '../models/position.model';
@@ -150,6 +161,8 @@ export class DraftProjectionComponent implements OnInit, OnDestroy {
   private lastSavedPlayersJson = '';
   /** The state as of the last change, whether or not the debounce has run out on it yet. */
   private pendingState: ProjectionState | null = null;
+  /** Settles once every save sent so far has been answered, or given up with the page. */
+  private savesAnswered: Promise<unknown> = Promise.resolve();
 
   private readonly playersResource = rxResource({
     stream: () => this.playerService.getPlayers(),
@@ -301,6 +314,7 @@ export class DraftProjectionComponent implements OnInit, OnDestroy {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.autosave());
+    inject(BeforeLeavingForReact).add(() => this.finishSaving(), this.destroyRef);
   }
 
   ngOnInit(): void {
@@ -554,6 +568,8 @@ export class DraftProjectionComponent implements OnInit, OnDestroy {
    * <p>This covers leaving the page, not leaving the app: closing or reloading the tab never
    * reaches a destroy hook, and a browser will not wait for a request on the way out either.
    * Anything that must be kept is saved on its own action — see {@link acknowledgeNewPlayers}.
+   * A move to a page React serves leaves the app too, but one the app starts itself, so it sends
+   * the save first and waits for it ({@link finishSaving}).
    */
   ngOnDestroy(): void {
     if (this.pendingState) {
@@ -563,6 +579,18 @@ export class DraftProjectionComponent implements OnInit, OnDestroy {
 
   private autosave(): void {
     this.save(this.buildState(), { cancelOnDestroy: true });
+  }
+
+  /**
+   * What {@link ngOnDestroy} sends, sent before the tab moves to a page React serves (My
+   * Projections, Home, the profile): a page load that ends this page without destroying it, and
+   * would cut off a save still on its way. Settles once every save sent has been answered.
+   */
+  private finishSaving(): Promise<unknown> {
+    if (this.pendingState) {
+      this.save(this.pendingState, { cancelOnDestroy: false });
+    }
+    return this.savesAnswered;
   }
 
   /**
@@ -598,10 +626,15 @@ export class DraftProjectionComponent implements OnInit, OnDestroy {
         // still showing the board from before.
         switchMap(() => this.publishIfShared(id, state, pool)),
       );
-    (cancelOnDestroy ? save.pipe(takeUntilDestroyed(this.destroyRef)) : save).subscribe({
-      next: () => this.saveStatus.set('saved'),
-      error: () => this.saveStatus.set('error'),
+    const answered = new Promise<void>((settled) => {
+      (cancelOnDestroy ? save.pipe(takeUntilDestroyed(this.destroyRef)) : save)
+        .pipe(finalize(() => settled()))
+        .subscribe({
+          next: () => this.saveStatus.set('saved'),
+          error: () => this.saveStatus.set('error'),
+        });
     });
+    this.savesAnswered = Promise.all([this.savesAnswered, answered]);
   }
 
   /**

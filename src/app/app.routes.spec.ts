@@ -4,7 +4,6 @@ import { provideRouter, RedirectFunction, Route, UrlTree } from '@angular/router
 import { routes } from './app.routes';
 import { authGuard } from './guards/auth.guard';
 import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
-import { demoRedemptionGuard } from './guards/demo-redemption.guard';
 import { isServedByReact } from './shared/served-by-react';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
@@ -20,8 +19,10 @@ describe('routes', () => {
 
   it('lets demo work be saved before home is shown', () => {
     // The projections list is what saves a board carried over from the landing demo; home must
-    // hand such a user over to it rather than leave the work waiting in session storage.
-    expect(routeFor('home').canActivate).toEqual([authGuard, demoRedemptionGuard]);
+    // hand such a user over to it rather than leave the work waiting in session storage. Home is
+    // React's now, and its loader runs both guards: app/session/guards.spec.ts holds that.
+    expect(isServedByReact(routeFor('home'))).toBe(true);
+    expect(isServedByReact(routeFor('projections'))).toBe(true);
   });
 
   it('leaves the pages that have to open for a stranger unguarded', () => {

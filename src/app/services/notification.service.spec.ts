@@ -106,4 +106,41 @@ describe('NotificationService', () => {
 
     expect(service.notifications().map((notification) => notification.type)).toEqual(['error']);
   });
+
+  // A move to a React page is a page load: what was on screen goes along, as within one app.
+  describe('across a move between the apps', () => {
+    afterEach(() => sessionStorage.clear());
+
+    /** This app's toasts as the next page of the tab starts them. */
+    const nextPage = () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [{ provide: ErrorReportingService, useValue: { reportMessage } }],
+      });
+      return TestBed.inject(NotificationService);
+    };
+
+    it('shows the toasts on screen again on the next page, once, without reporting them twice', () => {
+      service.error('Broke');
+      service.success('Saved');
+      service.carryOver();
+
+      const next = nextPage();
+
+      expect(next.notifications().map(({ message, type }) => ({ message, type }))).toEqual([
+        { message: 'Broke', type: 'error' },
+        { message: 'Saved', type: 'success' },
+      ]);
+      expect(reportMessage).toHaveBeenCalledTimes(1);
+      expect(nextPage().notifications()).toEqual([]);
+    });
+
+    it('drops toasts carried by a page load that never finished', () => {
+      service.notice('Gone');
+      service.carryOver();
+      vi.advanceTimersByTime(10_001);
+
+      expect(nextPage().notifications()).toEqual([]);
+    });
+  });
 });

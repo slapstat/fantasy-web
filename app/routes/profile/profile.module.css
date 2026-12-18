@@ -1,0 +1,100 @@
+/* src/app/profile/profile.css, as it is. */
+
+.profile {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.profile-title {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-xl);
+  color: var(--color-text);
+}
+
+.card {
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.card-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.card-body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Large enough to judge the crop by; the header will draw the same picture at a quarter of this. */
+.avatar-preview {
+  --headshot-size: 96px;
+  --headshot-bg: var(--color-primary);
+  --headshot-color: var(--color-primary-contrast);
+  --headshot-initials-size: 2rem;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The username field's label is not drawn — the card's heading names it for anyone who can see
+   it — but it stays in the markup, and here, for the screen reader that meets the field without
+   the heading. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.field-input {
+  width: 100%;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+}
+
+/* The space above the buttons is set here rather than left to the bottom margin of whatever
+   happens to precede them: what precedes them is now a message that comes and goes, and the row
+   moved by that much whenever it did. */
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.saved-note {
+  font-size: var(--text-sm);
+  color: var(--color-success);
+}
+
+.field-error {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}

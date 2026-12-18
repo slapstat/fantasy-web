@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ProjectionData } from '../../src/app/api/models/projection-data';
 import { session } from '../app-services';
 import { signIn } from '../testing/session';
-import { adminGuard, authGuard } from './guards';
+import { adminGuard, authGuard, demoRedemptionGuard } from './guards';
 
 /** The router on `window`, part way through a navigation `historyAction`, or still starting. */
 function navigating(historyAction: 'PUSH' | 'POP' | 'REPLACE' | null, hash = '') {
@@ -112,6 +113,23 @@ describe('authGuard', () => {
 
     expect(turnedTo(thrown)).toEqual({
       to: '/login?returnUrl=%2Ffeedback%23top',
+      replaces: false,
+    });
+  });
+});
+
+// Angular's demo-redemption.guard.spec.ts, case for case.
+describe('demoRedemptionGuard', () => {
+  it('lets a user with nothing waiting reach home', () => {
+    expect(demoRedemptionGuard(() => null)).toBeNull();
+  });
+
+  it('sends a user with demo work waiting to the list that saves it', () => {
+    const pending = { settings: {} } as unknown as ProjectionData;
+    navigating('PUSH');
+
+    expect(turnedTo(thrownBy(() => demoRedemptionGuard(() => pending)))).toEqual({
+      to: '/projections',
       replaces: false,
     });
   });

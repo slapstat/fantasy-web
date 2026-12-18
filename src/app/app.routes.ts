@@ -8,7 +8,6 @@ import { draftAnalysisEnabledGuard } from './guards/draft-analysis-enabled.guard
 import { startBenchEnabledGuard } from './guards/start-bench-enabled.guard';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
-import { demoRedemptionGuard } from './guards/demo-redemption.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
@@ -48,12 +47,9 @@ export const routes: Routes = [
     canActivate: [landingRedirectGuard],
     data: { [INDEXABLE]: true },
   },
-  // Where a signed-in user starts. Signing in and a signed-in visit to / both land here.
-  {
-    path: 'home',
-    loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
-    canActivate: [authGuard, demoRedemptionGuard],
-  },
+  // Where a signed-in user starts. Signing in and a signed-in visit to / both land here. React's
+  // page now (app/routes/home), with both its guards.
+  servedByReact('home'),
   // Picking a draft source needs the user's own projections, so there is nothing to render
   // for a signed-out visitor — send them to sign in rather than to a failed load.
   {
@@ -102,12 +98,8 @@ export const routes: Routes = [
       import('./draft-analysis/draft-analysis').then((m) => m.DraftAnalysisComponent),
     canActivate: [authGuard, draftAnalysisEnabledGuard],
   },
-  {
-    path: 'projections',
-    loadComponent: () =>
-      import('./projection-list/projection-list').then((m) => m.ProjectionListComponent),
-    canActivate: [authGuard],
-  },
+  // The projections list is React's now (app/routes/projections), signed in as it was here.
+  servedByReact('projections'),
   {
     path: 'projections/new',
     loadComponent: () =>
@@ -201,11 +193,8 @@ export const routes: Routes = [
   },
   // The feedback form is React's now (app/routes/feedback), signed in as it was here.
   servedByReact('feedback'),
-  {
-    path: 'profile',
-    loadComponent: () => import('./profile/profile').then((m) => m.ProfileComponent),
-    canActivate: [authGuard],
-  },
+  // The profile is React's now (app/routes/profile), signed in as it was here.
+  servedByReact('profile'),
   // The account pages are React's now (app/auth/), /register prerendered there as it was here.
   servedByReact('login'),
   servedByReact('register'),

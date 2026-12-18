@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { type AppNotification, Notifications } from '../../../src/app/services/notifications';
+import {
+  type AppNotification,
+  Notifications,
+  tabStorage,
+} from '../../../src/app/services/notifications';
 import { reporter } from '../../reporting/reporting';
 
 /**
@@ -10,6 +14,8 @@ import { reporter } from '../../reporting/reporting';
 export const notifications = new Notifications((message, context) =>
   reporter.reportMessage(message, context),
 );
+// What an Angular page had on screen as it handed the tab to React.
+notifications.takeCarried(tabStorage());
 
 const NONE: readonly AppNotification[] = [];
 
