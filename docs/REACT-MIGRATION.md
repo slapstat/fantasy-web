@@ -159,6 +159,11 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   straight after, so a prerendered page hydrates without a mismatch and then draws the signed-in
   header. `useHydrated()` and `useDeferWhen(condition)` (`app/shared/defer.ts`) are Angular's
   `@defer`: nothing in the prerendered HTML, loaded once the page runs.
+- **A form on a prerendered page is sent by its script alone**: it carries `method="dialog"`, which
+  outside a `<dialog>` sends nothing, and its `onSubmit` handles the send once the page runs. The
+  browser's own send is a GET with every named field in the address: Enter in the prerendered
+  `/register` before its scripts ran put the password there. `check-prerendered-pages.sh` fails a
+  build whose served HTML holds a form without it.
 - **Code a page may not need** goes behind `deferredModule(() => import(…))`
   (`app/shared/defer.ts`): a hook that gives the module once loaded, and a `load()` that specs and
   callers can await. The menu does this with Base UI (`app/shared/menu/menu.tsx` is the light
@@ -470,9 +475,6 @@ one is a PR of its own that updates this list.
 - "Email is too long." and "Password must be at most 72 characters." can only be reached by a
   filled-in value: `maxlength` stops typing at 254 and 72. The forgotten-password page's "Back to
   sign in" keeps the query; the reset page's "Back to sign in" and "Go to sign in" do not.
-- Pressing Enter in the prerendered `/register` before its scripts run sends the form as a plain
-  GET to `/register?ng.form0.email=…&ng.form0.password=…`, the password in the address (the form
-  has no `method`, its fields have names). Its own issue to decide.
 
 **Admin and feedback** (wave 5a)
 

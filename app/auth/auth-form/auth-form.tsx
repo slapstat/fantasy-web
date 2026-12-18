@@ -104,7 +104,10 @@ export function AuthForm({
           <h1 className={cx('auth-title')}>{title}</h1>
           {subtitle && <p className={cx('auth-subtitle')}>{subtitle}</p>}
 
-          <form onSubmit={onSubmit} noValidate>
+          {/* The script sends the form, never the browser: `method="dialog"` outside a <dialog>
+              sends nothing. /register is prerendered, and Enter pressed before its scripts ran
+              sent it as a GET, every named field in the address, the password included. */}
+          <form onSubmit={onSubmit} noValidate method="dialog">
             <div className={cx('form-group')}>
               <label htmlFor="email">Email</label>
               <input
