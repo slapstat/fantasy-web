@@ -1,5 +1,7 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { catchError, EMPTY, first, map, Observable, repeat, switchMap, tap, timer } from 'rxjs';
 import { RelativeTimePipe } from '../pipes/relative-time.pipe';
 import { AdminService } from '../services/admin.service';
 import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
@@ -50,6 +52,11 @@ const YAHOO_ERRORS: Record<string, string> = {
   temporarily_unavailable: 'Yahoo is temporarily unavailable. Retrying may help.',
 };
 
+/** How long the page waits after each answer before it asks for the run history again. */
+const SYNC_POLL_MS = 6000;
+/** How many times it asks before it gives up waiting for the run a sync started. */
+const SYNC_POLL_ATTEMPTS = 20;
+
 @Component({
   selector: 'app-admin',
   imports: [RelativeTimePipe, AdminPremiumComponent, LoadingIndicatorComponent, YahooMarkComponent],
@@ -60,6 +67,7 @@ export class AdminComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   private readonly route = inject(ActivatedRoute);
   private readonly connectReturn = inject(YahooConnectReturnService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Set when we have just come back from Yahoo, so the round trip does not end in silence. */
   readonly connectOutcome = signal<'connected' | 'error' | null>(null);
@@ -230,37 +238,45 @@ export class AdminComponent implements OnInit {
     this.syncMessage.set(null);
     this.error.set(null);
     const beforeId = this.latestRun()?.id ?? null;
-    this.adminService.triggerSync().subscribe({
-      next: () => {
-        this.syncMessage.set('Sync started. Waiting for the result…');
-        this.pollForNewRun(beforeId, 0);
-      },
-      error: () => {
-        this.syncing.set(false);
-        this.error.set("Couldn't start the sync.");
-      },
-    });
+    // One subscription holds the whole wait, from the trigger to the last read of the history, so
+    // leaving the page ends all of it: no timer left to fire, no answer still on its way written
+    // into a page that is gone, and no wait started by a trigger that answers after we left.
+    this.adminService
+      .triggerSync()
+      .pipe(
+        tap(() => this.syncMessage.set('Sync started. Waiting for the result…')),
+        switchMap(() => this.newRunAfter(beforeId)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (found) => {
+          this.syncing.set(false);
+          this.syncMessage.set(
+            found ? null : 'Sync is taking longer than expected. Refresh to check the status.',
+          );
+        },
+        // Only the trigger can fail here: a failed read of the history is caught below.
+        error: () => {
+          this.syncing.set(false);
+          this.error.set("Couldn't start the sync.");
+        },
+      });
   }
 
-  private pollForNewRun(beforeId: number | null, attempt: number): void {
-    if (attempt >= 20) {
-      this.syncing.set(false);
-      this.syncMessage.set('Sync is taking longer than expected. Refresh to check the status.');
-      return;
-    }
-    setTimeout(() => {
-      this.adminService.syncRuns(8).subscribe({
-        next: (runs) => {
-          this.runs.set(runs);
-          if (runs[0] && runs[0].id !== beforeId) {
-            this.syncing.set(false);
-            this.syncMessage.set(null);
-          } else {
-            this.pollForNewRun(beforeId, attempt + 1);
-          }
-        },
-        error: () => this.pollForNewRun(beforeId, attempt + 1),
-      });
-    }, 6000);
+  /**
+   * Reads the run history {@link SYNC_POLL_MS} after each answer, up to
+   * {@link SYNC_POLL_ATTEMPTS} times, until a run other than `beforeId` heads it. Emits once: true
+   * when that run is in, false when the attempts ran out.
+   */
+  private newRunAfter(beforeId: number | null): Observable<boolean> {
+    return timer(SYNC_POLL_MS).pipe(
+      // A failed read spends its attempt and nothing else: the wait goes on, and giving up
+      // already tells you to refresh.
+      switchMap(() => this.adminService.syncRuns(8).pipe(catchError(() => EMPTY))),
+      repeat(SYNC_POLL_ATTEMPTS),
+      tap((runs) => this.runs.set(runs)),
+      map((runs) => !!runs[0] && runs[0].id !== beforeId),
+      first((found) => found, false),
+    );
   }
 }
