@@ -6,7 +6,8 @@
 # before it. A click that misses the card by a pixel, or a text selection dragged past its edge,
 # threw away a typed league id, pasted cookies or a placed crop, with no way back. So no element
 # whose class names a backdrop or an overlay may listen for a click. The opening tag is read as a
-# whole, since a long one puts each attribute on a line of its own.
+# whole, since a long one puts each attribute on a line of its own. React's templates, the JSX of
+# app/'s .tsx files (docs/REACT-MIGRATION.md), name the class `className` and the listener onClick.
 set -euo pipefail
 
 offenders=()
@@ -15,7 +16,8 @@ while IFS= read -r file; do
     offenders+=("$hit")
   done < <(awk -v file="$file" '
     function check(tag, line) {
-      if (tag ~ /class="[^"]*(backdrop|overlay)[^"]*"/ && tag ~ /\((click|mousedown|pointerdown)\)=/) {
+      if (tag ~ /class(Name)?="[^"]*(backdrop|overlay)[^"]*"/ &&
+          tag ~ /(\((click|mousedown|pointerdown)\)|on(Click|MouseDown|PointerDown))=/) {
         print file ":" line
       }
     }
@@ -33,7 +35,12 @@ while IFS= read -r file; do
         }
       }
     }' "$file")
-done < <(find src/app -name '*.html' | sort)
+done < <(
+  {
+    find src/app -name '*.html'
+    [ -d app ] && find app -name '*.tsx' ! -name '*.spec.tsx'
+  } | sort
+)
 
 if [ ${#offenders[@]} -gt 0 ]; then
   echo "::error::${#offenders[@]} dialog backdrop(s) close on a click beside the dialog:"

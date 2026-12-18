@@ -58,3 +58,17 @@ describe('leaveFor', () => {
     expect(onReturn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('leaveFor, replacing the current entry', () => {
+  it('replaces this page in the history rather than adding to it', () => {
+    const replace = vi.fn();
+    const win = { location: { href: '', replace }, addEventListener: vi.fn() };
+
+    leaveFor('https://slapstat.com/premium', () => undefined, win as unknown as Window, {
+      replace: true,
+    });
+
+    expect(replace).toHaveBeenCalledWith('https://slapstat.com/premium');
+    expect(win.location.href).toEqual('');
+  });
+});

@@ -1,7 +1,7 @@
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { defer, firstValueFrom, from, Observable, throwError } from 'rxjs';
 import { finalize, shareReplay, tap } from 'rxjs/operators';
 import { Api } from '../api/api';
@@ -20,6 +20,21 @@ import { AuthResponse, LoginRequest, RegisterRequest } from '../api/models';
 import { AnalyticsService } from './analytics.service';
 import { ErrorReportingService } from './error-reporting.service';
 import { environment } from '../../environments/environment';
+import {
+  ADMIN_KEY,
+  emailOf,
+  EMAIL_VERIFIED_KEY,
+  followIdentity,
+  isAuthPage,
+  isEmailVerifiedValue,
+  isInternalPath,
+  LEGACY_REFRESH_TOKEN_KEY,
+  RESTORE_WAIT_MS,
+  RETURN_URL_KEY,
+  TOKEN_KEY,
+  userIdOf,
+} from './session-rules';
+import { isRefreshRefusal } from '../interceptors/request-policy';
 
 @Injectable({
   providedIn: 'root',
@@ -41,17 +56,13 @@ export class AuthService {
     ? sessionStorage
     : null;
 
-  private readonly tokenKey = 'auth_token';
-  /**
-   * Where the refresh token used to be kept. It lives in an HttpOnly cookie the BFF sets now, out
-   * of reach of script and of Safari's seven-day cap on script-writable storage; this key is only
-   * read to carry a session from before that move across once, and is then removed.
-   */
-  private readonly legacyRefreshTokenKey = 'refresh_token';
-  private readonly adminKey = 'is_admin';
-  private readonly emailVerifiedKey = 'email_verified';
+  // The keys are shared with React's session store (session-rules.ts says why).
+  private readonly tokenKey = TOKEN_KEY;
+  private readonly legacyRefreshTokenKey = LEGACY_REFRESH_TOKEN_KEY;
+  private readonly adminKey = ADMIN_KEY;
+  private readonly emailVerifiedKey = EMAIL_VERIFIED_KEY;
   private readonly googleStateKey = 'google_oauth_state';
-  private readonly returnUrlKey = 'auth_return_url';
+  private readonly returnUrlKey = RETURN_URL_KEY;
   private readonly googleCallbackPath = '/auth/google/callback';
   private readonly googleAuthEndpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
   private refreshInFlight: Observable<AuthResponse> | null = null;
@@ -59,10 +70,9 @@ export class AuthService {
 
   readonly isLoggedIn = signal<boolean>(!!this.storage?.getItem(this.tokenKey));
   readonly isAdmin = signal<boolean>(this.storage?.getItem(this.adminKey) === 'true');
-  // Absent means "unknown" — treat as verified so we never nag a session predating this flag;
-  // the real value lands on the next login/refresh. Only an explicit 'false' shows the banner.
+  // Absent counts as verified: see `isEmailVerifiedValue`.
   readonly isEmailVerified = signal<boolean>(
-    this.storage?.getItem(this.emailVerifiedKey) !== 'false',
+    isEmailVerifiedValue(this.storage?.getItem(this.emailVerifiedKey) ?? null),
   );
 
   constructor() {
@@ -292,14 +302,7 @@ export class AuthService {
    * refresh that brings back another account's token moves both to that account.
    */
   private followIdentity(): void {
-    const userId = this.getUserId();
-    if (userId) {
-      this.analytics.identify(userId);
-      this.reporting.identify(userId);
-    } else {
-      this.analytics.reset();
-      this.reporting.reset();
-    }
+    followIdentity(this.getToken(), [this.analytics, this.reporting]);
   }
 
   getToken(): string | null {
@@ -312,8 +315,7 @@ export class AuthService {
 
   /** The signed-in user's email, read from the JWT's `email` claim (null if absent/undecodable). */
   getEmail(): string | null {
-    const email = this.decodeClaims()?.email;
-    return typeof email === 'string' ? email : null;
+    return emailOf(this.getToken());
   }
 
   /**
@@ -322,25 +324,7 @@ export class AuthService {
    * claim lives in the same payload and must never be used in its place.
    */
   getUserId(): string | null {
-    const subject = this.decodeClaims()?.sub;
-    return typeof subject === 'string' ? subject : null;
-  }
-
-  private decodeClaims(): { sub?: string; email?: string } | null {
-    const payload = this.getToken()?.split('.')[1];
-    if (!payload) {
-      return null;
-    }
-    try {
-      const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
-      const padded = normalized.padEnd(
-        normalized.length + ((4 - (normalized.length % 4)) % 4),
-        '=',
-      );
-      return JSON.parse(atob(padded)) as { sub?: string; email?: string };
-    } catch {
-      return null;
-    }
+    return userIdOf(this.getToken());
   }
 
   /**
@@ -389,42 +373,7 @@ export class AuthService {
   }
 }
 
-/**
- * How long the guards wait on `AuthService.restoreSession` before treating the visitor as signed
- * out. A refresh normally answers in well under a second; a hung server (staging's BFF deadlocked
- * on 2026-09-11) would otherwise hold every first page, the landing page included, until the 60 s
- * write timeout.
- */
-const RESTORE_WAIT_MS = 5000;
-
 /** The refresh endpoint's own refusal: the refresh token, cookie or legacy, is no good. */
 function refreshRefused(error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    (error.status === HttpStatusCode.Unauthorized || error.status === HttpStatusCode.Forbidden)
-  );
-}
-
-/** The forms and the pages that only exist to get someone to one. */
-const AUTH_PATHS = [
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/verify-email',
-  '/auth',
-];
-
-function isAuthPage(url: string): boolean {
-  const path = url.split('?')[0];
-  return AUTH_PATHS.some((auth) => path === auth || path.startsWith(`${auth}/`));
-}
-
-/**
- * A path on this site, and nothing else. Rejects an absolute URL, and `//evil.example` with it —
- * the browser reads a protocol-relative URL as another origin, and it starts with a slash like
- * any local path does.
- */
-function isInternalPath(url: string): boolean {
-  return url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\');
+  return error instanceof HttpErrorResponse && isRefreshRefusal(error.status);
 }

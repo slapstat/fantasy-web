@@ -8,7 +8,8 @@ RUN npm ci
 
 COPY . .
 
-# Generate the typed BFF API client from the pinned spec (src/app/api is gitignored).
+# Generate the typed BFF API clients from the pinned spec, Angular's and React's (src/app/api and
+# app/api are gitignored).
 RUN npm run generate:api
 
 # Build-time config, passed by Coolify as --build-arg from the app's build env vars.
@@ -63,7 +64,8 @@ ARG NEW_LANDING_ENABLED=
 # empty/anything else sells Premium as usual (default).
 ARG PREMIUM_COMING_SOON=
 
-# Inject the values into environment.prod.ts (replaces the committed placeholders).
+# Inject the values into environment.prod.ts (replaces the committed placeholders). Angular's
+# production build and React's both read this file (vite.config.ts), so one edit reaches both.
 RUN sed -i \
   -e "s|http://PLACEHOLDER_FOR_PROD_URL|${API_URL}|g" \
   -e "s|__GOOGLE_CLIENT_ID__|${GOOGLE_CLIENT_ID}|g" \
@@ -86,7 +88,10 @@ RUN sed -i \
   -e "s|__NEW_LANDING_ENABLED__|${NEW_LANDING_ENABLED}|g" \
   src/environments/environment.prod.ts
 
-RUN npm run build
+# Builds Angular, then React (docs/REACT-MIGRATION.md), then writes the nginx config that sends
+# React's routes to React's build, with a CSP allowing exactly its pages' inline scripts.
+RUN npm run build \
+  && node scripts/render-nginx-routes.ts nginx.conf dist/react/client dist/nginx.conf
 
 # Every image must prerender /premium with its price: a payment provider's review refuses a paid
 # plan with no price, and the page would otherwise quote none in the browser either.
@@ -108,11 +113,14 @@ ARG API_URL=http://localhost:8080
 # APP_ENV decides whether search engines may index this deployment: every build that is not
 # "production" (staging) sends X-Robots-Tag: noindex on its responses (see nginx.conf).
 ARG APP_ENV=production
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/nginx.conf /etc/nginx/conf.d/default.conf
 RUN if [ "$APP_ENV" = "production" ]; then ROBOTS_TAG=""; else ROBOTS_TAG="noindex"; fi && \
   sed -i -e "s|__API_ORIGIN__|${API_URL}|g" -e "s|__ROBOTS_TAG__|${ROBOTS_TAG}|g" \
   /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/fantasy-web/browser /usr/share/nginx/html
+# React's pages, beside Angular's; nginx serves them only for the routes route-owners.json gives
+# React. Its scripts are served from the assets volume like Angular's (publish-assets.sh).
+COPY --from=build /app/dist/react/client /usr/share/nginx/react
 
 # Scripts and stylesheets are served from /usr/share/nginx/assets, which the deployed apps mount as
 # a volume shared by the old and new container, and publish-assets.sh adds this build's files to it

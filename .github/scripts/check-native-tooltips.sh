@@ -11,6 +11,10 @@
 # <app-auth-form title="…">). Those are not the attribute, so a title on an element whose tag
 # starts with `app-` is left alone. The tag is tracked across lines, since a long element puts
 # each attribute on a line of its own.
+#
+# React's templates are the JSX of app/'s .tsx files (docs/REACT-MIGRATION.md). There a
+# component's tag starts with a capital (<ErrorState title="…">), and only a lower-case element's
+# title is the attribute.
 set -euo pipefail
 
 offenders=()
@@ -21,18 +25,23 @@ while IFS= read -r file; do
     {
       line = $0
       # Remember the last tag opened on or before this line.
-      while (match(line, /<[a-zA-Z][a-zA-Z0-9-]*/)) {
+      while (match(line, /<[a-zA-Z][a-zA-Z0-9.-]*/)) {
         tag = substr(line, RSTART + 1, RLENGTH - 1)
         line = substr(line, RSTART + RLENGTH)
       }
-      if (tag ~ /^app-/) next
+      if (tag ~ /^app-/ || (file ~ /\.tsx$/ && tag ~ /^[A-Z]/)) next
       if ($0 ~ /(^|[[:space:]])(title|\[title\]|\[attr\.title\])=/) {
         text = $0
         sub(/^[[:space:]]+/, "", text)
         print file ":" FNR "  " substr(text, 1, 72)
       }
     }' "$file")
-done < <(find src/app -name '*.html' | sort)
+done < <(
+  {
+    find src/app -name '*.html'
+    [ -d app ] && find app -name '*.tsx' ! -name '*.spec.tsx'
+  } | sort
+)
 
 if [ ${#offenders[@]} -gt 0 ]; then
   echo "::error::${#offenders[@]} template line(s) use the browser's native title tooltip:"

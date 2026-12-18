@@ -12,29 +12,66 @@ based on their league/scoring settings. Talks only to `fantasy-bff`.
 - Tests: Vitest (via `ng test`), ng-mocks, jsdom
 - Lint: ESLint + angular-eslint; Format: Prettier
 - API client generated from BFF OpenAPI via `ng-openapi-gen`
+- **Moving to React**, one route at a time: React 19 and React Router (framework mode, SPA) in
+  `app/`, beside Angular in `src/`, in one image. See [React](#react-the-move-from-angular).
 
 ## Common commands
 
 ```bash
 npm ci                 # install (use this, not npm install, for clean state)
-npm start              # ng serve → http://localhost:4200 (talks to a local BFF on :8080)
-npm run start:staging  # ng serve locally but point apiUrl at the staging BFF (api.staging.slapstat.com)
-npm test               # Vitest run
-npm run lint           # eslint src/**/*.ts
+npm start              # both apps on http://localhost:4200 (talks to a local BFF on :8080)
+npm run start:staging  # the same, pointed at the staging BFF (api.staging.slapstat.com)
+npm test               # Vitest run (Angular)
+npm run test:react     # Vitest run (React, and the scripts that build and route it)
+npm run typecheck:react # React Router's route types, then tsc over app/ and scripts/
+npm run lint           # eslint src/, app/ and scripts/
 npm run format         # prettier --write
 npm run format:check   # prettier --check (CI uses this — must pass)
-npm run build          # production build → dist/fantasy-web/browser
-npm run generate:api   # generate src/app/api from specs/bff-openapi.yaml
+npm run build          # production build → dist/fantasy-web/browser, then React's → dist/react
+npm run generate:api   # generate src/app/api and app/api/schema.d.ts from specs/bff-openapi.yaml
 npm run check:copy     # hold user-facing copy to COPY-RULES.md (CI uses this)
+npm run check:react-budget # React's pages may load no more than Angular's initial total
 ```
 
-CI runs (and must pass): `generate:api`, `lint`, `format:check`, `check:copy`, `test`, `build`, and the
-guard scripts in `.github/scripts/` (`check-build-placeholders.sh`, `check-deployment-args.sh`,
-`check-inline-icons.sh`, `check-native-tooltips.sh`, `check-password-fields.sh`,
-`check-pending-states.sh`, `check-backdrop-clicks.sh`).
+CI runs (and must pass): `generate:api`, `lint`, `format:check`, `check:copy`, `test`,
+`typecheck:react`, `test:react`, `build`, `check:react-budget`, `nginx -t` on nginx.conf and on the
+config the image renders from it, and the guard scripts in `.github/scripts/`
+(`check-build-placeholders.sh`, `check-deployment-args.sh`, `check-inline-icons.sh`,
+`check-native-tooltips.sh`, `check-password-fields.sh`, `check-pending-states.sh`,
+`check-backdrop-clicks.sh`), which read React's `.tsx` too. `web-image.yml` builds and smoke-tests
+the image when a PR touches how it is built or routed.
 
-> **After cloning, run `npm run generate:api` once** — `src/app/api` is generated,
-> not committed, so lint/test/build will fail until it exists.
+> **After cloning, run `npm run generate:api` once** — `src/app/api` and `app/api` are
+> generated, not committed, so lint/test/build will fail until they exist.
+
+## React: the move from Angular
+
+The web is moving from Angular to React one route at a time (fantasy-web#1295). The plan, the
+waves and the record of each are in `docs/REACT-MIGRATION.md`; read it before moving a page.
+
+- **Where things are.** `app/` is React's: `root.tsx` (the document, matching `src/index.html`'s
+  head), `routes.ts` (React's pages, plus the catch-all `routes/other-app.tsx` that hands any other
+  URL to Angular as a full page load), `http/` (openapi-fetch over the BFF, with Angular's three
+  interceptors as fetch layers), `session/`, `features/`, `reporting/`, `crawl/` and `coexistence/`
+  (the stale-build guard). `src/` stays Angular's. What both apps obey lives framework-free in
+  `src/` and is imported by both: `interceptors/request-policy.ts`, `services/session-rules.ts`,
+  `services/error-reporter.ts`, `services/analytics-client.ts`, `shared/crawl-pages.ts`,
+  `shared/route-owners.ts`, `shared/stale-build.ts`.
+- **Who serves a URL** is `route-owners.json`: every route of `app.routes.ts`, `angular` or
+  `react`. nginx gets one location per React route when the image is built
+  (`scripts/render-nginx-routes.ts`, which also adds the hashes of React's inline scripts to the
+  CSP), the dev front door routes the same way, and `route-owners.spec.ts` fails when the list and
+  `app.routes.ts` disagree. Moving a route = its owner to `react`, its Angular route to
+  `servedByReact(path)` (`shared/served-by-react.ts`), and its page in `app/routes.ts`.
+- **Running it.** `npm start` puts React's dev server on 4200 with Angular's `ng serve` behind it
+  on 4201 (`scripts/front-door.ts`); `PORT` and `ANGULAR_PORT` move them, and `ANGULAR_DEV_URL`
+  points at an `ng serve` you started yourself. Staging's CORS allows 4200 only.
+- **Rules of the move.** A moved page looks and behaves exactly as it did: no redesign in the same
+  change. Both apps read the same build flags (`environment.prod.ts`, sed-filled by the Dockerfile)
+  and the same localStorage keys. React's files are served from `/react-assets/` and kept on the
+  shared assets volume like Angular's chunks. Never `'unsafe-inline'` in the CSP: a new inline
+  script gets its hash at image build or fails the build. Each React page loads no more than
+  Angular's initial total (`check:react-budget`).
 
 ## Architecture (`src/app/`)
 
@@ -569,8 +606,9 @@ comment explaining why that particular failure genuinely isn't worth surfacing.
 
 ## Analytics (PostHog)
 
-Usage analytics goes through `services/analytics.service.ts` — **nothing else may import
-`posthog-js`**. It's off unless `environment.posthogKey` is set (same pattern as an empty
+Usage analytics goes through `services/analytics-client.ts`, the framework-free client that
+Angular's `AnalyticsService` and React's `app/reporting/reporting.ts` both wrap — **nothing else
+may import `posthog-js`**. It's off unless `environment.posthogKey` is set (same pattern as an empty
 `googleClientId` hiding the Google button), so local dev and tests never fetch the library or
 send anything.
 
@@ -592,8 +630,9 @@ privacy review (replay would otherwise record sign-up forms), not a default.
 
 ## Error reporting (Sentry)
 
-Browser faults go through `services/error-reporting.service.ts` — **nothing else may import
-`@sentry/browser`**. It's off unless `environment.sentryDsn` is set (same pattern as an empty
+Browser faults go through `services/error-reporter.ts`, the framework-free reporter that
+Angular's `ErrorReportingService` and React's `app/reporting/reporting.ts` both wrap — **nothing
+else may import `@sentry/browser`**. It's off unless `environment.sentryDsn` is set (same pattern as an empty
 `posthogKey`), so local dev, CI and tests never fetch the SDK or send anything.
 
 It exists because a user lost a saved projection on 2026-08-13 and the only reason anyone found
@@ -791,6 +830,8 @@ in committed config.
   `/api/v1/features`. `check-prerendered-pages.sh` fails CI if a page renders empty. Every build arg in `DEPLOYMENT.md`'s table is injected into
   `environment.prod.ts` at build time (`API_URL` also into `nginx.conf`); CI holds the table to
   the Dockerfile's ARGs. production = `slapstat.com` (`api.slapstat.com`), staging =
-  `staging.slapstat.com` (`api.staging.slapstat.com`).
+  `staging.slapstat.com` (`api.staging.slapstat.com`). The image also carries React's build
+  (`/usr/share/nginx/react`) and serves the config `scripts/render-nginx-routes.ts` renders from
+  `nginx.conf`: React's routes and their CSP go in place of its `# @react-routes` line.
 - A merge to `master` deploys **staging** (`tag-on-merge.yml` tags it and stamps `APP_VERSION`);
   **publishing the draft release** deploys production (`promote-to-prod.yml`). See `DEPLOYMENT.md`.

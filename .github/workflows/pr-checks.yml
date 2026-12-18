@@ -52,7 +52,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate API client
+      - name: Generate API clients
         run: npm run generate:api
 
       - name: Verify every build placeholder is substituted
@@ -104,6 +104,15 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
+      # React's half (docs/REACT-MIGRATION.md): its route types, then the compiler over app/ and
+      # the scripts that build and route it, then its specs (which also run the guards above over
+      # a .tsx file, so a guard that stops reading React's templates fails here).
+      - name: React type check
+        run: npm run typecheck:react
+
+      - name: React unit tests
+        run: npm run test:react
+
       - name: Publish coverage report
         uses: davelosert/vitest-coverage-report-action@v2
         if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
@@ -116,3 +125,12 @@ jobs:
 
       - name: Verify the public pages are prerendered with their content
         run: bash .github/scripts/check-prerendered-pages.sh
+
+      - name: Verify React's pages load no more than Angular's before they show
+        run: npm run check:react-budget
+
+      # The config the image serves: nginx.conf with React's routes and their CSP put in.
+      - name: Verify the rendered nginx config loads
+        run: |
+          node scripts/render-nginx-routes.ts nginx.conf dist/react/client dist/nginx.conf
+          docker run --rm -v "$PWD/dist/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine nginx -t

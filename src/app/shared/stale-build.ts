@@ -13,6 +13,12 @@
  */
 export const RELOADED_KEY = 'slapstat_reloaded_for_stale_build';
 
+/** What a page that could not be loaded says, when reloading for a new build did not help. */
+export const STALE_BUILD_FAILED_MESSAGE = "Couldn't load that page. Please refresh and try again.";
+
+/** What a page that could not be opened for any other reason says. */
+export const NAVIGATION_FAILED_MESSAGE = "Couldn't open that page. Please try again.";
+
 /**
  * Every route is lazily loaded, so a tab that was open across a deploy asks for chunk filenames
  * that no longer exist. The import rejects, the navigation dies, and — without this — the page

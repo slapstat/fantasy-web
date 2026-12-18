@@ -15,6 +15,10 @@
 #
 # Use <app-loading-indicator variant="inline" label="Loading preview" /> instead, or the bare
 # <app-loading-indicator /> where a whole content area is waiting.
+#
+# React's templates are the JSX of app/'s .tsx files (docs/REACT-MIGRATION.md). There three dots
+# are also JavaScript's spread (`{...props}`, `[...rows]`), which this tells apart by what
+# follows: a spread is followed by the value it spreads, a typed wait by a quote or a tag.
 set -euo pipefail
 
 # An ellipsis is legitimate in the two places it is not a wait: it marks an input you type into
@@ -32,7 +36,15 @@ while IFS= read -r hit; do
   [ "$file" = "src/app/shared/loading-indicator/loading-indicator.html" ] && continue
   exempt_line "$text" && continue
   offenders+=("${file}:${line}  $(sed 's/^[[:space:]]*//' <<<"$text" | cut -c1-72)")
-done < <(grep -rn --include='*.html' -e '…' -e '\.\.\.' src/app | tr '\\' '/' | sort)
+done < <(
+  {
+    grep -rn --include='*.html' -e '…' -e '\.\.\.' src/app || true
+    if [ -d app ]; then
+      LC_ALL=C.UTF-8 grep -rnP --include='*.tsx' --exclude='*.spec.tsx' -e '…|\.\.\.(?![\w$({\[])' app |
+        grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*|//|/\*|\{/\*)' || true
+    fi
+  } | tr '\\' '/' | sort
+)
 
 if [ ${#offenders[@]} -gt 0 ]; then
   echo "::error::${#offenders[@]} template line(s) spell out a pending state instead of showing one:"
