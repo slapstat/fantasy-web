@@ -1112,8 +1112,6 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   drew it in the same check: TanStack tells its observers on a timer.
 - The season's status is read once for the app under the key Team Power Rankings reads
   (`app/projections/rest-of-season.ts`), a failure kept, as Angular's root `RestOfSeasonService`.
-- The page no longer draws `starting-point-preview` (dropped from it on 2026-09-28), so that
-  shared piece moves with the new-projection page in wave 10a, not here.
 - White space and text nodes as in wave 5b: the edge spaces are kept where they show (the draft's
   and a board's meta line, "No projections yet. " before its link, "Create a new projection"),
   dropped inside flex buttons and the Premium badge. The module doubles `.draft-open` and `.kind`
@@ -1291,6 +1289,11 @@ it the list of the 42 chunks the page imports. `/streamer-planner` loads 670.09 
 shows, against Angular's 741.93 (its initial total and the page's chunk). `/draft-analysis` has
 21.71 kB left and `/admin` 22.02 kB. Counted on disk, as before #1314, both would have ended over,
 by 1.77 and 1.46 kB.
+
+**After wave 11a**, the same build: React Router's manifest went from 34.47 to 36.56 kB on disk,
+3.44 kB gzipped, counted as 11.55 kB. `/draft` loads 525.77 kB before it shows, against Angular's
+556.44 (its initial total and the page's 53.35 kB chunk). `/draft-analysis` has 21.16 kB left and
+`/admin` 21.46 kB.
 
 **The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
 (`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's
