@@ -75,6 +75,13 @@ declare module 'react' {
       'app-position-chips': CustomElement;
       'app-team-logo': CustomElement;
       'app-premium': CustomElement;
+      'app-player-scout': CustomElement;
+      'app-scout-table': CustomElement;
+      'app-compare-menu': CustomElement;
+      'app-rank-floor': CustomElement;
+      'app-drop-chip': CustomElement;
+      'app-lens-switch': CustomElement;
+      'app-league-field': CustomElement;
     }
   }
 }

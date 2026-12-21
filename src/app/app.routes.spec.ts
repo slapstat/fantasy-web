@@ -3,7 +3,6 @@ import { Route } from '@angular/router';
 import { routes } from './app.routes';
 import { authGuard } from './guards/auth.guard';
 import { isServedByReact } from './shared/served-by-react';
-import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 
 describe('routes', () => {
@@ -59,13 +58,16 @@ describe('routes', () => {
   });
 
   it('serves Player Scout signed in and only where the BFF switches it on', () => {
-    expect(routeFor('player-scout').canActivate).toEqual([authGuard, playerScoutEnabledGuard]);
+    // Player Scout is React's now, and its loader runs both guards in this order:
+    // app/routes/player-scout/player-scout-loader.spec.ts holds that.
+    expect(isServedByReact(routeFor('player-scout'))).toBe(true);
   });
 
   it('sends the page Player Scout replaced to it', () => {
-    // A bookmark to FA Scout, or a link in an old thread, still lands somewhere.
-    expect(routeFor('fa-scout').redirectTo).toEqual('player-scout');
-    expect(routeFor('fa-scout').pathMatch).toEqual('full');
+    // A bookmark to FA Scout, or a link in an old thread, still lands somewhere. React's now:
+    // app/routes/fa-scout/fa-scout.spec.tsx checks where it sends it, query and all.
+    expect(isServedByReact(routeFor('fa-scout'))).toBe(true);
+    expect(routeFor('fa-scout').redirectTo).toBeUndefined();
   });
 
   it('serves Role Changes signed in and only where the BFF switches it on', () => {

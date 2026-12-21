@@ -1,0 +1,143 @@
+/* src/app/streamer-planner/league-field/league-field.css; `.host` is the `<app-league-field>`
+   element (Angular's `:host`, which that stylesheet styles only when inline), and
+   `:host(.league-field--inline)` is `.host.league-field--inline`. No class is doubled: the one
+   global rule on these elements, `select:focus-visible`, still loses its outline to
+   `.field-select:focus-visible`, and the `border-radius` it then outweighs `.field-select` with is
+   the same `--radius-sm`. */
+
+/* The same field as the others in the report settings: a small label over the control. The
+   platform tabs sit between the two, as they sit over the league on Team Power Rankings. */
+.league-field {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.field-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.field-select {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  flex: 1 1 12rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  min-width: 0;
+  padding: var(--space-2);
+}
+
+/* No league yet: nothing on the page can be shown until one is picked, so the dropdown is the
+   next step and says so, in the accent with a soft ring, rather than sitting in the same grey as
+   every settled control. The ring is a shadow, so marking and unmarking it moves nothing. */
+.field-select--unset {
+  background-color: var(--color-accent-surface);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgb(28 98 235 / 18%);
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.field-select--unset option {
+  color: var(--color-text);
+  font-weight: normal;
+}
+
+.field-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.field-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+/* Inline: the label, the tabs and the league on one line, for a title line. The tabs carry a
+   margin under them for the stacked case, taken back here so the line centres; the ESPN card
+   is a card and wraps under the line whole. */
+.host.league-field--inline .league-field {
+  align-items: center;
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.host.league-field--inline app-platform-tabs {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+.host.league-field--inline .field-row {
+  flex: 0 1 auto;
+}
+
+/* On a line the league has a width of its own rather than the room left, so the line is as wide
+   as its three parts and the title line's other half keeps the rest. */
+.host.league-field--inline .field-select {
+  flex: none;
+  width: 15rem;
+}
+
+.host.league-field--inline app-espn-league-sync {
+  flex: 1 1 100%;
+}
+
+/* On a phone the line is the width of the screen: the tabs shrink to their marks and the league
+   takes the rest, on one line. The label leaves the layout but still names the select. */
+@media (max-width: 640px) {
+  .host.league-field--inline .league-field {
+    gap: var(--space-2);
+  }
+
+  .host.league-field--inline .field-label {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .host.league-field--inline app-platform-tabs {
+    flex: none;
+  }
+
+  /* A zero basis, so the row shares the tabs' line rather than wrapping under them. */
+  .host.league-field--inline .field-row {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .host.league-field--inline .field-select {
+    flex: 1 1 auto;
+    padding: var(--space-1) var(--space-2);
+    width: 100%;
+  }
+
+  .host.league-field--inline app-espn-league-sync,
+  .host.league-field--inline .field-error {
+    flex: 1 1 100%;
+  }
+}

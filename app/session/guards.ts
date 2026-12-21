@@ -1,7 +1,9 @@
 import { redirect, replace } from 'react-router';
 import { buildFlags } from '../features/build-flags';
 import { peekPendingProjection } from '../../src/app/services/pending-projection';
-import { session } from '../app-services';
+import { api, session } from '../app-services';
+import type { Features } from '../features/features';
+import { unwrap } from '../http/http-error';
 import { pendingFragment, replacesEntry } from '../coexistence/navigation-under-way';
 import { routerHref, routerUrl } from '../shared/link/router-href';
 
@@ -67,6 +69,30 @@ export function demoRedemptionGuard(peek = peekPendingProjection): null {
  */
 export function whosHotEnabledGuard(enabled: boolean = buildFlags.whosHotEnabled): null {
   if (!enabled) {
+    turnAway('/');
+  }
+  return null;
+}
+
+/** What GET /api/v1/features answers, asked afresh. */
+function readFeatures(): Promise<Features> {
+  return unwrap(api.GET('/api/v1/features'));
+}
+
+/**
+ * Angular's `playerScoutEnabledGuard`: Player Scout opens where the BFF says it serves it
+ * (PLAYER_SCOUT_ENABLED and the AI projection), and its address leads home where it does not, or
+ * where the answer cannot be read. Asked of the BFF on each navigation, as Angular's is, rather
+ * than read off the `features` store, whose answer may not have landed yet on a first navigation.
+ */
+export async function playerScoutEnabledGuard(read = readFeatures): Promise<null> {
+  let served = false;
+  try {
+    served = (await read()).playerScout;
+  } catch {
+    // A failed read sends home too, as Angular's `catchError` does.
+  }
+  if (!served) {
     turnAway('/');
   }
   return null;

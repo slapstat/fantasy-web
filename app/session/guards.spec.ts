@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectionData } from '../../src/app/api/models/projection-data';
 import { session } from '../app-services';
+import { NO_FEATURES } from '../features/features';
 import { signIn } from '../testing/session';
-import { adminGuard, authGuard, demoRedemptionGuard, whosHotEnabledGuard } from './guards';
+import {
+  adminGuard,
+  authGuard,
+  demoRedemptionGuard,
+  playerScoutEnabledGuard,
+  whosHotEnabledGuard,
+} from './guards';
 
 /** The router on `window`, part way through a navigation `historyAction`, or still starting. */
 function navigating(historyAction: 'PUSH' | 'POP' | 'REPLACE' | null, hash = '') {
@@ -148,5 +155,46 @@ describe('whosHotEnabledGuard', () => {
       to: '/',
       replaces: true,
     });
+  });
+});
+
+/** What a guard that answers later threw, awaited. */
+async function rejectionOf(run: () => Promise<unknown>): Promise<unknown> {
+  try {
+    await run();
+  } catch (thrown) {
+    return thrown;
+  }
+  throw new Error('nothing was thrown');
+}
+
+// Angular's player-scout-enabled.guard.spec.ts, case for case.
+describe('playerScoutEnabledGuard', () => {
+  const answering = (playerScout: boolean) => () =>
+    Promise.resolve({ ...NO_FEATURES, playerScout });
+
+  it('lets the page open where the BFF serves Player Scout', async () => {
+    expect(await playerScoutEnabledGuard(answering(true))).toBeNull();
+  });
+
+  it('sends a direct hit home where it is off', async () => {
+    navigating(null);
+
+    expect(turnedTo(await rejectionOf(() => playerScoutEnabledGuard(answering(false))))).toEqual({
+      to: '/',
+      replaces: true,
+    });
+  });
+
+  it('sends home when the features cannot be read', async () => {
+    navigating('PUSH');
+
+    expect(
+      turnedTo(
+        await rejectionOf(() =>
+          playerScoutEnabledGuard(() => Promise.reject(new Error('offline'))),
+        ),
+      ),
+    ).toEqual({ to: '/', replaces: false });
   });
 });
