@@ -1,4 +1,5 @@
 import type { ModelBoardResponse } from '../../src/app/api/models/model-board-response';
+import type { PlayerInjury } from '../../src/app/api/models/player-injury';
 import type { SeededProjectionResponse } from '../../src/app/api/models/seeded-projection-response';
 import type { Player } from '../../src/app/models/player.model';
 import {
@@ -11,10 +12,11 @@ import { unwrap } from '../http/http-error';
 
 /**
  * The reads Angular's `ProjectionModelService` (`src/app/services/projection-model.service.ts`)
- * makes, and the two of `PlayerService` the starting-point preview needs beyond the whole pool
- * (`projection-api.ts` has that one): a slice of the pool, and who the rookies are. Over the typed
- * client, with the same query, caching and mapping. The model's own output, as opposed to a
- * projection someone has saved: nothing here belongs to anyone.
+ * makes, and those of `PlayerService` beyond the whole pool (`projection-api.ts` has that one): a
+ * slice of the pool for the starting-point preview, and who the rookies are and who is hurt, which
+ * the editor's table marks. Over the typed client, with the same query, caching and mapping. The
+ * model's own output, as opposed to a projection someone has saved: nothing here belongs to
+ * anyone.
  */
 
 type SeedQuery = NonNullable<operations['seed']['parameters']['query']>;
@@ -67,6 +69,23 @@ export async function getPlayerSlice(limits: PlayerSliceLimits): Promise<Player[
 export async function getRookieIds(): Promise<Set<number> | null> {
   const rookies = await unwrap(api.GET('/api/v1/players/rookies'));
   return rookies.known ? new Set(rookies.playerIds) : null;
+}
+
+/**
+ * Angular's `PlayerService.getInjuries()`: who is hurt right now, by player id, or null when the
+ * server cannot say — the same distinction the rookie list draws, and for the same reason: an
+ * empty injury list and an unanswerable one would otherwise both read as a fit league.
+ *
+ * Unlike the rookie list this describes today rather than the season, and it is refreshed once a
+ * night, so a stale copy marks recovered players as out.
+ */
+export async function getInjuries(): Promise<Map<number, PlayerInjury> | null> {
+  const injuries = await unwrap(api.GET('/api/v1/players/injuries'));
+  return injuries.known
+    ? new Map(
+        (injuries.players as unknown as PlayerInjury[]).map((injury) => [injury.playerId, injury]),
+      )
+    : null;
 }
 
 /**

@@ -1,0 +1,404 @@
+/* src/app/draft-projection/player-projections-table/player-projections-table.css; `.host` is the
+   `<app-player-projections-table>` element, which that stylesheet does not style. Angular's bare
+   `table` and `tbody tr` rules matched this component's own elements only, by their
+   `[_ngcontent-…]` attribute (the rows' `<tr app-player-row>` among them, drawn in this template);
+   here they hang off `.host`, which keeps them off every other table on the page and gives them
+   the weight that attribute did. */
+
+.table-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-md);
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 var(--space-4);
+}
+
+/*
+ * Title beside the controls only works while the controls are light (a search box and two
+ * selects). The league toolbar makes that side heavy enough to squeeze the heading into two
+ * lines even on a wide screen, so those surfaces get the title on its own row with the
+ * toolbar beneath it.
+ */
+.table-header--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.table-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  /* "Couldn't save — changes are unsaved" is long enough to overrun this row on a phone; let the
+     cluster drop to its own line rather than spill out of the card. */
+  flex-wrap: wrap;
+}
+
+.table-header--stacked .table-title {
+  align-items: center;
+  width: 100%;
+}
+
+.table-header--stacked .table-title h2 {
+  white-space: nowrap;
+}
+
+/* Set off from the heading by a rule so the pair reads as its own group rather than as
+   decoration hanging off the title. */
+.doc-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  align-self: center;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-border);
+}
+
+.history-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.history-btn {
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-2);
+  line-height: 1;
+}
+
+/* Faded far enough to read as unavailable, but not so far that the pair looks like decoration
+   hanging off the heading — which is all they are until the first edit makes them live. */
+.history-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.save-status {
+  font-size: 0.8rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-subtle);
+}
+.save-status--error {
+  color: var(--color-danger);
+}
+.table-section h2 {
+  font-size: 1.1rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  margin: 0;
+}
+
+/* space-between rather than a margin-left:auto on the right-hand group, so that the two groups sit
+   at opposite ends while they share a line and both start at the card's left edge once they don't.
+   Pushed right on its own row, the filters read as a stray line rather than as the second half of
+   the toolbar. */
+.table-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* The settings that shape the whole projection — how it is scored, on which stats, for which
+   league — sit to the left; the controls that only narrow what is on screen stay together on the
+   right.
+   Deliberately nowrap: letting this group fray one button at a time leaves the filters stranded
+   on the first row beside a two-row toolbar. Held together it can't shrink, so the wrap in
+   .table-controls moves the filters down as a unit and the break stays predictable. The phone
+   breakpoint below is the one place there isn't room for that. */
+.league-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.table-controls .btn app-icon {
+  flex: none;
+  margin-right: 0.35rem;
+  vertical-align: -2px;
+}
+
+.league-setup-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Drawn only on a phone, where it stands in for the whole settings group. */
+.settings-toggle {
+  display: none;
+}
+
+/* The Stats menu with the decimals folded under it. The picker is a fixed-width panel of its own,
+   so this box takes that width and the two share it edge to edge. */
+.stats-menu {
+  width: 340px;
+  max-width: 92vw;
+}
+
+.stats-menu app-columns-menu,
+.stats-menu app-decimals-menu {
+  width: 100%;
+}
+
+.decimals-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: var(--color-surface-alt);
+  border: none;
+  border-top: 1px solid var(--color-border);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.decimals-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.decimals-toggle-chevron,
+.settings-toggle-chevron {
+  margin-left: auto;
+  transition: transform var(--transition-fast);
+}
+
+.decimals-toggle[aria-expanded='true'] .decimals-toggle-chevron,
+.settings-toggle[aria-expanded='true'] .settings-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.stats-menu app-decimals-menu {
+  border-top: 1px solid var(--color-border);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.segmented button {
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.9rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+/* A white pill on a near-white track is a weak signal on its own; the border and the heavier
+   weight are what make the picked option legible at a glance. */
+.segmented button[aria-pressed='true'] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  padding: calc(0.3rem - 1px) calc(0.9rem - 1px);
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-sm);
+}
+
+.segmented button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* The corners again, the class twice: Angular's `.segmented[_ngcontent-…] button[_ngcontent-…]`
+   outweighed `button:focus-visible` in styles.css, which the rule above only ties with one class,
+   and a tie goes to whichever stylesheet the browser read last: a focused segment (and its focus
+   ring) would take `--radius-sm` in place of the pill's. Only the corners, so every other rule
+   here weighs against the next as it did. */
+.segmented.segmented button {
+  border-radius: var(--radius-pill);
+}
+
+/* Only the stat columns scroll. The rows run down the page itself — a ranking reads as one
+   list, and a second scrollbar inside a viewport-tall box left the page around it inert.
+   `appPinnedTableHeader` is what keeps the column headings in view without that box. */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.result-count {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.table-empty {
+  margin: var(--space-4) 0 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.host table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.host tbody tr:nth-child(even) {
+  background: var(--color-surface-alt);
+}
+
+.host tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+@media (max-width: 640px) {
+  .table-section {
+    padding: var(--space-4);
+  }
+
+  .table-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  /* One column: the settings toggle across the top, the settings under it while open, then the
+     filters. Two groups side by side had nowhere to go here but into a pile. */
+  .table-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .settings-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  /* Folded behind the toggle until asked for; open, it is boxed so its buttons read as the
+     toggle's contents rather than as more of the toolbar. No width to hold the group on one line
+     here, and overflowing sideways is worse than wrapping. */
+  .league-controls {
+    display: none;
+    flex-wrap: wrap;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+  }
+
+  .league-controls--open {
+    display: flex;
+  }
+
+  /* Two rows: the search with the rookies box beside it, then the two selects sharing the row
+     under it. Three controls on one row left the selects too narrow for their own first option. */
+  /* Held to the column's width: left to size itself it grows to fit the search box and the pill
+     at their full widths, and takes the second row off the edge of the screen with it. */
+  .filter-controls {
+    gap: var(--space-2) var(--space-3);
+    max-width: 100%;
+  }
+
+  /* The search has the first row to itself: once players are picked the pill sits beside the box,
+     and sharing the row with anything else left the box too narrow to read what was typed in it.
+     The two selects take the second between them, at a width their words can be read at, and
+     the rookies box follows on its own. */
+  .search-control {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .filter-controls app-position-filter,
+  .filter-controls app-team-filter {
+    display: flex;
+    flex: 1 1 45%;
+    min-width: 0;
+    order: 1;
+  }
+
+  .filter-control--check {
+    flex: none;
+    order: 2;
+  }
+
+  .position-overrides {
+    order: 3;
+  }
+}
+
+/* A checkbox rather than another select: it is one binary choice, and giving it the same
+   stacked label/control shape as the selects would make it read as a third dropdown. */
+.position-overrides {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.position-overrides-count {
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.filter-control--check label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-control--check input {
+  margin: 0;
+}
+
+/* A tier break, drawn as its own row so the cliff in projected value is visible in the
+   order rather than only implied by the numbers. */
+.tier-divider-row {
+  background: var(--color-surface-hover);
+}
+
+.tier-divider-cell {
+  padding: 0.15rem var(--space-2);
+  border-top: 2px solid var(--color-accent);
+}
+
+.tier-divider-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
