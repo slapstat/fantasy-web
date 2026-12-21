@@ -393,7 +393,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
 | 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
 | 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | in review (#1313) |
-| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#PR) |
+| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#1315) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
