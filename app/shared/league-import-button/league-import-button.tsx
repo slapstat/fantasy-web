@@ -55,9 +55,10 @@ export function LeagueImportButton({
           </button>
         </Tooltip>
       ) : null}
-      {/* Nothing between the two branches, as Angular's `@if`/`@else` draws either one before the
-          same anchor: a Tab from a button just swapped out then starts before its replacement,
-          whichever way the swap went. */}
+      {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the import
+          button after it, so a Tab from a button that has just been swapped starts where
+          Angular's does. */}
+      <template />
       {leagueName ? null : (
         <button
           type="button"
