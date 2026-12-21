@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { leaveFor } from '../../../src/app/shared/leave-for';
 import { freeFeatures, premiumPerks } from '../../../src/app/shared/premium/premium-perks';
@@ -160,7 +160,11 @@ export function PremiumPage({ aiProjectionServedAtBuild = null }: PremiumPagePro
   // Back from checkout or the billing portal, where the plan is exactly what may have just
   // changed, so the page re-reads it rather than trusting what the session loaded earlier. A
   // signed-out visitor has no plan to read, and the store asks nothing for one.
-  useEffect(() => {
+  //
+  // Before the first paint, as Angular's `ngOnInit` ran before its first draw: the read marks the
+  // plan loading at once, so a page a link led to opens on "Loading your plan" rather than on the
+  // plan an earlier page read, a Subscribe button included, for a frame.
+  useLayoutEffect(() => {
     let unsubscribe = () => {};
     if (confirmingNow.current) {
       giveUpTimer.current = setTimeout(() => {

@@ -54,10 +54,10 @@ describe('the old payment addresses', () => {
 
   // Back from /premium would come back here, and be sent on again.
   it('takes the place of the address when the page was opened at it', async () => {
-    window.history.replaceState(null, '', '/account/?checkout=success');
+    window.history.replaceState(null, '', '/account/?checkout=success#plans');
     const Stub = stub();
 
-    render(<Stub initialEntries={['/account/?checkout=success']} />);
+    render(<Stub initialEntries={['/account/?checkout=success#plans']} />);
 
     expect((await screen.findByText(/\/premium/)).textContent).toBe(
       'REPLACE /premium?checkout=success',

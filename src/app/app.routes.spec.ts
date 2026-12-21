@@ -49,7 +49,7 @@ describe('routes', () => {
    */
   it('keeps the old payment addresses pointed here, query string and all', () => {
     // Premium and both old addresses are React's now, and a link to one from an Angular page loads
-    // it with its query: app/routes/premium/to-premium.spec.ts checks that React carries the
+    // it with its query: app/routes/premium/to-premium.spec.tsx checks that React carries the
     // query on to /premium, and nginx's 301 does the same for a page load.
     for (const path of ['premium', 'pricing', 'account']) {
       expect(isServedByReact(routeFor(path))).toBe(true);
