@@ -1,0 +1,69 @@
+/* src/app/draft-projection/player-projections-table/player-row/stat-input/stat-input.css, which
+   Angular's toi-input reads too (its `styleUrl` is `../stat-input.css`), as `toi-input.tsx` does
+   here. No rule of `styles.css` sets a property on these fields, so the rules keep their classes
+   single. */
+
+/* The value ends on --stat-value-inset from the column's right edge, where the heading above it
+   also ends. The inset is carried by the box's own padding rather than by pushing the box left:
+   with border-box the padding is free, whereas widening the cell would cost that gutter on every
+   stat column — and the table is already wider than a phone screen. */
+.stat-input,
+.stat-placeholder {
+  /* The extra width over the old 62px, and the trimmed left padding, buy back exactly what the
+     right inset takes: a six-character value like 285.75 still fits without clipping. */
+  width: 68px;
+  padding: 0.25rem calc(var(--stat-value-inset) - var(--stat-cell-pad-x) - 1px) 0.25rem 0.15rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+  display: inline-block;
+}
+
+.stat-input:hover {
+  border-color: #b0b8d4;
+  background: var(--color-surface);
+}
+
+.stat-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 2px rgba(15, 52, 96, 0.15);
+}
+
+.stat-input.has-warning {
+  border-color: #e6a700;
+  background: #fff8e6;
+  cursor: help;
+}
+
+.stat-input.has-warning:focus {
+  border-color: #e6a700;
+  box-shadow: 0 0 0 2px rgba(230, 167, 0, 0.3);
+}
+
+/* Sized like the input it replaces, so a read-only table lines up with the editable one — it has
+   no border of its own, so it makes up that pixel in its padding.
+
+   The width is the input's 68px, not 100%: a table sizes its columns to their content, and at
+   100% a read-only cell contributes only the width of the digits in it. The editable table's
+   columns are all 68px wide whatever they hold; the read-only one's came out anywhere from 52px
+   to the full 68, and only where a "—" placeholder — which keeps its own 68px — happened to sit
+   in the column did the two line up. Where the columns are narrower than the container the
+   difference is invisible, since the table stretches to fill it; where they are not, which is
+   the create page's preview in its 760px column, the same table came out a different shape. */
+.stat-readonly {
+  display: inline-block;
+  width: 68px;
+  padding: 0.25rem calc(var(--stat-value-inset) - var(--stat-cell-pad-x)) 0.25rem 0.25rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}

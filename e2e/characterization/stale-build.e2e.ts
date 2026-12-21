@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../support/mock.ts';
+import { SHARE_TOKEN } from '../mock-bff/fixtures/projections.ts';
 
 /**
  * A tab left open across a deploy asks for chunks the new build no longer has. The router's
@@ -44,8 +45,9 @@ test('a page whose chunk is gone reloads once, then says so', async ({ page, con
     }
   });
 
-  // A page Angular serves, whose chunk the not-found page did not load.
-  await page.goto('/projections/new');
+  // A page Angular serves, whose chunk the not-found page did not load: a share link, once the
+  // editor and Draft Mode are React's.
+  await page.goto(`/s/${SHARE_TOKEN}`);
   await expect(
     page.getByText("Couldn't load that page. Please refresh and try again."),
   ).toBeVisible();
@@ -55,7 +57,7 @@ test('a page whose chunk is gone reloads once, then says so', async ({ page, con
   // left on `/`, with nothing drawn under the header and the message above.
   await expect(page).toHaveURL('/');
   expect(await mark(page)).toBe('1');
-  await expect(page.getByRole('heading', { name: 'New projection' })).toHaveCount(0);
+  await expect(page.locator('.shared-title')).toHaveCount(0);
 
   await page.waitForTimeout(1_500);
   expect(loads).toBe(2);

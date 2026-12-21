@@ -1,0 +1,99 @@
+/* src/app/draft-projection/full-season-dialog/full-season-dialog.css, as it is: it has no `:host`
+   rule, so the `<app-full-season-dialog>` element carries no class. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.dialog-card {
+  width: min(420px, 100%);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.35);
+}
+
+.dialog-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.dialog-body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.scale-option {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+/* The tip is a sibling of the label, not a child: a label may not contain interactive content,
+   and inside one a tap on the tip can toggle the checkbox. */
+.scale-toggle-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scale-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.scale-toggle input {
+  flex: none;
+}
+
+.min-games-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-left: 26px;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.min-games-row input {
+  width: 56px;
+  text-align: center;
+}
+
+/* Same shape as the table's notice: the warning colour carries the tint from the border and the
+   text stays on a surface it has full contrast against. */
+.option-warning {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  line-height: 1.5;
+}

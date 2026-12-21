@@ -31,3 +31,10 @@ export function leaveFor(
     win.location.href = url;
   }
 }
+
+/**
+ * The longest the work a page has left holds a move to the other app (a page load): past it, the
+ * tab leaves anyway. Angular's `BeforeLeavingForReact` and React's `beforeLeavingForAngular`
+ * (`app/coexistence/before-leaving.ts`) both wait this long.
+ */
+export const FINISH_BEFORE_LEAVING_MS = 3000;

@@ -21,19 +21,15 @@ import { SkaterPosition } from '../../models/position.model';
 import { PlayerService } from '../../services/player.service';
 import {
   ActiveColumns,
-  GoalieScoringStats,
   PositionFilter,
   Projection,
   ScoredProjection,
   ScoringType,
-  SkaterScoringStats,
   SortColumn,
   SortDirection,
 } from '../../models/projection.model';
-import { compareStatValues, defaultSortDirection, statValueOf } from '../../models/sorting';
+import { defaultSortDirection } from '../../models/sorting';
 import {
-  applyManualRanking,
-  isHandRanked,
   ManualRanking,
   orderWithPlayerAt,
   PROJECTED_RANKING,
@@ -57,18 +53,11 @@ import {
   DEFAULT_ROSTER_SLOTS,
 } from '../projection-defaults';
 import { RosterSlots } from '../../api/models/roster-slots';
-import { skaterSlotCount } from '../../models/roster-slots';
 import { ProjectionsTableHeaderComponent } from './projections-table-header/projections-table-header';
 import { PlayerRowComponent } from './player-row/player-row';
 import { PositionFilterComponent } from './position-filter/position-filter';
 import { TeamFilterComponent } from './team-filter/team-filter';
-import {
-  GOALIE_SCORING_STAT_KEYS,
-  ScoringStatKey,
-  SKATER_SCORING_STAT_KEYS,
-  StatKey,
-  UtilityStatKey,
-} from '../../models/stat-key.model';
+import { ScoringStatKey, StatKey, UtilityStatKey } from '../../models/stat-key.model';
 import { StatInfoService } from '../../services/stat-info.service';
 import { PositionTiers, TierBadge, TierPosition, TierService } from '../../services/tier.service';
 import { PopoverTriggerDirective } from '../../shared/popover/popover-trigger.directive';
@@ -84,15 +73,15 @@ import { DecimalsMenuComponent } from './decimals-menu/decimals-menu';
 import { RankingMenuComponent } from './ranking-menu/ranking-menu';
 import { environment } from '../../../environments/environment';
 import { TooltipDirective } from '../../shared/tooltip/tooltip.directive';
+import { PickablePlayer, PlayerPickerComponent } from '../../shared/player-picker/player-picker';
 import {
-  PickablePlayer,
-  PlayerPickerComponent,
-  matchesPlayerFilter,
-} from '../../shared/player-picker/player-picker';
+  PLAYERS_PER_PAGE,
+  ProjectionsTableRows,
+  TableFilters,
+  toggledSet,
+} from './projections-table-rows';
 import { IconComponent } from '../../shared/icon/icon';
 import { LoadingIndicatorComponent } from '../../shared/loading-indicator/loading-indicator';
-
-const PLAYERS_PER_PAGE = 250;
 
 /** How long a queued column change waits for a frame that may never come — see queueColumnToggle. */
 const COLUMN_APPLY_TIMEOUT_MS = 250;
@@ -102,14 +91,6 @@ interface TableSnapshot {
   playerProjections: Projection[];
   activeScoringColumns: Set<ScoringStatKey>;
   activeUtilityColumns: Set<UtilityStatKey>;
-}
-
-function toggledSet<T>(members: ReadonlySet<T>, member: T): Set<T> {
-  const next = new Set(members);
-  if (!next.delete(member)) {
-    next.add(member);
-  }
-  return next;
 }
 
 @Component({
@@ -306,51 +287,15 @@ export class PlayerProjectionsTableComponent implements OnInit {
   readonly canUndo = computed(() => this.undoStack().length > 0);
   readonly canRedo = computed(() => this.redoStack().length > 0);
 
-  private readonly realTimeSortedProjections = computed((): ScoredProjection[] => {
-    const scored = this.scoredProjections();
-    const column = this.sortColumn();
-    const sign = this.sortDirection() === 'asc' ? 1 : -1;
-    const summaryValueOf = this.summaryValueResolver();
-    const tieBreak = (a: ScoredProjection, b: ScoredProjection): number =>
-      summaryValueOf(b) - summaryValueOf(a);
-
-    if (column === 'name') {
-      const players = this.playerMap();
-      const nameOf = (scoredProjection: ScoredProjection): string =>
-        players.get(scoredProjection.projection.playerId)?.name ?? '';
-      return [...scored].sort((a, b) => {
-        const primary = sign * nameOf(a).localeCompare(nameOf(b));
-        return primary !== 0 ? primary : tieBreak(a, b);
-      });
-    }
-
-    const valueOf = this.sortValueResolver(column);
-    const demoteUnqualified = column === 'summary';
-    return [...scored].sort((a, b) => {
-      if (demoteUnqualified && a.qualified !== b.qualified) {
-        return a.qualified ? -1 : 1;
-      }
-      const primary = compareStatValues(valueOf(a), valueOf(b), sign);
-      // Ties fall back to fantasy value (desc) so equal-stat players stay meaningfully ordered.
-      return primary !== 0 ? primary : tieBreak(a, b);
-    });
-  });
-
-  private sortValueResolver(
-    column: Exclude<SortColumn, 'name'>,
-  ): (scoredProjection: ScoredProjection) => number | null {
-    if (column === 'summary') {
-      return this.summaryValueResolver();
-    }
-    return (scoredProjection) => statValueOf(scoredProjection.projection, column);
-  }
-
-  /** Every player has a summary value, so this one never resolves to null. */
-  private summaryValueResolver(): (scoredProjection: ScoredProjection) => number {
-    return this.scoringType() === 'points'
-      ? (scoredProjection) => scoredProjection.score.fantasyPoints
-      : (scoredProjection) => scoredProjection.score.zScore;
-  }
+  private readonly realTimeSortedProjections = computed((): ScoredProjection[] =>
+    this.rows.sorted(
+      this.scoredProjections(),
+      this.sortColumn(),
+      this.sortDirection(),
+      this.scoringType(),
+      this.playerMap(),
+    ),
+  );
 
   onSort(column: SortColumn): void {
     if (this.sortColumn() === column) {
@@ -360,37 +305,37 @@ export class PlayerProjectionsTableComponent implements OnInit {
       this.sortDirection.set(defaultSortDirection(column));
     }
   }
-  readonly filteredAndSortedProjections: Signal<ScoredProjection[]> = computed(() => {
-    const scored = this.realTimeSortedProjections();
-    const filter = this.positionFilter();
-    const players = this.playerMap();
-    // Holding a row and being able to draw it are different things: a row whose player is not in
-    // the pool has no name, team or headshot to render, and reading them threw. Skipping it here
-    // rather than discarding it at load keeps the data intact while never rendering a blank.
-    const byPosition = scored.filter(
-      (sp) =>
-        players.has(sp.projection.playerId) &&
-        this.positionFilterService.matches(sp.projection, players, filter),
-    );
-    return this.filterByNew(this.filterByRookie(this.filterByTeam(byPosition)));
-  });
+  readonly filteredAndSortedProjections: Signal<ScoredProjection[]> = computed(() =>
+    this.rows.filtered(
+      this.realTimeSortedProjections(),
+      this.playerMap(),
+      this.filters(),
+      this.players(),
+    ),
+  );
   filteredAndSortedPlayerProjectionsExcludingCurrentPlayerEdit: Signal<ScoredProjection[]> =
     computed(() => {
       if (!this.editingPlayerId()) {
         return this.filteredAndSortedProjections();
       }
-
-      const scored = this.scoredProjections();
-      const filter = this.positionFilter();
-      const players = this.playerMap();
-      const lockedProjections = this.lockedOrder().map((playerId) =>
-        scored.find((sp) => sp.projection.playerId === playerId)!,
+      return this.rows.inLockedOrder(
+        this.scoredProjections(),
+        this.lockedOrder(),
+        this.playerMap(),
+        this.filters(),
+        this.players(),
       );
-      const byPosition = lockedProjections.filter((sp) =>
-        this.positionFilterService.matches(sp.projection, players, filter),
-      );
-      return this.filterByNew(this.filterByRookie(this.filterByTeam(byPosition)));
     });
+
+  /** What the toolbar's filters narrow the rows to. */
+  private readonly filters = computed<TableFilters>(() => ({
+    position: this.positionFilter(),
+    team: this.teamFilter(),
+    rookieIds: this.rookieIds(),
+    rookiesOnly: this.rookiesOnly(),
+    newPlayerIds: this.newPlayerIds(),
+    newPlayersOnly: this.newPlayersOnly(),
+  }));
 
   private readonly projectionCalculationService = inject(ProjectionCalculationService);
   private readonly projectionUpdateService = inject(ProjectionUpdateService);
@@ -401,84 +346,28 @@ export class PlayerProjectionsTableComponent implements OnInit {
   private readonly statInfoService = inject(StatInfoService);
   private readonly tierService = inject(TierService);
   private readonly destroyRef = inject(DestroyRef);
-
-  /**
-   * The rows as they are scored: every stat at the precision its column shows, so the ranking
-   * agrees with the numbers on screen. It depends on the projections and the decimal settings
-   * and on nothing else, which is why it is computed apart from the scoring — picking a column
-   * re-scores the pool, and re-rounding it at the same time would be a second walk over every
-   * player for a set of numbers that cannot have changed.
-   */
-  private readonly roundedProjections = computed((): Projection[] =>
-    this.playerProjections().map((pp) => {
-      if (pp.type === 'skater') {
-        const roundedScoring: SkaterScoringStats = { ...pp.stats.scoring };
-        SKATER_SCORING_STAT_KEYS.forEach((key) => {
-          roundedScoring[key] = this.roundStat(roundedScoring[key], key);
-        });
-        return { ...pp, stats: { ...pp.stats, scoring: roundedScoring } };
-      }
-      const roundedScoring: GoalieScoringStats = { ...pp.stats.scoring };
-      GOALIE_SCORING_STAT_KEYS.forEach((key) => {
-        roundedScoring[key] = this.roundStat(roundedScoring[key], key);
-      });
-      return { ...pp, stats: { ...pp.stats, scoring: roundedScoring } };
-    }),
+  private readonly rows = new ProjectionsTableRows(
+    this.projectionCalculationService,
+    this.positionFilterService,
+    this.tierService,
   );
 
-  readonly scoredProjections = computed((): ScoredProjection[] => {
-    const projections = this.playerProjections();
-    const statWeights = this.statWeights();
-    const activeScoringColumns = this.activeScoringColumns();
-    const roundedProjections = this.roundedProjections();
+  /** The rows as they are scored; see `ProjectionsTableRows.roundedProjections`. */
+  private readonly roundedProjections = computed((): Projection[] =>
+    this.rows.roundedProjections(this.playerProjections(), this.readableDecimals()),
+  );
 
-    const fantasyPoints = roundedProjections.map((pp) =>
-      pp.type === 'skater'
-        ? this.projectionCalculationService.computeSkaterTotalPoints(
-            pp.stats.scoring,
-            statWeights,
-            activeScoringColumns,
-          )
-        : this.projectionCalculationService.computeGoalieTotalPoints(
-            pp.stats.scoring,
-            statWeights,
-            activeScoringColumns,
-          ),
-    );
-
-    const roster = this.rosterSlots();
-    const teams = this.leagueSize();
-    const skaterPoolSize = teams * skaterSlotCount(roster);
-    const goaliePoolSize = teams * roster.g;
-    const zScores = this.projectionCalculationService.computeZScores(
-      roundedProjections,
-      activeScoringColumns,
-      skaterPoolSize,
-      goaliePoolSize,
-    );
-
-    const isCategory = this.scoringType() === 'category';
-    const minGames = this.minGoalieGames();
-
-    // The hand ranking lands here rather than in the sort, so everything read off the scores
-    // follows it: the rank column, the overall rank in brackets, a share, the draft board.
-    return applyManualRanking(
-      projections.map((projection, i) => ({
-        projection,
-        score: { fantasyPoints: fantasyPoints[i], zScore: zScores[i] },
-        qualified: this.isQualified(projection, isCategory, minGames),
-      })),
-      this.manualRanking(),
-      this.scoringType(),
-    );
-  });
-
-  private isQualified(projection: Projection, isCategory: boolean, minGames: number): boolean {
-    if (!isCategory || projection.type !== 'goalie') {
-      return true;
-    }
-    return projection.stats.utility.gp >= minGames;
-  }
+  readonly scoredProjections = computed((): ScoredProjection[] =>
+    this.rows.scoredProjections(this.playerProjections(), this.roundedProjections(), {
+      statWeights: this.statWeights(),
+      activeScoringColumns: this.activeScoringColumns(),
+      scoringType: this.scoringType(),
+      leagueSize: this.leagueSize(),
+      rosterSlots: this.rosterSlots(),
+      minGoalieGames: this.minGoalieGames(),
+      manualRanking: this.manualRanking(),
+    }),
+  );
 
   private readonly positionFilterState = signal<PositionFilter>('ALL');
   readonly positionFilter: Signal<PositionFilter> = this.positionFilterState.asReadonly();
@@ -521,10 +410,9 @@ export class PlayerProjectionsTableComponent implements OnInit {
   readonly rookiesOnly = signal(false);
 
   /** Only offer the filter when there is something to filter to. */
-  readonly rookiesAvailable = computed(() => {
-    const rookies = this.rookieIds();
-    return !!rookies && this.players().some((player) => rookies.has(player.id));
-  });
+  readonly rookiesAvailable = computed(() =>
+    this.rows.rookiesAvailable(this.rookieIds(), this.players()),
+  );
 
   isRookie(playerId: number): boolean {
     return this.rookieIds()?.has(playerId) ?? false;
@@ -547,50 +435,16 @@ export class PlayerProjectionsTableComponent implements OnInit {
     return this.injuries()?.get(playerId) ?? null;
   }
 
-  private filterByRookie(scored: ScoredProjection[]): ScoredProjection[] {
-    const rookies = this.rookieIds();
-    if (!this.rookiesOnly() || !rookies) {
-      return scored;
-    }
-    return scored.filter((sp) => rookies.has(sp.projection.playerId));
-  }
-
   /** Set from the page's "Player list updated" notice, which carries the checkbox. */
   readonly newPlayersOnly = model(false);
 
   /** Only narrow when there is someone to narrow to. */
-  readonly newPlayersAvailable = computed(() => {
-    const ids = this.newPlayerIds();
-    return !!ids && this.players().some((player) => ids.has(player.id));
-  });
-
-  private filterByNew(scored: ScoredProjection[]): ScoredProjection[] {
-    if (!this.newPlayersOnly() || !this.newPlayersAvailable()) {
-      return scored;
-    }
-    const ids = this.newPlayerIds()!;
-    return scored.filter((sp) => ids.has(sp.projection.playerId));
-  }
+  readonly newPlayersAvailable = computed(() =>
+    this.rows.newPlayersAvailable(this.newPlayerIds(), this.players()),
+  );
 
   readonly teamFilter = signal<string>('ALL');
-  readonly availableTeams = computed<string[]>(() => {
-    const teams = new Set<string>();
-    for (const player of this.players()) {
-      if (player.teamAbbrev) {
-        teams.add(player.teamAbbrev);
-      }
-    }
-    return [...teams].sort((a, b) => a.localeCompare(b));
-  });
-
-  private filterByTeam(scored: ScoredProjection[]): ScoredProjection[] {
-    const team = this.teamFilter();
-    if (team === 'ALL') {
-      return scored;
-    }
-    const players = this.playerMap();
-    return scored.filter((sp) => players.get(sp.projection.playerId)?.teamAbbrev === team);
-  }
+  readonly availableTeams = computed<string[]>(() => this.rows.availableTeams(this.players()));
 
   readonly searchTerm = signal('');
   /** The players ticked in the search box's list, which the table then shows alone. */
@@ -604,23 +458,14 @@ export class PlayerProjectionsTableComponent implements OnInit {
       .filter((player): player is Player => !!player);
   });
 
-  readonly searchedProjections = computed<ScoredProjection[]>(() => {
-    const term = this.searchTerm();
-    const picked = new Set(this.pickedPlayerIds());
-    const scored = this.filteredAndSortedPlayerProjectionsExcludingCurrentPlayerEdit();
-    if (!term.trim() && picked.size === 0) {
-      return scored;
-    }
-    const players = this.playerMap();
-    return scored.filter((sp) =>
-      matchesPlayerFilter(
-        sp.projection.playerId,
-        players.get(sp.projection.playerId)!.name,
-        term,
-        picked,
-      ),
-    );
-  });
+  readonly searchedProjections = computed<ScoredProjection[]>(() =>
+    this.rows.searched(
+      this.filteredAndSortedPlayerProjectionsExcludingCurrentPlayerEdit(),
+      this.searchTerm(),
+      this.pickedPlayerIds(),
+      this.playerMap(),
+    ),
+  );
 
   /** What the columns are narrowed by: the position filter, or failing that the kind picked. */
   readonly columnFilter = computed<PositionFilter>(() =>
@@ -698,19 +543,9 @@ export class PlayerProjectionsTableComponent implements OnInit {
    * off the arrangement, sorting the wingers by hits printed each player's place in a list of
    * hitters instead.
    */
-  overallRanks: Signal<Map<number, number>> = computed(() => {
-    const summaryValueOf = this.summaryValueResolver();
-    const players = this.playerMap();
-    const ranked = this.scoredProjections()
-      .filter((sp) => players.has(sp.projection.playerId))
-      .sort((a, b) => {
-        if (a.qualified !== b.qualified) {
-          return a.qualified ? -1 : 1;
-        }
-        return summaryValueOf(b) - summaryValueOf(a);
-      });
-    return new Map(ranked.map((sp, index) => [sp.projection.playerId, index + 1]));
-  });
+  overallRanks: Signal<Map<number, number>> = computed(() =>
+    this.rows.overallRanks(this.scoredProjections(), this.playerMap(), this.scoringType()),
+  );
 
   /**
    * Whether the # column carries two numbers: the row's place on screen, and the ranking in
@@ -730,11 +565,9 @@ export class PlayerProjectionsTableComponent implements OnInit {
       this.filteredAndSortedProjections().length < this.overallRanks().size,
   );
 
-  positionRanks: Signal<Map<number, number>> = computed(() => {
-    return new Map(
-      this.filteredAndSortedProjections().map((sp, i) => [sp.projection.playerId, i + 1]),
-    );
-  });
+  positionRanks: Signal<Map<number, number>> = computed(() =>
+    this.rows.positionRanks(this.filteredAndSortedProjections()),
+  );
 
   /**
    * The player type whose own places the # column is currently showing, if any: the rows are that
@@ -748,21 +581,13 @@ export class PlayerProjectionsTableComponent implements OnInit {
     if (!this.rankingEnabled || !this.rankingControls()) {
       return null;
     }
-    if (this.sortColumn() !== 'summary' || this.sortDirection() !== 'desc') {
-      return null;
-    }
-    const shown = this.filteredAndSortedProjections();
-    const type = shown[0]?.projection.type;
-    if (!type || !isHandRanked(this.manualRanking(), type)) {
-      return null;
-    }
-    let total = 0;
-    for (const entry of this.scoredProjections()) {
-      if (entry.projection.type === type) {
-        total += 1;
-      }
-    }
-    return shown.length === total && shown.every((sp) => sp.projection.type === type) ? type : null;
+    return this.rows.rankableType(
+      this.filteredAndSortedProjections(),
+      this.scoredProjections(),
+      this.sortColumn(),
+      this.sortDirection(),
+      this.manualRanking(),
+    );
   });
 
   /** Puts a player at a place among his own type, from the # column. */
@@ -797,88 +622,40 @@ export class PlayerProjectionsTableComponent implements OnInit {
 
   private readonly playerMap = computed(() => new Map(this.players().map((p) => [p.id, p])));
 
-  /**
-   * The pool in value order, whatever the table is sorted by. Tiers are a property of the
-   * projection, not of the current view, so sorting the table by hits must not re-cut them.
-   * Matches ProjectionRankingService.rankOverall's order (qualified first, then value).
-   */
-  private readonly rankedByValue = computed<ScoredProjection[]>(() => {
-    const valueOf = this.summaryValueResolver();
-    return [...this.scoredProjections()].sort((first, second) => {
-      if (first.qualified !== second.qualified) {
-        return first.qualified ? -1 : 1;
-      }
-      return valueOf(second) - valueOf(first);
-    });
-  });
-
-  /**
-   * Tier lists per position, from the table's own scoring so an edit moves a player between tiers
-   * as soon as it lands. Empty while the feature is off, which leaves every chip and divider out.
-   */
-  private readonly tiers = computed<Map<TierPosition, PositionTiers>>(() => {
-    if (!environment.tiersEnabled) {
-      return new Map();
-    }
-    return this.tierService.tiersByPosition({
-      ranked: this.rankedByValue(),
-      players: this.playerMap(),
-      scoringType: this.scoringType(),
-      leagueSize: this.leagueSize(),
-      rosterSlots: this.rosterSlots(),
-    });
-  });
+  /** Tier lists per position; see `ProjectionsTableRows.tiers`. */
+  private readonly tiers = computed<Map<TierPosition, PositionTiers>>(() =>
+    this.rows.tiers(
+      {
+        scored: this.scoredProjections(),
+        players: this.playerMap(),
+        scoringType: this.scoringType(),
+        leagueSize: this.leagueSize(),
+        rosterSlots: this.rosterSlots(),
+      },
+      environment.tiersEnabled,
+    ),
+  );
 
   /** A tier chip per visible player, for the filtered position or else his strongest one. */
-  readonly tierBadges = computed<Map<number, TierBadge>>(() => {
-    const tiers = this.tiers();
-    if (tiers.size === 0) {
-      return new Map();
-    }
-    const position = this.tierService.tierPositionForFilter(this.positionFilter());
-    const badges = new Map<number, TierBadge>();
-    for (const scoredProjection of this.visibleProjections()) {
-      const playerId = scoredProjection.projection.playerId;
-      const badge = this.tierService.badgeFor(playerId, tiers, position);
-      if (badge) {
-        badges.set(playerId, badge);
-      }
-    }
-    return badges;
-  });
+  readonly tierBadges = computed<Map<number, TierBadge>>(() =>
+    this.rows.tierBadges(this.tiers(), this.positionFilter(), this.visibleProjections()),
+  );
 
-  /**
-   * Which visible rows open a new tier, keyed by player. A divider only means anything when the
-   * rows below it are that position's ranked list and nothing else: any other sort, a team filter
-   * or a search leaves gaps in the order, and a line drawn across those would claim a cliff that
-   * is not on screen.
-   */
-  readonly tierDividers = computed<Map<number, number>>(() => {
-    const tiers = this.tiers();
-    const position = this.tierService.tierPositionForFilter(this.positionFilter());
-    const orderedByValue = this.sortColumn() === 'summary' && this.sortDirection() === 'desc';
-    if (
-      tiers.size === 0 ||
-      position === null ||
-      !orderedByValue ||
-      this.teamFilter() !== 'ALL' ||
-      this.searchTerm().trim() !== '' ||
-      this.pickedPlayerIds().length > 0
-    ) {
-      return new Map();
-    }
-    const tierByPlayerId = tiers.get(position)!.tierByPlayerId;
-    const dividers = new Map<number, number>();
-    let previous: number | null = null;
-    for (const scoredProjection of this.visibleProjections()) {
-      const tier = tierByPlayerId.get(scoredProjection.projection.playerId);
-      if (tier !== undefined && tier !== previous) {
-        dividers.set(scoredProjection.projection.playerId, tier);
-      }
-      previous = tier ?? null;
-    }
-    return dividers;
-  });
+  /** Which visible rows open a new tier; see `ProjectionsTableRows.tierDividers`. */
+  readonly tierDividers = computed<Map<number, number>>(() =>
+    this.rows.tierDividers(
+      this.tiers(),
+      {
+        positionFilter: this.positionFilter(),
+        sortColumn: this.sortColumn(),
+        sortDirection: this.sortDirection(),
+        team: this.teamFilter(),
+        term: this.searchTerm(),
+        pickedPlayerIds: this.pickedPlayerIds(),
+      },
+      this.visibleProjections(),
+    ),
+  );
 
   /** Rank, name, the active stat columns and the summary — what a divider row has to span. */
   readonly columnCount = computed(
@@ -927,7 +704,7 @@ export class PlayerProjectionsTableComponent implements OnInit {
   }
 
   private roundStat(value: number, key: DecimalStatKey): number {
-    return parseFloat(value.toFixed(this.readableDecimals()[key]));
+    return this.rows.roundStat(value, key, this.readableDecimals());
   }
 
   onRowFocusIn(playerId: number): void {

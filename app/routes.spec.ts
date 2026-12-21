@@ -57,6 +57,7 @@ describe('routes.ts', () => {
       '/account',
       '/fa-scout',
       '/drafts/:id/summary',
+      '/projections/:board/draft',
     ]);
   });
 });

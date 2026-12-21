@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
-import { authGuard } from './guards/auth.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
@@ -61,25 +60,16 @@ export const routes: Routes = [
   servedByReact('draft-analysis'),
   // The projections list is React's now (app/routes/projections), signed in as it was here.
   servedByReact('projections'),
-  {
-    path: 'projections/new',
-    loadComponent: () =>
-      import('./projection-create/projection-create').then((m) => m.ProjectionCreateComponent),
-    canActivate: [authGuard],
-  },
+  // The new-projection page is React's now (app/routes/projection-create), signed in as it was
+  // here.
+  servedByReact('projections/new'),
   // Where a board's one draft used to live. A board holds no draft any more, so an old link
   // opens the setup for a new draft against it — which saves nothing until it is confirmed.
-  {
-    path: 'projections/:board/draft',
-    redirectTo: 'draft/new/board/:board',
-    pathMatch: 'full',
-  },
-  {
-    path: 'projections/:id',
-    loadComponent: () =>
-      import('./draft-projection/draft-projection').then((m) => m.DraftProjectionComponent),
-    canActivate: [authGuard],
-  },
+  // React's too (app/routes/board-draft), which sends it on to the setup, query and fragment and
+  // all.
+  servedByReact('projections/:board/draft'),
+  // The projection editor is React's now (app/routes/draft-projection), signed in as it was here.
+  servedByReact('projections/:id'),
   // Public and unguarded on purpose: a share link has to open for someone who has never signed
   // in — that is the whole point of it. nginx serves crawlers an Open Graph document for this
   // path instead, so a posted link unfurls as the projection rather than the site.

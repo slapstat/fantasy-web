@@ -5,6 +5,8 @@ import { createRoutesStub, useLocation } from 'react-router';
 /** Where a spec's router stands: the path, query and fragment of the page shown. */
 export interface Where {
   current: string;
+  /** The state the navigation there carried (`navigate(…, { state })`), null for none. */
+  state: unknown;
 }
 
 /**
@@ -13,10 +15,11 @@ export interface Where {
  * router went.
  */
 export function renderAt(element: ReactElement, path = '/'): RenderResult & { where: Where } {
-  const where: Where = { current: path };
+  const where: Where = { current: path, state: null };
   function Page() {
     const location = useLocation();
     where.current = location.pathname + location.search + location.hash;
+    where.state = location.state;
     return element;
   }
   const Stub = createRoutesStub([{ path: '*', Component: Page }]);

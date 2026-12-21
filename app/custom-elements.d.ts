@@ -98,6 +98,18 @@ declare module 'react' {
       'app-roster-slots-editor': CustomElement;
       'app-stat-weights-editor': CustomElement;
       'app-draft-start': CustomElement;
+      'app-draft-projection': CustomElement;
+      'app-projection-create': CustomElement;
+      'app-starting-point-preview': CustomElement;
+      'app-player-projections-table': CustomElement;
+      'app-stat-input': CustomElement;
+      'app-toi-input': CustomElement;
+      'app-position-menu': CustomElement;
+      'app-decimals-menu': CustomElement;
+      'app-ranking-menu': CustomElement;
+      'app-full-season-dialog': CustomElement;
+      'app-offseason-data-notice': CustomElement;
+      'app-player-pool-notice': CustomElement;
       'app-draft-mode': CustomElement;
       'app-draft-setup': CustomElement;
       'app-draft-available-panel': CustomElement;

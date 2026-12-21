@@ -11,7 +11,6 @@ import {
   peekPendingProjection,
 } from '../../../src/app/services/pending-projection';
 import { freeProjectionName } from '../../../src/app/services/projection-name';
-import { loadWithState } from '../../coexistence/load-with-state';
 import { HttpError } from '../../http/http-error';
 import {
   copyFromShare,
@@ -169,8 +168,8 @@ export default function Projections() {
    * Takes a copy of a followed projection and opens it ready to be renamed, exactly as the
    * button in the editor does. It goes through the share token rather than the projection's id,
    * because a copy is of what is published now and a follow may be a moment behind it. The
-   * editor is Angular's, so the rename rides to it in the history entry's state
-   * (`coexistence/load-with-state.ts`), where Angular's router reads it.
+   * rename rides to the editor in the navigation's state (`draft-projection/rename-intent.ts`),
+   * which the editor spends on arrival.
    */
   const createCopy = (projection: ProjectionSummaryResponse) => {
     const origin = projection.origin;
@@ -184,7 +183,9 @@ export default function Projections() {
           return;
         }
         setCopyingFollow(null);
-        loadWithState(`/projections/${encodeURIComponent(copy.id)}`, { [RENAME_ON_OPEN]: true });
+        void navigate(`/projections/${encodeURIComponent(copy.id)}`, {
+          state: { [RENAME_ON_OPEN]: true },
+        });
       },
       (error: unknown) => {
         if (!alive.current) {

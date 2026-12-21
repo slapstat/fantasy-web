@@ -1,0 +1,410 @@
+/* src/app/projection-create/projection-create.css, rule for rule, with one rule's class doubled
+   (at the end). It has no `:host` rule, so `<app-projection-create>` carries no class. The
+   `.preview-card` and `.preview-note` rules style nothing, as they styled nothing in Angular:
+   those elements are the preview's (`shared/starting-point-preview/`), whose own stylesheet
+   draws them, and Angular's scoping kept this page's copies off them as the module's does. */
+
+.projection-create {
+  /* Wide enough for the preview to be the table it previews. The editor runs to the wide page
+     width and the 760px this page used cut the stat columns off behind a scrollbar; the form does
+     not want the room (the name field is capped at 380px and the cards are a grid), so the narrow
+     width (1100px) is where the table gains columns without the fields being stranded. */
+  max-width: var(--page-width-narrow);
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-primary);
+}
+
+.page-header h1 {
+  margin: 0 0 var(--space-5);
+  color: var(--color-primary);
+}
+
+/* The page is four sections, and what says so is the room above each title more than the title
+   itself: four times what sits under it, so a title belongs to what follows it and not to the
+   end of what came before. */
+.field {
+  margin-bottom: var(--space-6);
+}
+
+/* A fieldset, so the cards are one radio group the arrow keys can walk. Stripped of the frame
+   the browser gives one, so it lays out like the fields around it. */
+.starting {
+  /* The browser's 2px side margins too, or the legend and the cards sit 2px right of "Name". */
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* "Name" labels one input; the three titles below it each head a section. At one size and one
+   grey they read alike, and as quiet as the cards' "Updated 8 hours ago" — under card names that
+   outweighed them. Both take the page's navy; only the titles take the step up in size. The
+   labels of the two functions under the cards (share-import.css, spreadsheet-import-button.css)
+   stay small and grey on purpose: they are ways into a section, not sections. */
+.field > label {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  margin-bottom: 0.4rem;
+}
+
+.section-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--color-primary);
+}
+
+.field-label-row .section-title {
+  margin-bottom: 0;
+}
+
+.field input[type='text'] {
+  width: 100%;
+  max-width: 380px;
+  font-size: var(--text-sm);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+}
+
+.field input[type='text'].invalid {
+  border-color: var(--color-error);
+}
+
+.field-error {
+  margin: 0.3rem 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-error);
+}
+
+.field input[type='text']:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+/* The segmented control and the cards under it are the draft picker's (draft-start.css), which
+   asks the same question of the same three groups. Component styles are scoped, so they are
+   repeated here rather than imported — the same trade the preview table below makes.
+
+   The pill itself is the table toolbar's (player-projections-table.css). Four copies of it live
+   in the app now; it has earned a place in styles.css, which is a cleanup of its own. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.kind {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 0.9rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.kind:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* A white pill on a near-white track is a weak signal on its own; the border and the heavier
+   weight are what make the picked option legible at a glance. */
+.kind[aria-pressed='true'] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  padding: calc(0.3rem - 1px) calc(0.9rem - 1px);
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The count is what keeps the two kinds not open honest: "Your projection 0" says there is
+   nothing there before anyone presses it. */
+.kind-count {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-subtle);
+}
+
+.panel {
+  margin-top: var(--space-3);
+}
+
+.group-empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.rows {
+  display: grid;
+  /* 20rem rather than 16: at 1100px the narrower track fits four cards across, which leaves a
+     board's name and its "updated" line fighting for about 270px. Three is the width these rows
+     were written for, and it still falls to two on a narrow window. */
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The follow field sits straight under the followed boards' cards. Without a gap its label read
+   as the last card's caption rather than a field of its own. The spreadsheet import is the same
+   case: it makes a board rather than being one, so it stands as far off the cards. */
+.rows + app-share-import,
+.rows + app-spreadsheet-import-button {
+  display: block;
+  margin-top: var(--space-5);
+}
+
+.row {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.row:hover {
+  border-color: var(--color-border-strong);
+}
+
+.row--selected {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+/* The whole card is the label, so the name selects it as the radio does. */
+.row-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.75rem 0.8rem;
+  cursor: pointer;
+}
+
+.row-choice input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  transition:
+    background var(--transition),
+    color var(--transition);
+}
+
+/* A board from a spreadsheet wears the colour spreadsheets are known by, until it is the pick. */
+.row-icon--spreadsheet {
+  color: var(--color-success);
+}
+
+.row--selected .row-icon {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.row-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.2rem var(--space-2);
+  min-width: 0;
+}
+
+.row-name {
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.row-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+/* Closer to the preview than the other sections are to each other: these settings are what the
+   preview under them is scored by. */
+.league {
+  margin-bottom: var(--space-5);
+}
+
+.league .section-title {
+  margin-bottom: 0.1rem;
+}
+
+.field-hint {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.preview {
+  margin-bottom: var(--space-5);
+}
+
+/* The table shell mirrors the editor's (player-projections-table.css), the same way the shared
+   page does: the header and the rows are literally the editor's components, and component styles
+   are scoped, so the shell around them is repeated rather than imported.
+
+   The scrolling box has to be called `.table-wrapper` and nothing else: the rules that pin the
+   rank, player and total columns while the stats scroll under them live in styles.css, keyed on
+   that class. Under any other name the preview renders the same table with none of it stuck —
+   which is what it did, and why the total scrolled out of sight in the one place the preview is
+   read for. The card around it carries the border and the padding the editor gets from its
+   .table-section, so the table isn't flush against its own frame. */
+.preview-card {
+  /* A step tighter than the editor's --space-5: this table sits in a 1100px column rather than
+     the editor's full width, and every pixel of padding is a pixel of stats the preview can't
+     show. */
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.preview-card .table-wrapper {
+  overflow-x: auto;
+}
+
+.preview-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.preview-card tbody tr:nth-child(even) {
+  background: var(--color-surface-alt);
+}
+
+/* The hover highlight isn't optional once the columns are pinned: styles.css repaints the pinned
+   cells' own opaque backgrounds on :hover, so without the row behind them following, hovering
+   lights three cells out of twelve. The editor's table sets the same rule for the same reason. */
+.preview-card tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+/* A locked starting point keeps its place and its weight; only the gold edge says it is not
+   yours yet. Faded it would read as broken, and hidden it would sell nothing. */
+.row--locked {
+  border-color: color-mix(in srgb, var(--color-gold) 55%, var(--color-border));
+  background: color-mix(in srgb, var(--color-gold) 6%, var(--color-surface));
+}
+
+.row--locked.row--selected {
+  border-color: var(--color-gold);
+}
+
+.row--locked .row-icon {
+  color: var(--color-gold-strong);
+}
+
+/* Checked, the tile turns navy, and the dark gold that reads on the pale tile sinks into it
+   (about 2:1). The light gold holds about 7:1 there. */
+.row--locked.row--selected .row-icon {
+  color: var(--color-gold);
+}
+
+.preview-note {
+  margin: 0.4rem 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.create-button {
+  margin-top: var(--space-5);
+  /* The locked starting point puts a link in this slot rather than a button, and a link that
+     looks like a link in the page's primary position reads as a footnote. */
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  /* Two cards across do not fit a phone. */
+  .rows {
+    grid-template-columns: 1fr;
+  }
+
+  /* The pill takes the full width and splits it three ways; the count drops under the name,
+     since "Your projection 4" on one line does not fit a third of a phone. */
+  .segmented {
+    display: flex;
+  }
+
+  .kind {
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0.35rem 0.3rem;
+    font-size: var(--text-xs);
+  }
+
+  .kind[aria-pressed='true'] {
+    padding: calc(0.35rem - 1px) calc(0.3rem - 1px);
+  }
+}
+
+/* The corners again, the class twice: Angular's `[_ngcontent]` attribute made `.kind` weigh more
+   than `button:focus-visible` in styles.css, whose small radius a focused pill would otherwise
+   take in place of its own. */
+.kind.kind {
+  border-radius: var(--radius-pill);
+}

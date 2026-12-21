@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
   sharedRows: vi.fn(),
   peek: vi.fn(),
   clearPending: vi.fn(),
-  loadWithState: vi.fn(),
 }));
 
 vi.mock('../../projections/projection-api', async (original) => ({
@@ -42,7 +41,6 @@ vi.mock('../../../src/app/services/pending-projection', () => ({
   peekPendingProjection: mocks.peek,
   clearPendingProjection: mocks.clearPending,
 }));
-vi.mock('../../coexistence/load-with-state', () => ({ loadWithState: mocks.loadWithState }));
 // The dialog stands in for itself, as ng-mocks would mock it: which board it was opened on.
 vi.mock('./share-parts', () => ({
   ShareDialog: ({ projectionId }: { projectionId: string }) => (
@@ -293,22 +291,19 @@ describe('Projections', () => {
     });
 
     it('copies a followed projection from its share token and opens it ready to be renamed', async () => {
-      const { container } = await renderWithImports();
+      const { container, where } = await renderWithImports();
       await userEvent.click(segments(container)[1]);
 
       await fromMenu('f1', 'Create a copy');
 
       expect(mocks.copyFromShare).toHaveBeenCalledWith('tok123');
-      await waitFor(() =>
-        expect(mocks.loadWithState).toHaveBeenCalledWith('/projections/copy9', {
-          [RENAME_ON_OPEN]: true,
-        }),
-      );
+      await waitFor(() => expect(where.current).toEqual('/projections/copy9'));
+      expect(where.state).toEqual({ [RENAME_ON_OPEN]: true });
     });
 
     it('says so when the link behind a follow has gone, and copies nothing', async () => {
       mocks.copyFromShare.mockRejectedValue(new HttpError(404, '/api/v1/projections/copies'));
-      const { container } = await renderWithImports();
+      const { container, where } = await renderWithImports();
       await userEvent.click(segments(container)[1]);
 
       await fromMenu('f1', 'Create a copy');
@@ -317,7 +312,7 @@ describe('Projections', () => {
         expect(notifyError).toHaveBeenCalledWith('That share link is no longer active.'),
       );
       expect(notifyError).toHaveBeenCalledOnce();
-      expect(mocks.loadWithState).not.toHaveBeenCalled();
+      expect(where.current).toEqual('/projections');
       // No copy is left under way: a second press asks again. The menu is still open, as
       // Angular's is: a menu item that fails leaves it where it was.
       pressItem('Create a copy');
