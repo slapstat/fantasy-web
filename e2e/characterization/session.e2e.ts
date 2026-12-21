@@ -59,6 +59,17 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL('/privacy');
   });
 
+  test('a query key named after a method of Object rides along in returnUrl like any other', async ({
+    page,
+  }) => {
+    await page.goto('/home?constructor=x&toString=1&a=1&constructor=y');
+    // Angular gathers a repeated key's values at its first place.
+    await expect(page).toHaveURL(
+      '/login?returnUrl=%2Fhome%3Fconstructor%3Dx%26constructor%3Dy%26toString%3D1%26a%3D1',
+    );
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  });
+
   test('signing in finishes on returnUrl, as a new history entry', async ({ page }) => {
     const who = persona('user', 'flow-sign-in');
     await page.goto('/login?returnUrl=%2Fprojections%3Fa%3D1');

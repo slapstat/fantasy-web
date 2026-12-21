@@ -52,6 +52,18 @@ describe('the old payment addresses', () => {
     );
   });
 
+  // Angular's router holds the query in an object it asks `Object.hasOwn` of, so these are keys
+  // like any other there.
+  it('carries a query key named after a method of Object like any other', async () => {
+    const Stub = stub();
+
+    render(<Stub initialEntries={['/pricing?constructor=x&toString=1&checkout=success']} />);
+
+    expect((await screen.findByText(/\/premium/)).textContent).toBe(
+      'PUSH /premium?constructor=x&toString=1&checkout=success',
+    );
+  });
+
   // Back from /premium would come back here, and be sent on again.
   it('takes the place of the address when the page was opened at it', async () => {
     window.history.replaceState(null, '', '/account/?checkout=success#plans');

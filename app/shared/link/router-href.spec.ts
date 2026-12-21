@@ -57,6 +57,58 @@ describe('routerUrl', () => {
     expect(routerUrl(at('/x'), '#a%20b')).toBe('/x#a%20b');
     expect(routerUrl(at('/x'), '#a b')).toBe('/x#a%20b');
   });
+
+  // Angular gathers the query into an object and asks `Object.hasOwn` whether a key came before,
+  // so a key named after a method every object has is a key like any other.
+  it("keeps a key named after a method of Object's as any other key", () => {
+    expect(routerUrl(at('/home?constructor=x'), '')).toBe('/home?constructor=x');
+    expect(routerUrl(at('/home?toString=1'), '')).toBe('/home?toString=1');
+    expect(routerUrl(at('/home?hasOwnProperty=1'), '#f')).toBe('/home?hasOwnProperty=1#f');
+    expect(routerUrl(at('/home?valueOf=1&isPrototypeOf=2&__defineGetter__=3'), '')).toBe(
+      '/home?valueOf=1&isPrototypeOf=2&__defineGetter__=3',
+    );
+  });
+
+  it('gathers the values of a repeated key named after a method of Object', () => {
+    expect(routerUrl(at('/home?constructor=x&constructor=y'), '')).toBe(
+      '/home?constructor=x&constructor=y',
+    );
+    expect(routerUrl(at('/home?a=1&constructor=x&a=2'), '')).toBe('/home?a=1&a=2&constructor=x');
+  });
+
+  // Angular's object takes a key named `__proto__` through the prototype setter, which ignores a
+  // string, so the key never reaches the URL it writes.
+  it('drops a key named __proto__, as Angular does', () => {
+    expect(routerUrl(at('/home?__proto__=x'), '#f')).toBe('/home#f');
+    expect(routerUrl(at('/home?__proto__'), '')).toBe('/home');
+    expect(routerUrl(at('/home?a=1&__proto__=x&__proto__=y&b=2'), '')).toBe('/home?a=1&b=2');
+    expect(routerUrl(at('/home?%5F%5Fproto%5F%5F=x'), '')).toBe('/home');
+  });
+
+  it("orders keys that read as integers first, as Angular's object does", () => {
+    expect(routerUrl(at('/home?2=x&b=1&1=y&b=3'), '')).toBe('/home?1=y&2=x&b=1&b=3');
+    expect(routerUrl(at('/home?b=1&01=c&1=d&-1=e'), '')).toBe('/home?1=d&b=1&01=c&-1=e');
+  });
+
+  it('skips an empty part between ampersands', () => {
+    expect(routerUrl(at('/home?&a=1'), '')).toBe('/home?a=1');
+    expect(routerUrl(at('/home?a&&b'), '')).toBe('/home?a=&b=');
+    expect(routerUrl(at('/home?a=1&'), '')).toBe('/home?a=1');
+  });
+
+  // Angular's parser reads a key up to the first `=`, `?`, `&` or `#`, and stops where it finds no
+  // key: what follows, the fragment included, is not in the URL it writes.
+  it('stops at an empty key, dropping the rest of the query and the fragment', () => {
+    expect(routerUrl(at('/home?=x'), '')).toBe('/home');
+    expect(routerUrl(at('/home?='), '#frag')).toBe('/home');
+    expect(routerUrl(at('/home?a=1&=x&b=2'), '#frag')).toBe('/home?a=1');
+    expect(routerUrl(at('/home?a=1&=&b=2'), '')).toBe('/home?a=1');
+  });
+
+  it('ends a key at a question mark and stops there, though a value may hold one', () => {
+    expect(routerUrl(at('/home?a?b=1'), '#frag')).toBe('/home?a=');
+    expect(routerUrl(at('/home?a=1?b=2'), '')).toBe('/home?a=1%3Fb%3D2');
+  });
 });
 
 // Each expected href is what Angular's `[routerLink]="path"` writes for the same string.
