@@ -12,9 +12,8 @@ import {
   ScoringStatKey,
   SKATER_SCORING_STAT_KEYS,
 } from '../models/stat-key.model';
-import { STAT_LABELS } from '../pipes/stat-label.pipe';
-import { STAT_FULL_NAMES } from '../pipes/stat-tooltip.pipe';
-import { FreeAgent } from '../services/streamer-planner-free-agents.service';
+import { STAT_FULL_NAMES, STAT_LABELS } from '../pipes/stat-names';
+import { FreeAgent } from '../services/streamer-planner-free-agents';
 import { DropRoom, fitsDrop, fitsRoom, NightRoom } from './planner-lineup';
 
 /** The skater position groups, in the order a lineup lists them. */
