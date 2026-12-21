@@ -315,7 +315,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
 | 8 | Streamer Planner | `/streamer-planner` | |
-| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | in review |
+| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | in review (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
 | 11 | Draft (on React by June) | `/draft` `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
