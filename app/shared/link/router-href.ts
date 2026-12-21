@@ -25,7 +25,8 @@ export function routerHref(
  * The address Angular's router gives a guard as `state.url` for a URL the browser asked for: each
  * part decoded and written again by Angular's URL serializer, so `a%20b` and `a+b` in the query
  * both come out `a%20b`, a repeated query key stays repeated, and a trailing slash is dropped as
- * Angular's `Location` drops it. `fragment` is the `#…` part, or empty for none.
+ * Angular's `Location` drops it. `fragment` is the `#…` part, or empty for none; it is left out
+ * where Angular stops reading the query before its end, as Angular's parser leaves it out.
  */
 export function routerUrl(url: URL, fragment: string): string {
   let path = url.pathname;
@@ -36,18 +37,62 @@ export function routerUrl(url: URL, fragment: string): string {
     .split('/')
     .map((segment) => encodeSegment(decodeOrKeep(segment)))
     .join('/');
-  // Gathered into an object as Angular's parser gathers them, so the keys come out in its order:
-  // a repeated key's values together, at its first place, and keys that read as integers first.
-  const params: Record<string, string[]> = {};
-  for (const [key, value] of url.searchParams) {
-    params[key] ??= [];
-    params[key].push(value);
+  const { query, complete } = routerQuery(url.search);
+  const hash = fragment.startsWith('#') ? fragment.slice(1) : fragment;
+  const tail = fragment && complete ? '#' + encodeURI(decodeOrKeep(hash)) : '';
+  return path + (query ? '?' + query : '') + tail;
+}
+
+/**
+ * A query, `?…` or empty, as Angular's router reads it (`DefaultUrlSerializer.parse`) and writes it
+ * again, without the `?`. A key runs to the first `=`, `?`, `&` or `#`, a value to the first `&` or
+ * `#`, and a `+` in either is a space. A repeated key's values are gathered at its first place, and
+ * keys that read as integers come first, as in the object Angular gathers them into. Reading stops
+ * at a part with no key (`=x`) or a key ended by a `?`: Angular drops the rest of the query and the
+ * fragment, and `complete` is false. A key named `__proto__` is dropped, as Angular's object takes
+ * it through the prototype setter, which ignores a string. A malformed escape is kept as written,
+ * where Angular's router gives up on the whole URL.
+ */
+export function routerQuery(search: string): {
+  readonly query: string;
+  readonly complete: boolean;
+} {
+  // A null-prototype object rather than a Map: its keys come out in the order of the plain object
+  // Angular's parser fills, integer-like keys first, with nothing to sort by hand, and with no
+  // prototype a key such as `constructor` or `toString` finds nothing inherited under its name.
+  const params = Object.create(null) as Record<string, string[]>;
+  let rest = readQueryParam(search.startsWith('?') ? search.slice(1) : search, params);
+  while (rest.startsWith('&')) {
+    rest = readQueryParam(rest.slice(1), params);
   }
   const query = Object.entries(params)
     .flatMap(([key, values]) => values.map((value) => `${encodeQuery(key)}=${encodeQuery(value)}`))
     .join('&');
-  const hash = fragment.startsWith('#') ? fragment.slice(1) : fragment;
-  return path + (query ? '?' + query : '') + (fragment ? '#' + encodeURI(decodeOrKeep(hash)) : '');
+  return { query, complete: rest === '' };
+}
+
+/** Angular's `parseQueryParam`: reads one `key=value` from the start of `rest`, and returns the rest. */
+function readQueryParam(rest: string, params: Record<string, string[]>): string {
+  const key = /^[^=?&#]+/.exec(rest)?.[0];
+  if (!key) {
+    return rest;
+  }
+  let value = '';
+  let after = rest.slice(key.length);
+  if (after.startsWith('=')) {
+    value = /^[^&#]+/.exec(after.slice(1))?.[0] ?? '';
+    after = after.slice(1 + value.length);
+  }
+  const name = decodeQuery(key);
+  if (name === '__proto__') {
+    return after;
+  }
+  if (Object.hasOwn(params, name)) {
+    params[name].push(decodeQuery(value));
+  } else {
+    params[name] = [decodeQuery(value)];
+  }
+  return after;
 }
 
 /**
@@ -70,6 +115,15 @@ function decodeOrKeep(value: string): string {
     return decodeURIComponent(value);
   } catch {
     return value;
+  }
+}
+
+/** Angular's `decodeQuery`, a `+` read as a space, keeping a malformed escape as written. */
+function decodeQuery(value: string): string {
+  try {
+    return decodeURIComponent(value.replaceAll('+', '%20'));
+  } catch {
+    return value.replaceAll('+', ' ');
   }
 }
 

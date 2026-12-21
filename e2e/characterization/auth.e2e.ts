@@ -146,6 +146,17 @@ test.describe('signed out', () => {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   });
 
+  test('the forms carry a query key named after a method of Object like any other', async ({
+    page,
+  }) => {
+    await page.goto('/login?constructor=x&hasOwnProperty=1&returnUrl=%2Fhome');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password?constructor=x&hasOwnProperty=1&returnUrl=%2Fhome',
+    );
+  });
+
   test('registering checks the password as it is typed and lands on /home unverified', async ({
     page,
   }) => {

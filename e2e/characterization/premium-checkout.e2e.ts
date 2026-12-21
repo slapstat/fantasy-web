@@ -25,9 +25,10 @@ test('the plan is read again every 2 s until the webhook has made the account Pr
   await expect(
     page.getByText('Your payment went through. Confirmation usually takes'),
   ).toBeVisible();
-  const first = await entitlementReads(who);
   // Read twice on arrival: once as the session starts (EntitlementService), once by the page.
-  expect(first).toBe(2);
+  // The notice shows without waiting for either read, so the count is waited for, not read once.
+  const first = 2;
+  await expect.poll(() => entitlementReads(who)).toBe(first);
 
   await page.clock.runFor(2_000);
   await expect.poll(() => entitlementReads(who)).toBe(first + 1);
@@ -50,7 +51,9 @@ test('after 30 s without Premium the page stops reading and says so', async ({ p
   await expect(
     page.getByText('Your payment went through. Confirmation usually takes'),
   ).toBeVisible();
-  const first = await entitlementReads(who);
+  // The two reads on arrival, waited for as above.
+  const first = 2;
+  await expect.poll(() => entitlementReads(who)).toBe(first);
 
   await page.clock.runFor(30_000);
   await expect(page.getByText("but confirmation hasn't arrived yet")).toBeVisible();
