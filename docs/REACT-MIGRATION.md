@@ -1003,8 +1003,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
 
-**Bundle.** `npm run build` with CI's placeholders: initial total **503.09 kB** raw, 132.64 kB
-transferred (the 500 kB warning budget is already exceeded by 3.09 kB). Per route, the lazy chunks
+**Bundle.** `npm run build` with CI's placeholders: initial total **503.09 kB** raw, **149.60 kB**
+gzipped (its nine files one by one, Node's default level; `ng build` estimates 132.64 kB
+transferred), so 3.36 bytes of it on disk download as one. The 500 kB warning budget is already
+exceeded by 3.09 kB. Per route, the lazy chunks
 a cold visit loads beyond the initial bundle, from
 `npx ng build --stats-json --output-path=dist/stats-build` and
 `node e2e/web/route-chunks.ts dist/stats-build/browser-stats.json` (raw kB; a chunk two routes
@@ -1052,12 +1054,14 @@ leaves for Angular, is held to the 503.09 kB alone. `npm run check:react-budget`
 (`index.html`) once for every route it opens on, a prerendered page for its own route, and keeps
 the figures in `ANGULAR_ROUTE_CHUNKS` (`scripts/check-react-budget.ts`), which its spec holds to
 this table. The figures are fixed, not read from the build: what the two apps share must not make
-room for React. It also prints the size of React Router's manifest. Every React page loads the
-manifest, with each route's module, imports and stylesheets in it: with `ssr: false` there is no
-server to answer lazy route discovery's `/__manifest`, so it carries every route, about 0.5 to
-2.3 kB each, more for a page with more modules and stylesheets. It was 5.55 kB after wave 5a and 11.60 kB with wave 4's six routes, which is what
-took the SPA page opened on `/admin` from 502.64 to 509.81 kB, over a flat ceiling of 503.09 kB
-that waves 1 to 5a held every page to.
+room for React. Every file counts its bytes on disk, as `ng build` counts its initial total,
+except React Router's manifest, which counts its weight (the manifest's weight, below).
+Every React page loads the manifest, with each route's module, imports and stylesheets in it: with
+`ssr: false` there is no server to answer lazy route discovery's `/__manifest` (React Router 8.5
+refuses `routeDiscovery: { mode: 'lazy' }` beside `ssr: false`), so it carries every route, about
+0.4 to 2.4 kB each, more for a page with more modules and stylesheets. It was 5.55 kB after wave 5a
+and 11.60 kB with wave 4's six routes, which is what took the SPA page opened on `/admin` from
+502.64 to 509.81 kB, over a flat ceiling of 503.09 kB that waves 1 to 5a held every page to.
 
 **After wave 1** (#1298), the same build: Angular's initial total is 503.71 kB raw. The request
 rules both apps share became a 585-byte chunk of their own, and the analytics chunk carries the
@@ -1106,6 +1110,38 @@ two routes. `/player-scout` loads 669.83 kB before it shows, against Angular's 7
 total and the page's 206.99 kB chunk); `/fa-scout`, which only redirects, loads the SPA page,
 451.58 kB, against the flat 503.09. `/draft-analysis` now has 1.04 kB left and `/admin` 1.34 kB:
 the next route's entry tips one of them over.
+
+**The manifest's weight.** Bytes on disk stand for the two costs code has before a page shows:
+its download, and its parse and compile. The manifest has a third of each per byte. It is one
+object literal with no function to compile, which V8 parses at 6 to 10 µs per kB against 22 to
+35 µs for the app's chunks (Node 24, `vm.SourceTextModule`, before any function compiles), and it
+writes the same chunk addresses once per route, so it gzips about 10 to 1 where code gzips 3.36
+to 1. Counted on disk it weighed three times what it costs. `check:react-budget` counts it as the
+code that downloads in as many bytes: its gzipped size times 503.09 over 149.60 (`manifestWeight`,
+with `CEILING_GZIPPED`, which the spec holds to Bundle above). An incompressible manifest would
+count for 3.36 times its bytes, so this is no discount; the check prints the manifest on disk,
+gzipped and as counted. Coolify's Traefik middleware (`gzip`) may answer with brotli or zstd;
+counted against the same files compressed the same way, the 31.66 kB of wave 7 weighs 10.27 kB
+with brotli, 11.04 with zstd and 10.31 with gzip.
+
+Measured on `master` at 5262a07 (wave 7), the build unchanged: the manifest is 31.66 kB on disk,
+3.07 kB gzipped, counted as **10.31 kB**, so every page counts 21.35 kB less: `/draft-analysis`
+515.55 kB (537.94, 22.39 left), `/admin` 513.61 (536.30, 22.69), `/verify-email` 481.89 (509.19,
+27.30), `/auth/google/callback` 481.39 (508.74, 27.35). With every route of `route-owners.json`
+on React (10 page routes, each modelled on `/whos-hot`'s entry, 2 redirects, and up to 24 more
+shared chunks in each page's list as the code splits further), the manifest comes to 55 to 81 kB
+on disk, 4.6 to 5.4 kB gzipped, counted as 15.6 to 18.2 kB: `/draft-analysis` keeps 14.5 to
+17.1 kB, `/admin` 14.8 to 17.4, and no page less. Counted on disk, nine to fourteen of today's
+pages would end over, by up to 48 kB.
+
+Compressed, React's pages compare worse than their bytes on disk say. The same build gzipped file
+by file, against Angular's initial 149.60 kB plus each route's lazy chunks gzipped: ten React
+pages load more over the wire than Angular's did (`/admin` 168.48 against 159.83 kB,
+`/draft-analysis` 170.95 against 162.69, and `/profile`, `/role-changes`, `/verify-email`,
+`/auth/google/callback`, `/premium`, `/privacy`, `/terms` and `/team-power-rankings` 2.1 to 6.7 kB
+over). React's shared code gzips 3.2 to 1 where Angular's did 3.36, and a small page carries all
+of it. The budget stays in bytes on disk, which `ng build` and the Baselines use; holding pages to
+compressed bytes would be a call of its own.
 
 **Player Scout's re-sort (wave 7).** `npm run e2e:perf` (`e2e/perf/player-scout-sort.e2e.ts`):
 signed in with a synced league, whose players set to all on the 1,000-skater fixture, from a
