@@ -83,6 +83,30 @@ describe('PopoverTriggerDirective and OpenPopovers', () => {
     expect(document.activeElement).toEqual(trigger);
   });
 
+  it('spends the Enter that closes it, so its keypress cannot click the trigger open again', () => {
+    const { button } = setup();
+    button('labelled').click();
+    const field = document.querySelector<HTMLInputElement>('#decimals')!;
+    field.focus();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+
+    field.dispatchEvent(enter);
+
+    // A browser sends no keypress after a keydown whose default is prevented, and it is the
+    // keypress that a focused button answers with a click.
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the Enter in a search box to the box', () => {
+    const { button } = setup();
+    button('labelled').click();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+
+    document.querySelector('#search')?.dispatchEvent(enter);
+
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
   it('stays open on Enter in a search box, whose list is what the user is after', () => {
     const { button } = setup();
     button('labelled').click();

@@ -58,7 +58,8 @@ export interface PopoverProps {
  *   else "Menu", and takes the focus on opening: the control marked `data-popover-initial-focus`,
  *   else the first control, else the panel itself;
  * - Escape closes it, as does Enter in a field that holds a value (a number or a text field, not
- *   a search box), and the focus goes back to the trigger when it was inside the panel; a press
+ *   a search box), whose default it prevents so the trigger it refocuses is not clicked open
+ *   again, and the focus goes back to the trigger when it was inside the panel; a press
  *   outside closes it and leaves the focus where the press put it; the focus leaving for the rest
  *   of the page closes it and is not pulled back;
  * - it follows a trigger that moves, and closes when the trigger leaves the window;

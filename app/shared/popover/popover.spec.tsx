@@ -131,6 +131,25 @@ describe('Popover and openPopovers', () => {
     await waitFor(() => expect(document.activeElement).toEqual(button('labelled')));
   });
 
+  it('spends the Enter that closes it, so its keypress cannot click the trigger open again', async () => {
+    setup();
+    await open('labelled');
+    const field = document.querySelector<HTMLInputElement>('#decimals')!;
+    act(() => field.focus());
+
+    // fireEvent answers false when the event's default was prevented. A browser sends no
+    // keypress after such a keydown, and it is the keypress a focused button answers with a click.
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(false);
+    await waitFor(() => expect(panel()).toBeNull());
+  });
+
+  it('leaves the Enter in a search box to the box', async () => {
+    setup();
+    await open('labelled');
+
+    expect(fireEvent.keyDown(document.querySelector('#search')!, { key: 'Enter' })).toBe(true);
+  });
+
   it('stays open on Enter in a search box, whose list is what the user is after', async () => {
     setup();
     await open('labelled');
