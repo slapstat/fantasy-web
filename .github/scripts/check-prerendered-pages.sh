@@ -63,6 +63,19 @@ for check in "${checks[@]}"; do
   fi
 done
 
+# A form in a served page can be sent before the page's scripts run, and the browser's own send is
+# a GET with every named field in the address: the prerendered /register put the password there.
+# A form here is sent by its script alone, so it carries method="dialog", which outside a <dialog>
+# sends nothing (auth-form.tsx).
+while IFS= read -r file; do
+  while IFS= read -r form; do
+    if ! grep -qiE '[[:space:]]method="dialog"' <<< "$form"; then
+      echo "::error::${file} has a form the browser would send itself before the scripts run: ${form} Give it method=\"dialog\"."
+      failed=1
+    fi
+  done < <(grep -oiE '<form([[:space:]][^>]*)?>' "$file" || true)
+done < <(find "$angular" "$react" -name '*.html')
+
 if [ ! -f "${angular}/index.csr.html" ]; then
   echo "::error::${angular}/index.csr.html is missing; nginx serves it for every client-rendered route."
   failed=1
@@ -76,4 +89,4 @@ fi
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi
-echo "The public pages are prerendered with their content, and both client-rendered shells exist."
+echo "The public pages are prerendered with their content, no form in them sends itself, and both client-rendered shells exist."

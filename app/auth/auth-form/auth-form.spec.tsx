@@ -356,6 +356,21 @@ describe('AuthForm error timing', () => {
     expect(field(container, 'confirmPassword').hasAttribute('maxlength')).toBe(false);
   });
 
+  // /register is prerendered, so its form is on screen before the page's scripts run. Sent by the
+  // browser then, it went as a GET with every named field in the address, the password too.
+  it('is sent by the page alone: the browser has no way to send it, and its default is stopped', async () => {
+    const { container, on } = render(false);
+    const form = container.querySelector('form')!;
+
+    // Outside a <dialog>, a form sent with method="dialog" goes nowhere.
+    expect(form.getAttribute('method')).toBe('dialog');
+
+    await userEvent.type(field(container, 'email'), 'manager@example.com');
+    await userEvent.type(field(container, 'password'), 'anything');
+    expect(fireEvent.submit(form)).toBe(false);
+    expect(on.onFormSubmit).toHaveBeenCalledOnce();
+  });
+
   it('sends the sign-in form on Enter once both fields hold something', async () => {
     const { container, on } = render(false);
 

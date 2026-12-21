@@ -182,6 +182,54 @@ test.describe('signed out', () => {
     await expect(page.getByText('Please verify your email.')).toBeVisible();
   });
 
+  test('Enter in the prerendered sign-up form before its scripts run sends nothing, and the page then signs up', async ({
+    page,
+  }) => {
+    const who = persona('user', 'flow-register-before-scripts');
+    const password = 'Password1';
+    const requested: string[] = [];
+    const documents: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      requested.push(request.url());
+      if (request.isNavigationRequest()) {
+        documents.push(`${request.method()} ${url.pathname}${url.search}`);
+      }
+    });
+    // React's scripts held back, as on a slow connection: the page is its prerendered HTML alone.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/react-assets\/.*\.js$/, async (route) => {
+      await released;
+      await route.continue();
+    });
+
+    await page.goto('/register?returnUrl=%2Fprojections', { waitUntil: 'domcontentloaded' });
+    await emailField(page).fill(who.email);
+    await passwordField(page).fill(password);
+    await passwordField(page).press('Enter');
+
+    // The page runs, on the address it was opened at. A form the browser sent itself went as a GET
+    // with every named field in the address, the password too, and reloaded the page without its
+    // return URL.
+    release();
+    await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute(
+      'href',
+      '/login?returnUrl=%2Fprojections',
+    );
+    expect(documents).toEqual(['GET /register?returnUrl=%2Fprojections']);
+    const leaked = [who.email, encodeURIComponent(who.email), password];
+    expect(requested.filter((url) => leaked.some((value) => url.includes(value)))).toEqual([]);
+
+    // What was typed is kept, and the page sends it: the confirmation first, then the account.
+    await expect(emailField(page)).toHaveValue(who.email);
+    await passwordField(page).press('Enter');
+    await expect(fieldErrors(page)).toHaveText(['Please confirm your password.']);
+    await confirmField(page).fill(password);
+    await confirmField(page).press('Enter');
+    await expect(page).toHaveURL('/projections');
+  });
+
   test('a visitor sent from a shared board is told why they need an account', async ({ page }) => {
     await page.goto('/register?reason=shared-board&returnUrl=%2Fs%2Fabc');
     await expect(page.locator('.auth-subtitle')).toHaveText(
