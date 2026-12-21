@@ -1,25 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DEFAULT_DECIMAL_SETTINGS } from '../../draft-projection/projection-settings-section/model';
 import { ScoringType } from '../../models/projection.model';
-import {
-  LOWER_IS_BETTER_SCORING_STAT_KEYS,
-  RATE_STAT_KEYS,
-  ScoringStatKey,
-} from '../../models/stat-key.model';
-import { OUT_STATUSES, tradeable } from '../trade-roster';
+import { ScoringStatKey } from '../../models/stat-key.model';
+import { tradeable } from '../trade-roster';
 import { IconComponent } from '../../shared/icon/icon';
 import { PositionChipsComponent } from '../../shared/position-chips/position-chips';
 import { TeamLogoComponent } from '../../shared/team-logo/team-logo';
 import { TooltipDirective } from '../../shared/tooltip/tooltip.directive';
-import { listingLabel } from '../lineup-role';
 import {
   formatGames,
-  formatToi,
   LineColumn,
   lineColumns,
-  LineStat,
   lineStats,
-  NO_RATE,
 } from '../../streamer-planner/planner-free-agents';
 import {
   ChangeKey,
@@ -29,26 +20,27 @@ import {
   ScoutRow,
   ScoutSort,
   ScoutSortKey,
-  statOf,
   toiPerGame,
 } from '../scout-ranking';
-/** A change since the chosen day, as a cell writes it under the figure: "+2.4", and which way. */
-export interface Delta {
-  readonly text: string;
-  readonly dir: 'up' | 'down' | 'flat';
-}
-
-/** A player's line in the league's categories, each with its change, ready to draw. */
-interface ScoutEntry {
-  readonly row: ScoutRow;
-  readonly cells: readonly { readonly stat: LineStat | null; readonly delta: Delta | null }[];
-}
-
-/** A minute a game more ice than the chosen day's line gave him: a role, not a rounding. */
-const MORE_ICE_SECONDS = 60;
-
-/** The gains that wear the wash: the medal on the best pickups, as the planner's list gives three. */
-export const TOP_GAINS = 3;
+// The table's pure helpers live in scout-table-cells.ts, which React's table reads too.
+import {
+  availabilityTag,
+  Delta,
+  deltaStat,
+  direction,
+  formatIceChange,
+  injuryTag,
+  isNil,
+  lineupTag,
+  MORE_ICE_SECONDS,
+  onWaivers,
+  ownerTag,
+  pickable,
+  ScoutEntry,
+  signed,
+  TOP_GAINS,
+  toiNow,
+} from './scout-table-cells';
 
 /**
  * Every player on the page in one list, skaters and goalies: the planner's free-agent table, the
@@ -58,14 +50,6 @@ export const TOP_GAINS = 3;
  * has chosen, one figure a row. The order is the page's to say: a heading asks for it, and the
  * page sorts the whole list before cutting it into pages.
  */
-/** ESPN spells its statuses out; the tag wears Yahoo's short forms for both platforms. */
-const INJURY_LABELS: Readonly<Record<string, string>> = {
-  DAY_TO_DAY: 'DTD',
-  OUT: 'O',
-  INJURY_RESERVE: 'IR',
-  SUSPENSION: 'SUSP',
-};
-
 @Component({
   selector: 'app-scout-table',
   imports: [IconComponent, PositionChipsComponent, TeamLogoComponent, TooltipDirective],
@@ -324,9 +308,7 @@ export class ScoutTableComponent {
     return `Ranked ${row.thenRank} of these players on the chosen day, ${row.rank} today`;
   }
 
-  toiNow(row: ScoutRow): string {
-    return formatToi(toiPerGame(row.line));
-  }
+  readonly toiNow = toiNow;
 
   deltaToi(row: ScoutRow): Delta | null {
     const now = toiPerGame(row.line);
@@ -339,30 +321,12 @@ export class ScoutTableComponent {
   }
 
   /** The change in a category since the day, in the category's own precision and sense. */
-  deltaStat(row: ScoutRow, key: ScoringStatKey): Delta | null {
-    if (!row.then || !row.scout.thenProjected.has(key)) {
-      return null;
-    }
-    const now = statOf(row.line, key);
-    const then = statOf(row.then, key);
-    if (now === null || then === null) {
-      return null;
-    }
-    const change = now - then;
-    if (key === 'toi') {
-      return { text: formatIceChange(change), dir: direction(change, MORE_ICE_SECONDS) };
-    }
-    const delta = signed(change, statDigits(key, now));
-    // Fewer goals against is the better way; the colour follows the sense of the stat.
-    return LOWER_IS_BETTER_SCORING_STAT_KEYS.has(key) ? flipped(delta) : delta;
-  }
+  readonly deltaStat = deltaStat;
 
   // --- The gain ---------------------------------------------------------------------------------
 
   /** Whether the row is a player the user could pick up: one the league has available. */
-  pickable(row: ScoutRow): boolean {
-    return row.scout.owner === null;
-  }
+  readonly pickable = pickable;
 
   /** Whether the row is a trade the lineup column prices: another team's player, a drop chosen. */
   isTrade(row: ScoutRow): boolean {
@@ -443,46 +407,19 @@ export class ScoutTableComponent {
 
   // --- The player cell ---------------------------------------------------------------------------
 
-  onWaivers(row: ScoutRow): boolean {
-    return row.player.availability === 'WAIVERS';
-  }
+  readonly onWaivers = onWaivers;
 
-  /**
-   * The mark a pickable row wears: "Waivers" only, since a claim changes what the reader does
-   * next. A free agent wears none: on a list that also holds taken players, the taken ones step
-   * back a tone and carry their team's name, which already sets the free apart, and a green "FA"
-   * on top of that was a third saying of the same thing.
-   */
-  availabilityTag(row: ScoutRow): string | null {
-    return this.pickable(row) && this.onWaivers(row) ? 'Waivers' : null;
-  }
+  /** The mark a pickable row wears: "Waivers" only, since a claim changes what the reader does. */
+  readonly availabilityTag = availabilityTag;
 
   /** Where today's lineup page lists him, `F2 · PP1`; null when it gives him no role. */
-  lineupTag(row: ScoutRow): string | null {
-    return listingLabel(row.scout.lineup);
-  }
+  readonly lineupTag = lineupTag;
 
-  /**
-   * The platform's injury status in a few letters, `IR` or `DTD`, with whether it keeps him out;
-   * null for a healthy player. An injured player is usually off the lineup page too, so without
-   * this his row said nothing at all about why a top-six forward carries no role.
-   */
-  injuryTag(row: ScoutRow): { label: string; out: boolean } | null {
-    const status = row.scout.injuryStatus?.trim().toUpperCase();
-    if (!status) {
-      return null;
-    }
-    return { label: INJURY_LABELS[status] ?? status, out: OUT_STATUSES.has(status) };
-  }
+  /** The platform's injury status in a few letters, `IR` or `DTD`, with whether it keeps him out. */
+  readonly injuryTag = injuryTag;
 
-  /**
-   * Who holds him, for a list of more than the wire: the team's name, the user's own included.
-   * It read "Mine" there once, and "Mine" beside a column of team names looked like one more
-   * team; the template marks the user's own by look instead.
-   */
-  ownerTag(row: ScoutRow): string {
-    return row.scout.owner?.teamName ?? 'FA';
-  }
+  /** Who holds him, for a list of more than the wire: the team's name, the user's own included. */
+  readonly ownerTag = ownerTag;
 
   /** Whether the list has anyone to pick up: only then is another team's player the one to recede. */
   private readonly anyPickable = computed(() => this.rows().some((row) => this.pickable(row)));
@@ -497,61 +434,5 @@ export class ScoutTableComponent {
     return owner !== null && !owner.mine && this.anyPickable();
   }
 
-  isNil(stat: LineStat): boolean {
-    return stat.value === NO_RATE || Number(stat.value) === 0;
-  }
-}
-
-/**
- * A change written with its sign to so many decimals. One that rounds to nothing is a bare "0" in
- * the flat tone: a figure that was measured and did not move. It was written as nothing until
- * 2026-11-19, which left a blank saying either that or "there is no line to compare with", two
- * different things a reader cannot tell apart; now only the second is blank (Alexander,
- * 2026-11-19). The nought carries no sign and no decimals, in every column, because it is a state
- * and not a measurement: "0.00" under a z-score reads as a change too small to print.
- */
-function signed(change: number, digits: number): Delta {
-  const text = change.toFixed(digits);
-  if (Number(text) === 0) {
-    return { text: '0', dir: 'flat' };
-  }
-  return { text: change > 0 ? `+${text}` : text, dir: change > 0 ? 'up' : 'down' };
-}
-
-/** Which way a change points once it is past the smallest worth colouring. */
-function direction(change: number, least: number): Delta['dir'] {
-  if (Math.abs(change) < least) {
-    return 'flat';
-  }
-  return change > 0 ? 'up' : 'down';
-}
-
-function flipped(delta: Delta): Delta {
-  const dir = { up: 'down', down: 'up', flat: 'flat' } as const;
-  return { text: delta.text, dir: dir[delta.dir] };
-}
-
-/** The decimals a category's change is written to: a rate's own, else one, none past a hundred. */
-function statDigits(key: ScoringStatKey, now: number): number {
-  const rates: readonly string[] = RATE_STAT_KEYS;
-  if (rates.includes(key)) {
-    return DEFAULT_DECIMAL_SETTINGS[key];
-  }
-  return Math.abs(now) >= 100 ? 0 : 1;
-}
-
-/** Seconds as m:ss, the way ice time is printed on a game sheet. */
-function formatIce(seconds: number): string {
-  const whole = Math.round(Math.abs(seconds));
-  const minutes = Math.floor(whole / 60);
-  const rest = String(whole % 60).padStart(2, '0');
-  return `${seconds < 0 ? '-' : ''}${minutes}:${rest}`;
-}
-
-/** A change in ice, signed: "+6:00", "-1:30"; a bare "0" for none, as {@link signed} writes it. */
-function formatIceChange(seconds: number): string {
-  if (Math.round(seconds) === 0) {
-    return '0';
-  }
-  return seconds > 0 ? `+${formatIce(seconds)}` : formatIce(seconds);
+  readonly isNil = isNil;
 }
