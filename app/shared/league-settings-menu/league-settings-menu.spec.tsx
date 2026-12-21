@@ -98,6 +98,27 @@ describe('LeagueSettingsMenu', () => {
     expect(field(container, '#min-goalie-games-input').value).toEqual('0');
   });
 
+  it('writes nothing while what is typed is no number yet, and clamps a number as it is typed', () => {
+    const { container, props } = draw({ leagueSize: 12, minGoalieGames: 20 });
+    const size = field(container, '#league-size-input');
+    const minimum = field(container, '#min-goalie-games-input');
+
+    // A number field reports a "-" or "." typed first as no value at all, which is no size: it
+    // was read as 0, clamped to 2 and written over what was being typed.
+    fireEvent.input(size, { target: { value: '' } });
+    fireEvent.input(minimum, { target: { value: '' } });
+
+    expect(props.onLeagueSizeChange).not.toHaveBeenCalled();
+    expect(size.value).toEqual('');
+    expect(props.onMinGoalieGamesChange).not.toHaveBeenCalled();
+    expect(minimum.value).toEqual('');
+
+    // A number is still clamped as it is typed: the "1" of 14 is held to 2 before the "4".
+    fireEvent.input(size, { target: { value: '1' } });
+    expect(props.onLeagueSizeChange).toHaveBeenLastCalledWith(2);
+    expect(size.value).toEqual('2');
+  });
+
   it("holds the league's size and roster once it is imported, and leaves the goalie minimum", () => {
     const { container } = draw({ syncedLeagueName: 'HHL' });
 

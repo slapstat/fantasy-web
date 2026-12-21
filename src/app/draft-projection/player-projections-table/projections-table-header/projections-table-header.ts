@@ -24,7 +24,7 @@ import {
 } from '../../projection-settings-section/model';
 import { MAX_DECIMAL_SETTING } from '../../projection-settings-section/model-decimals';
 import { StatInfoService } from '../../../services/stat-info.service';
-import { parseDecimalInput, steppedDecimalInput } from '../../../shared/decimal-input';
+import { steppedDecimalInput, typedNumber } from '../../../shared/decimal-input';
 import { IconComponent, type IconName } from '../../../shared/icon/icon';
 import {
   WEIGHT_STEP,
@@ -158,8 +158,11 @@ export class ProjectionsTableHeaderComponent {
   }
 
   onWeightInput(statKey: ScoringStatKey, event: Event): void {
-    const weight = parseDecimalInput((event.target as HTMLInputElement).value);
-    this.setWeight(statKey, weight);
+    // Text that is no number yet stays as typed: a weight set for it would be written over it.
+    const weight = typedNumber((event.target as HTMLInputElement).value);
+    if (weight !== null) {
+      this.setWeight(statKey, weight);
+    }
   }
 
   onWeightKeydown(statKey: ScoringStatKey, event: KeyboardEvent): void {

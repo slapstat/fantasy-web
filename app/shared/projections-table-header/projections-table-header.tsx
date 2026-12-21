@@ -27,7 +27,7 @@ import {
 } from '../../../src/app/models/stat-key.model';
 import { STAT_FULL_NAMES, STAT_LABELS } from '../../../src/app/pipes/stat-names';
 import { StatInfo } from '../../../src/app/services/stat-info';
-import { parseDecimalInput, steppedDecimalInput } from '../../../src/app/shared/decimal-input';
+import { steppedDecimalInput, typedNumber } from '../../../src/app/shared/decimal-input';
 import { useBoundValue } from '../bound-value';
 import { moduleClasses } from '../class-names';
 import { HelpTip } from '../help-tip/help-tip';
@@ -371,7 +371,13 @@ function WeightInput({
       inputMode="decimal"
       className={cx('weight-input')}
       aria-label={'Points per ' + STAT_LABELS[col]}
-      onInput={(event) => onWeight(parseDecimalInput(event.currentTarget.value))}
+      onInput={(event) => {
+        // Text that is no number yet stays as typed: a weight set for it would be written over it.
+        const typed = typedNumber(event.currentTarget.value);
+        if (typed !== null) {
+          onWeight(typed);
+        }
+      }}
       onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
         const stepped = steppedDecimalInput(input.value, event.key, WEIGHT_STEP);
