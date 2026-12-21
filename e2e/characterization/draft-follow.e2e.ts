@@ -10,9 +10,10 @@ import { expect, test } from '../support/mock.ts';
  * league's draft runs, and stops when the page is left. With the switch off the BFF answers the
  * league's draft with 404, and the page says so over the board and asks no more.
  *
- * Staged on the mock's draft under way, read back as following (`following: true`), against a
- * league draft still running: the mock's own is over, so the first 100 of its picks are served
- * as `IN_PROGRESS`. Timed on the real clock: the poll is a timer.
+ * Staged on the mock's draft under way, read back as following (`following: true`) the Yahoo
+ * league its board came from, against a league draft still running: the mock's own is over, so
+ * the first 100 of its picks are served as `IN_PROGRESS`. Timed on the real clock: the poll is a
+ * timer.
  */
 test.use({ signedInAs: 'user', league: true, fixedClock: false });
 
@@ -28,7 +29,13 @@ async function openFollowing(page: Page): Promise<void> {
     }
     const response = await route.fetch();
     const body = (await response.json()) as ProjectionResponse;
-    body.data.draft = { ...body.data.draft!, following: true };
+    // The draft's own league, linked to the Yahoo league its board was imported from.
+    const draft = body.data.draft!;
+    body.data.draft = {
+      ...draft,
+      following: true,
+      settings: { ...draft.settings!, yahooSync: body.data.settings.yahooSync },
+    };
     return route.fulfill({ response, json: body });
   });
 }
@@ -65,11 +72,17 @@ test('a board saved as following asks every 5 s and stops once the page is left'
 
   await page.goto(`/drafts/${draft}`);
 
+  // The board's own picks are not the league's, so the page asks before putting the league's in.
+  const replace = page.getByRole('dialog');
+  await expect(replace.getByRole('heading')).toHaveText('Replace your picks with the Yahoo draft?');
+  expect(reads()).toBe(1);
+  await replace.getByRole('button', { name: 'Sync picks' }).click();
+
   const live = page.locator('.follow-live-line');
   await expect(live).toContainText('Live from');
   await expect(live).toContainText(`${PICKS_SO_FAR} of`);
   expect(reads()).toBe(1);
-  // The first ask after the opening one comes 5 s on, then one every 5 s.
+  // The first ask after the board is replaced comes 5 s on, then one every 5 s.
   await expect.poll(reads, { timeout: 7_000 }).toBe(2);
   await expect.poll(reads, { timeout: 7_000 }).toBe(3);
 

@@ -5,10 +5,10 @@ import { expect, test } from '../support/mock.ts';
  * Draft Mode's available players, the measure of wave 11b (docs/REACT-MIGRATION.md, "Baselines"):
  * from a press of a position chip to the list drawn again and painted, on the mock's draft under
  * way (the 1,000-skater pool less its 96 picks) with every row shown and their stats on, so the
- * press pays for every row. D and All in turn: the two put different players on top. Taken as
- * `whos-hot-sort.e2e.ts` takes the leaderboard's: the mark is set as the click is dispatched, the
- * second once the first row has changed and the frame after it has been drawn
- * (`requestAnimationFrame`, then a task).
+ * press to All pays for every row. C and All in turn, each reported on its own: the two put
+ * different players on top. Taken as `whos-hot-sort.e2e.ts` takes the leaderboard's: the mark is
+ * set as the click is dispatched, the second once the first row has changed and the frame after
+ * it has been drawn (`requestAnimationFrame`, then a task).
  *
  * Reported, not asserted: a number taken on one machine is no threshold for another. Run it on
  * the build before a change and after, on the same machine (`npm run e2e:perf`).
@@ -29,9 +29,9 @@ test("a position chip filters and paints Draft Mode's available players", async 
   await expect(rows.nth(400)).toBeAttached();
   await page.waitForLoadState('networkidle');
 
-  const timings: number[] = [];
+  const timings: { chip: string; ms: number }[] = [];
   for (let run = 0; run < WARM_UP + RUNS; run++) {
-    const chip = run % 2 === 0 ? 'D' : 'All';
+    const chip = run % 2 === 0 ? 'C' : 'All';
     const duration = await page.evaluate(async (label) => {
       const chips = document.querySelectorAll<HTMLButtonElement>('.filter-chips button');
       const list = document.querySelector('.available-list');
@@ -59,19 +59,26 @@ test("a position chip filters and paints Draft Mode's available players", async 
       return performance.measure('chip-to-paint', 'chip-press', 'list-painted').duration;
     }, chip);
     if (run >= WARM_UP) {
-      timings.push(duration);
+      timings.push({ chip, ms: duration });
     }
   }
 
-  const sorted = [...timings].sort((a, b) => a - b);
-  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
-  const result = {
-    runs: RUNS,
-    medianMs: Math.round(at(0.5) * 10) / 10,
-    p95Ms: Math.round(at(0.95) * 10) / 10,
-    minMs: Math.round(sorted[0] * 10) / 10,
-    maxMs: Math.round(sorted[sorted.length - 1] * 10) / 10,
+  const summary = (chip: string) => {
+    const sorted = timings
+      .filter((timing) => timing.chip === chip)
+      .map((timing) => timing.ms)
+      .sort((a, b) => a - b);
+    const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)];
+    const round = (ms: number) => Math.round(ms * 10) / 10;
+    return {
+      runs: sorted.length,
+      medianMs: round(at(0.5)),
+      p95Ms: round(at(0.95)),
+      minMs: round(sorted[0]),
+      maxMs: round(sorted[sorted.length - 1]),
+    };
   };
+  const result = { toC: summary('C'), toAll: summary('All') };
   console.log(`position chip press to painted available list: ${JSON.stringify(result)}`);
   await testInfo.attach('draft-available-filter.json', {
     body: JSON.stringify({ ...result, timings }, null, 2),

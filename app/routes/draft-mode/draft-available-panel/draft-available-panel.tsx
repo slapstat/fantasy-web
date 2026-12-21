@@ -1,3 +1,4 @@
+import { memo, useCallback, useLayoutEffect, useRef } from 'react';
 import { DEFAULT_DECIMAL_SETTINGS } from '../../../../src/app/draft-projection/projection-settings-section/model';
 import type { TierStripEntry } from '../../../../src/app/draft-mode/tier-strip';
 import { isAllSkaters } from '../../../../src/app/models/position.model';
@@ -107,6 +108,15 @@ export function DraftAvailablePanel({
 }: DraftAvailablePanelProps) {
   const lookup = useDraftPlayerLookup();
   const search = useBoundValue<HTMLInputElement>(searchTerm);
+  // The rows are drawn again only when their own props change (`AvailableRow`), so a press of a
+  // position chip draws the rows it adds and no other: they are handed handlers that stay the
+  // same, which call the latest the page gave.
+  const latest = useRef({ onDraft, onReplace });
+  useLayoutEffect(() => {
+    latest.current = { onDraft, onReplace };
+  });
+  const draft = useCallback((playerId: number) => latest.current.onDraft?.(playerId), []);
+  const replace = useCallback((playerId: number) => latest.current.onReplace?.(playerId), []);
 
   function isPositionSelected(filter: PositionFilter): boolean {
     return filter === 'SKATER'
@@ -114,32 +124,10 @@ export function DraftAvailablePanel({
       : selectedPositions.includes(filter);
   }
 
-  function scoreLabel(scoredProjection: ScoredProjection): string {
-    return scoringType === 'points'
-      ? scoredProjection.score.fantasyPoints.toFixed(1)
-      : scoredProjection.score.zScore.toFixed(2);
-  }
-
   function tierStripTooltip(entry: TierStripEntry): string {
     const group = tierRules.peerGroup(entry.position, entry.remaining);
     const left = `${entry.remaining} ${group} left in tier ${entry.tier}.`;
     return entry.needed ? left : `${left} No open slot for one.`;
-  }
-
-  function statStrip(projection: Projection): { key: ScoringStatKey; value: string }[] {
-    const stats = { ...projection.stats.utility, ...projection.stats.scoring } as Record<
-      string,
-      number
-    >;
-    const applicable = projection.type === 'skater' ? SKATER_STAT_KEYS : GOALIE_STAT_KEYS;
-    return statColumns
-      .filter((key) => (applicable as readonly string[]).includes(key))
-      .map((key) => {
-        // A rate is written as the editor writes it (SV% .915, GAA 2.45, SH% 12.5); a count
-        // stays whole, since the strip has no room for the model's fractions.
-        const decimals = statInfo.isRateStat(key) ? DEFAULT_DECIMAL_SETTINGS[key] : 0;
-        return { key, value: (stats[key] ?? 0).toFixed(decimals) };
-      });
   }
 
   return (
@@ -263,62 +251,22 @@ export function DraftAvailablePanel({
                 const playerId = sp.projection.playerId;
                 const badge = tierBadges.get(playerId);
                 return (
-                  <div key={playerId} className={cx('available-row')}>
-                    <span className={cx('row-rank')}>{boardRanks.get(playerId) ?? i + 1}</span>
-                    <PlayerAvatar playerId={playerId} />
-                    <span className={cx('row-name')}>{lookup.name(playerId)}</span>
-                    <span className={cx('row-sub')}>
-                      <PlayerPositionChips playerId={playerId} />
-                      <span className={cx('row-team')}>{lookup.team(playerId)}</span>
-                      {badge && (
-                        <Tooltip text={badge.tooltip}>
-                          <span className={cx('tier-chip')}>{badge.label}</span>
-                        </Tooltip>
-                      )}
-                    </span>
-                    {showStats && (
-                      <div className={cx('row-stats')}>
-                        {statStrip(sp.projection).map((stat) => (
-                          <Tooltip key={stat.key} text={statTooltip(stat.key)}>
-                            <span className={cx('stat-chip')}>
-                              <span className={cx('stat-key')}>{STAT_LABELS[stat.key]}</span>
-                              <span className={cx('stat-value')}>{stat.value}</span>
-                            </span>
-                          </Tooltip>
-                        ))}
-                      </div>
-                    )}
-                    <span className={cx('row-score')}>{scoreLabel(sp)}</span>
-                    {/* Keyed apart, as Angular's `@if`/`@else if` makes each button anew: one
-                        reused would keep the focus and fade between the two looks. */}
-                    {editingInfo ? (
-                      <button
-                        key="pick"
-                        type="button"
-                        className={cx('btn btn-primary btn-sm row-draft')}
-                        onClick={() => onReplace?.(playerId)}
-                      >
-                        Pick
-                      </button>
-                    ) : (
-                      !locked && (
-                        <button
-                          key="draft"
-                          type="button"
-                          className={cx(
-                            'btn btn-sm row-draft',
-                            isMyPick && 'btn-primary',
-                            !isMyPick && 'btn-secondary',
-                          )}
-                          disabled={isComplete}
-                          aria-label={'Draft: ' + lookup.name(playerId)}
-                          onClick={() => onDraft?.(playerId)}
-                        >
-                          Draft
-                        </button>
-                      )
-                    )}
-                  </div>
+                  <AvailableRow
+                    key={playerId}
+                    scored={sp}
+                    rank={boardRanks.get(playerId) ?? i + 1}
+                    badgeLabel={badge?.label ?? null}
+                    badgeTooltip={badge?.tooltip ?? null}
+                    showStats={showStats}
+                    statColumns={statColumns}
+                    scoringType={scoringType}
+                    editing={!!editingInfo}
+                    locked={locked}
+                    isMyPick={isMyPick}
+                    isComplete={isComplete}
+                    onDraft={draft}
+                    onReplace={replace}
+                  />
                 );
               })}
             </div>
@@ -338,6 +286,126 @@ export function DraftAvailablePanel({
       </section>
     </app-draft-available-panel>
   );
+}
+
+interface AvailableRowProps {
+  readonly scored: ScoredProjection;
+  readonly rank: number;
+  readonly badgeLabel: string | null;
+  readonly badgeTooltip: string | null;
+  readonly showStats: boolean;
+  readonly statColumns: readonly ScoringStatKey[];
+  readonly scoringType: ScoringType;
+  /** A pick is being changed: the row offers Pick in place of Draft. */
+  readonly editing: boolean;
+  readonly locked: boolean;
+  readonly isMyPick: boolean;
+  readonly isComplete: boolean;
+  readonly onDraft: (playerId: number) => void;
+  readonly onReplace: (playerId: number) => void;
+}
+
+/** One available player: Angular's `@for` row, drawn again only when its own props change. */
+const AvailableRow = memo(function AvailableRow({
+  scored,
+  rank,
+  badgeLabel,
+  badgeTooltip,
+  showStats,
+  statColumns,
+  scoringType,
+  editing,
+  locked,
+  isMyPick,
+  isComplete,
+  onDraft,
+  onReplace,
+}: AvailableRowProps) {
+  const lookup = useDraftPlayerLookup();
+  const playerId = scored.projection.playerId;
+  return (
+    <div className={cx('available-row')}>
+      <span className={cx('row-rank')}>{rank}</span>
+      <PlayerAvatar playerId={playerId} />
+      <span className={cx('row-name')}>{lookup.name(playerId)}</span>
+      <span className={cx('row-sub')}>
+        <PlayerPositionChips playerId={playerId} />
+        <span className={cx('row-team')}>{lookup.team(playerId)}</span>
+        {badgeLabel !== null && (
+          <Tooltip text={badgeTooltip}>
+            <span className={cx('tier-chip')}>{badgeLabel}</span>
+          </Tooltip>
+        )}
+      </span>
+      {showStats && (
+        <div className={cx('row-stats')}>
+          {statStrip(scored.projection, statColumns).map((stat) => (
+            <Tooltip key={stat.key} text={statTooltip(stat.key)}>
+              <span className={cx('stat-chip')}>
+                <span className={cx('stat-key')}>{STAT_LABELS[stat.key]}</span>
+                <span className={cx('stat-value')}>{stat.value}</span>
+              </span>
+            </Tooltip>
+          ))}
+        </div>
+      )}
+      <span className={cx('row-score')}>{scoreLabel(scored, scoringType)}</span>
+      {/* Keyed apart, as Angular's `@if`/`@else if` makes each button anew: one reused would
+          keep the focus and fade between the two looks. */}
+      {editing ? (
+        <button
+          key="pick"
+          type="button"
+          className={cx('btn btn-primary btn-sm row-draft')}
+          onClick={() => onReplace(playerId)}
+        >
+          Pick
+        </button>
+      ) : (
+        !locked && (
+          <button
+            key="draft"
+            type="button"
+            className={cx(
+              'btn btn-sm row-draft',
+              isMyPick && 'btn-primary',
+              !isMyPick && 'btn-secondary',
+            )}
+            disabled={isComplete}
+            aria-label={'Draft: ' + lookup.name(playerId)}
+            onClick={() => onDraft(playerId)}
+          >
+            Draft
+          </button>
+        )
+      )}
+    </div>
+  );
+});
+
+function scoreLabel(scoredProjection: ScoredProjection, scoringType: ScoringType): string {
+  return scoringType === 'points'
+    ? scoredProjection.score.fantasyPoints.toFixed(1)
+    : scoredProjection.score.zScore.toFixed(2);
+}
+
+function statStrip(
+  projection: Projection,
+  statColumns: readonly ScoringStatKey[],
+): { key: ScoringStatKey; value: string }[] {
+  const stats = { ...projection.stats.utility, ...projection.stats.scoring } as Record<
+    string,
+    number
+  >;
+  const applicable = projection.type === 'skater' ? SKATER_STAT_KEYS : GOALIE_STAT_KEYS;
+  return statColumns
+    .filter((key) => (applicable as readonly string[]).includes(key))
+    .map((key) => {
+      // A rate is written as the editor writes it (SV% .915, GAA 2.45, SH% 12.5); a count stays
+      // whole, since the strip has no room for the model's fractions.
+      const decimals = statInfo.isRateStat(key) ? DEFAULT_DECIMAL_SETTINGS[key] : 0;
+      return { key, value: (stats[key] ?? 0).toFixed(decimals) };
+    });
 }
 
 /** Angular's `statTooltip` pipe: a stat's full name, where its label does not already say it. */

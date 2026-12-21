@@ -443,10 +443,10 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 | `/` | 12 | `LandingComponent` (`landing/landing.ts`) with `NEW_LANDING_ENABLED`, else `ClassicLandingComponent` (`landing/classic-landing/`) | `landingRedirectGuard` | `?yahoo=confirm#link=<code>` claims a Yahoo link, `&account=service` through the admin API; `?yahoo=error&reason=`; a signed-in reader goes to `/home`, an admin's Yahoo outcome to `/admin`, a remembered page back to it. Prerendered, indexable |
 | `/home` | 5b | `HomeComponent` | `authGuard`, `demoRedemptionGuard` (a landing-demo edit waiting → `/projections`) | `?yahoo=connected` or `?yahoo=error&reason=` from the landing guard, read by nothing |
 | `/draft` | 11a | `DraftStartComponent` | `authGuard` | `?start=` (one value only: a repeated `start` names no preset) |
-| `/draft/new/preset/:preset` | 11 | `DraftModeComponent` | `authGuard` | |
-| `/draft/new/board/:board` | 11 | `DraftModeComponent` | `authGuard` | |
-| `/drafts/:id` | 11 | `DraftModeComponent` | `authGuard` | |
-| `/drafts/:id/summary` | 11 | redirect | | → `/drafts/:id` |
+| `/draft/new/preset/:preset` | 11b | `DraftModeComponent` | `authGuard` | |
+| `/draft/new/board/:board` | 11b | `DraftModeComponent` | `authGuard` | |
+| `/drafts/:id` | 11b | `DraftModeComponent` | `authGuard` | |
+| `/drafts/:id/summary` | 11b | redirect | | → `/drafts/:id` |
 | `/team-power-rankings` | 6b | `TeamPowerRankingsComponent` | `authGuard` | `?draft=` |
 | `/draft-analysis` | 6b | `DraftAnalysisComponent` | `authGuard`, `draftAnalysisEnabledGuard` | |
 | `/projections` | 5b | `ProjectionListComponent` | `authGuard` | |
@@ -1206,7 +1206,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   the handle's context menu is held back while it is pressed. dnd-kit adds two hidden `<div>`s to
   `<body>` (its description and live region, its announcements off), and the list has none of
   CDK's `cdk-drag` classes nor its `cdk-drop-list-N` id. The handle gives up its focus as a drag
-  starts, as CDK's row taken out to the page's end does.
+  starts, as CDK's row taken out to the page's end does. With the settings scrolled to their end,
+  CDK scrolls them back a row as a drag starts (the list is a row shorter for a moment while CDK
+  swaps the row for its placeholder, and the scroll is held to it); dnd-kit leaves them where
+  they are.
 - Draft Settings draws its sync line, the teams select and, in the available list, Pick and Draft
   keyed apart, as Angular's `@if`/`@else` makes each anew: one reused would keep its focus, fade
   between its two looks and rewrite a live region in place. "You" pressed on a seat ahead of the
@@ -1223,7 +1226,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   A run of text with values in it is written as one text node where Angular writes one (a round's
   heading, the tier strip, the synced tag, the live line, the dialogs' sentences): written as
   several, Chrome laid them out a sub-pixel apart and the parity screenshots differed.
-  The panels' Show stats and Rows are controlled, and the page always takes what they send. The
+- The panels' Show stats and Rows are controlled, and the page always takes what they send. The
   modules double `.btn-remove`, `.filter-chip`, `.row-draft` and `.show-more` where a global rule
   of the same weight would win, and the settings' `.draft-setup h2` is `.draft-setup > h2`,
   Angular's reach. `<app-player-avatar>` carries its module's class beside Angular's.
