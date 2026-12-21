@@ -20,6 +20,11 @@ export class BeforeLeaving {
     };
   }
 
+  /** Whether a page on screen has registered work to finish before the tab leaves for Angular. */
+  hasWork(): boolean {
+    return this.finishers.size > 0;
+  }
+
   /**
    * Settles once every page has finished, failed included, or after
    * {@link FINISH_BEFORE_LEAVING_MS}; null when no page has anything to finish, so the move

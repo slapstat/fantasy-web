@@ -7,7 +7,8 @@ import { expect, requestsOf, test } from '../support/mock.ts';
 /**
  * The projection editor's autosave and its undo history, as they behave today. An edit is saved
  * 1.2 s after the typing stops (`AUTOSAVE_DEBOUNCE_MS`), and a save still waiting when the page is
- * left in the app is sent on the way out (`ngOnDestroy`). The board is the reader's own points
+ * left in the app is sent on the way out (`ngOnDestroy`); left for a page the other app serves,
+ * it is sent and answered before the page load. The board is the reader's own points
  * board with no league, so its weights and its stats can both be typed into.
  */
 const BOARD = PROJECTION_IDS.own;
@@ -67,6 +68,21 @@ test('an edit followed at once by in-app navigation is still saved', async ({ pa
   await page.getByRole('link', { name: 'My Projections' }).click();
   await expect(page).toHaveURL('/projections');
   await expect.poll(async () => (await saves(who)).length).toBe(1);
+  expect((await saves(who))[0].data.settings.statWeights['goals']).toBe(7);
+});
+
+test('an edit followed at once by a link to a page the other app serves is still saved', async ({
+  page,
+  who,
+}) => {
+  await openBoard(page);
+  await goalsWeight(page).fill('7');
+  // The logo goes to `/`, the landing page, which sends a signed-in reader on to /home: a page
+  // load to the landing page's app, which waits for the save on its way out, and on to the home
+  // page's.
+  await page.getByRole('link', { name: 'SlapStat home' }).click();
+  await expect(page).toHaveURL('/home');
+  expect(await saves(who)).toHaveLength(1);
   expect((await saves(who))[0].data.settings.statWeights['goals']).toBe(7);
 });
 
