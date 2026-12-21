@@ -284,9 +284,17 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   null when it failed and was reported) and is drawn from `useParts.useLoaded()`, which starts no
   load of its own: the spreadsheet import and the share dialog. A failed load is answered as the
   press's own failure would be.
-- **An Angular page that reads `history.state`** on its first navigation (the editor's rename
-  after a copy) is opened with `loadWithState(url, state)` (`app/coexistence/load-with-state.ts`):
-  the state is pushed with the address, then the page loads.
+- **A navigation's state** (`router.navigate(…, { state })`, the editor's rename after a copy) is
+  React Router's `navigate(to, { state })`, read from `useLocation().state`. One that an Angular
+  page hands a page React serves (the shared board's copy) is carried across by `servedByReact`:
+  the entry is added with the state where React Router reads it (`history.state.usr`), then the
+  page loads. A page that spends its state on arrival replaces `usr` on the entry it stands on,
+  keeping React Router's `key` and `idx` (`draft-projection.tsx`, `consumeRenameIntent`).
+- **Work to finish before the tab leaves for Angular** (a save the debounce still holds) is
+  registered with `useBeforeLeavingForAngular(finish)` (`app/coexistence/before-leaving.ts`): the
+  catch-all waits for it, up to 3 s, before the page load, and `AppLink` sends a press on a link to
+  one of Angular's pages through the router while anything is registered. In-app, the page's
+  unmount does the work, as Angular's `ngOnDestroy` did.
 - **Native listeners where React's differ:** React listens to `wheel` passively and fires
   `onChange` on every keystroke. Where Angular's `(wheel)` prevents the page's scroll, or its
   `(change)` reads a field once it is committed, attach the native listener in an effect
@@ -406,11 +414,15 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   A page load drops what lives in the page, and two things must not be dropped. The toasts on
   screen go along both ways (`Notifications.carryOver`/`takeCarried`, through the tab's
   `sessionStorage`, gone after 10 s): the editor that cannot find a board says so on its way to
-  the list, which React serves. And an Angular page that has work left registers it with
-  `BeforeLeavingForReact`, which `servedByReact`'s guard waits for, up to 3 s, before it leaves:
-  the editor sends the edit its debounce still holds and waits for the answer, which its
-  `ngOnDestroy` did when My Projections was Angular's (characterization `editor.e2e.ts`). A tab
-  closed or reloaded still loses that edit, as it always has.
+  the list, which React serves. And a page that has work left registers it with the app's
+  before-leaving list, which the crossing waits for, up to 3 s, before it leaves: the editor sends
+  the edit its debounce still holds and waits for the answer, which its `ngOnDestroy` did when My
+  Projections was Angular's (characterization `editor.e2e.ts`). React's list is
+  `beforeLeavingForAngular` (`app/coexistence/before-leaving.ts`), which the catch-all and
+  `AppLink` wait on. Angular's, `BeforeLeavingForReact`, stays in place with nothing routed
+  registered since wave 10a: the editor was the only page, and its Angular component
+  (`draft-projection.ts`), which still registers, is no longer routed. A tab closed or reloaded
+  still loses that edit, as it always has.
 
 ## Waves
 
@@ -424,14 +436,14 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | done (#1304) |
 | 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | done (#1306) |
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
-| 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
-| 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | in review (#1313) |
-| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#1315) |
+| 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | done (#1312) |
+| 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | done (#1313) |
+| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | done (#1315) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
-| 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
+| 10a | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question | `/projections/new` `/projections/:id` `/projections/:board/draft` | in review (#PR10A) |
 | 10b | A shared board | `/s/:token` | |
-| 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | in review (#1318) |
-| 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | in review (#1323) |
+| 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | done (#1318) |
+| 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | done (#1323) |
 | 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
 | 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
 
@@ -854,6 +866,25 @@ one is a PR of its own that updates this list.
 - Two assertions of Angular's follow spec test nothing: `.sync-group` and `.sync-control` are no
   longer in either template. The React spec keeps them, as Angular's does.
 
+**The projection editor and the new-projection page** (wave 10a)
+
+- **Visible.** Create a copy on a followed projection's editor changes the address to the copy and
+  leaves the follow on screen, read-only, with no rename: the router keeps the page for a route
+  whose id alone changed, and the page reads its id and the rename once. The list's and the
+  shared board's copies arrive from another page and open the copy. A fix in both apps is planned
+  after wave 10a.
+- Set a full 84-game season throws on a board whose scale settings have no `gp`
+  (`projection-update.ts`, reading `scalableStats`), and the dialog stays open; every board the
+  app creates has one.
+- The scoring TOI cell's arrow keys do nothing, and a TOI typed from scratch is written back as
+  `m:ss` on each key. The row's `::before` rules style nothing; an edited row's background loses
+  to the stripes and the hover.
+- The Stats menu's `.stats-menu app-decimals-menu` rule outweighs the decimals menu's own host
+  rule. The full-season question is drawn by hand as an alertdialog, and Escape does nothing.
+- The new-projection page shows its spinner on every read again; `?start=` is read once, on
+  arrival; `.preview-card` and `.preview-note` style nothing (the preview's own stylesheet draws
+  them).
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -989,8 +1020,9 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - The popover's and tooltip's code arrives with the first trigger drawn; the spreadsheet import's
   dialog and the share dialog with the first press, whose spinner covers the download. A chunk
   that fails to load is reported and answered as the press's own failure.
-- Copying a follow opens Angular's editor with a page load carrying the rename in
-  `history.state` (`loadWithState`), where Angular navigated within itself.
+- Copying a follow opened Angular's editor with a page load carrying the rename in
+  `history.state`, where Angular navigated within itself. Since wave 10a the editor is React's
+  and the copy opens it within the app, the rename in the navigation's state.
 - The profile is read in an effect after the first render, where Angular's `ngOnInit` ran before
   it: both show the loading state first.
 - The spreadsheet import's columns are proposed again a task after the heading row changes (a
@@ -1197,8 +1229,8 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   reports it.
 - The follow status line is two keyed paragraphs, as Angular's `@if`/`@else if` makes each anew.
 - Leaving for a page Angular still serves (the editor until wave 10a, `/`, `/s/:token`) is a page
-  load, which cancels a save still on its way; nothing on React's side waits for it, as
-  `BeforeLeavingForReact` does for the editor. Angular's Draft Mode loses the same save on its
+  load, which cancels a save still on its way; Draft Mode registers nothing with
+  `beforeLeavingForAngular`, which holds the move for the editor's save since wave 10a. Angular's Draft Mode loses the same save on its
   way to any React page, `/draft` included since wave 11a; React's keeps it on every React page.
 - `/drafts/:id/summary` is a loader redirect, as `/fa-scout` is: query and fragment kept, the
   entry replaced where the document was opened there.
@@ -1238,6 +1270,41 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - `/draft`'s links to Draft Mode are navigations within React now. Characterization
   `failed-navigation.e2e.ts` and `stale-build.e2e.ts` reach Angular through the not-found page's
   link to `/`, signed out (agreed with wave 10a, which moves the editor's Draft Mode link).
+
+**Wave 10a: `/projections/new`, `/projections/:id`, `/projections/:board/draft`**
+
+- The editor's table arithmetic (rounding, scoring, sorting, filtering, ranks, tiers) is one
+  framework-free class, `ProjectionsTableRows`
+  (`src/app/draft-projection/player-projections-table/projections-table-rows.ts`), which
+  Angular's table calls too. The table's two-way bindings are a value and an `on…Change` each; its
+  rows reach the page through `onPlayerProjectionsChange`, and the full-season action through a
+  `handle` ref, where Angular's page read the table through `viewChild`.
+- The page's document state is one value, written through `updateDoc`, which the save code reads
+  straight after, as Angular's code reads a signal it has just set.
+- A save still on its way when the page unmounts in-app is not cancelled: its answer is ignored and
+  the republish of a shared projection behind it is not sent. Angular's `takeUntilDestroyed`
+  unsubscribed, aborting the request. The save on the way out is sent and kept in both.
+- Leaving for Angular's page with a save waiting: the catch-all waits for it, and `AppLink`
+  routes a plain press on a link to Angular through the router while the editor has registered
+  work, so the toasts go along too. A press that opens another tab is the browser's.
+- An Angular page's navigation state reaches a React page (`servedByReact`): the shared board's
+  copy opens React's editor with its rename waiting, as it opened Angular's.
+- The players read is a TanStack query (`gcTime: 0`); while it is failing the page shows its
+  loading state until it has moved to the list, where Angular's template threw reading the
+  failed resource and kept what it had drawn, the same loading state. The rookie and injury reads
+  are queries too, a failure read as "unknown".
+- The table's column menus follow every write of the real columns, an undo that takes back a tick
+  within the frame the tick waited for included, as Angular's linked signals do: the state counts
+  the writes, since a write that ends on the same object changes nothing React can see.
+- A board picked on the new-projection page is downloaded once for the preview and the create
+  (`BoardCache`, one per page), where Angular's asked twice. A failed AI teaser seed shows the
+  fallback note, where Angular's stayed on its spinner. The preview's `reload()` has no caller and
+  is not ported.
+- `/projections/:board/draft` is a loader redirect to `/draft/new/board/:board`, as
+  `/drafts/:id/summary` is: query and fragment kept, the entry replaced where the document was
+  opened there. Angular's route is a `servedByReact` stub.
+- The list's copy of a follow opens the editor within the app (`navigate(…, { state })`);
+  `loadWithState` is gone, nothing Angular reads `history.state` any more.
 
 ## Baselines
 
