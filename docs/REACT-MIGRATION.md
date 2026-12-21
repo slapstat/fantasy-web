@@ -711,7 +711,7 @@ one is a PR of its own that updates this list.
   "Show picks" can land on the empty row; the league's heading is empty until the list lands, and
   the Premium line shows for an auction draft too.
 
-**The Streamer Planner** (wave 8)
+**The Streamer Planner and the league settings pieces** (wave 8)
 
 - Picking the nights on screen again (the lit preset pressed, a date typed that clamps to the
   stretch shown) reads the schedule, the free agents, the user's team and the leading days again,
@@ -726,9 +726,17 @@ one is a PR of its own that updates this list.
 - A league the account no longer lists, remembered from an earlier visit, is read once
   (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
   for that moment (read from the code, not reproduced).
-- The points editor reads a comma as the decimal point. A field whose text changes the weight is
-  written back with the weight it read, so "4," put in at once (pasted) shows "4"; typed a key at
-  a time, "4,5" reads as 4.5.
+- A weight is written back as soon as what is typed changes it. A first key that reads as no
+  number ("-", ".") is a weight of 0, written over the field before the next key: "-2" typed over
+  goals against's -1 ends at +2, ".5" over 4.5 at 5, and "4," put in at once (pasted) shows "4".
+  Typed a key at a time, "4,5" reads as 4.5. *Visible, in production today.* League size does the
+  same with its clamp: "14" typed over 12 is 24 (the "1" is held to 2 before the "4").
+- Pressing the league type already pressed hands back a new settings object. The columns menu's
+  tabs are `role="tab"` without arrow keys or a tab panel, and any tab pressed, the open one
+  included, clears its search. The fields' ids are fixed (`league-size-input`, `weight-<stat>`),
+  so two of one piece on a page would share them. A synced league named `""` locks the menu with
+  no "Imported from" line and a note that reads "Set by .". The way back from Yahoo is spent by
+  the settings controls even where they offer no import (the planner's demo).
 
 **Rendering**
 
@@ -1096,6 +1104,27 @@ painted. Three rounds of 40 (after 5 warm-up) per app, alternating the two build
 Angular's (master 145904b) median **38.2, 36.4 and 36.0 ms**, p95 **51.9, 41.3 and 43.7 ms**;
 React's median **27.9, 28.3 and 28.3 ms**, p95 **38.7, 38.8 and 36.0 ms**. Sorting by any column
 gives both apps the same row order.
+
+**After wave 8**, the same build: React Router's manifest went from 28.86 to 31.46 kB. The
+planner's entry is 2.39 kB, most of it the list of the 40-odd chunks the page imports.
+`/streamer-planner` loads 690.10 kB before it shows, against Angular's 741.93 (its initial total
+and the page's 238.84 kB chunk). Every page pays for the manifest: `/draft-analysis` has 1.29 kB
+left and `/admin` 1.59 kB, less than one more route's entry.
+
+**The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
+(`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's
+pool of about 650 free agents over the rest of the week, from a press on a column's sort, TOI and
+Player in turn, to the first row changed and painted, as wave 6a measures. Three rounds of 40
+(after 5 warm-up) per app, alternating the two builds on one machine: Angular's (master
+e7dc970) median **19.8, 19.2 and 19.1 ms**, p95 **23.2, 25.4 and 26.7 ms**; React's median
+**28.5, 28.1 and 28.5 ms**, p95 **33.3, 34.2 and 34.0 ms**. The work is the same: in a trace,
+press to committed rows takes 9 to 10 ms in both and layout and paint take no longer in React.
+The gap is a frame: Angular's scheduler asks for an animation frame as the press lands, so the
+frame is due when its work ends, where React asks for none before its commit, and a press made
+by `click()` changes no style before then, so React's paint waits for the next vsync. With a
+frame asked for at the press in both (a `requestAnimationFrame` before `click()`), React's
+median is 33.7 and 29.0 ms against Angular's 35.4 and 30.8. A real press usually has a frame on
+its way already (the hover and `:active` styles); Playwright's mouse was too noisy to show it.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to
