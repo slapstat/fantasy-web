@@ -51,11 +51,6 @@ function countLeagueDraftReads(page: Page): () => number {
   return () => reads;
 }
 
-test.afterEach(async ({ page }) => {
-  // A read still on its way as the test ends is let go rather than failing the run.
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-});
-
 test('a board saved as following asks every 5 s and stops once the page is left', async ({
   page,
 }) => {

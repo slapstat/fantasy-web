@@ -320,9 +320,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   does (wave 11a).
 - **A league's table and a league's field.** `LeagueProjectionTable`
   (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
-  draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
-  Streamer Planner's league field, a platform's tabs over its league picker, which Start/Bench
-  and Player Scout draw, and the Streamer Planner too.
+  draws (wave 6b); nothing else does, as `/drafts/:id/summary` only leads to Draft Mode (wave
+  11b). `LeagueField` (`app/shared/league-field/`) is the Streamer Planner's league field, a
+  platform's tabs over its league picker, which Start/Bench and Player Scout draw, and the
+  Streamer Planner too.
 - **A league's settings, set before a board exists.** `LeagueSettingsControls`
   (`app/shared/league-settings-controls/`), with the `LeagueSettingsMenu`, `RosterSlotsEditor`,
   `ColumnsMenu` and `StatWeightsEditor` it and its callers draw, each in `app/shared/` with its
@@ -1411,6 +1412,13 @@ by 1.77 and 1.46 kB.
 556.44 (its initial total and the page's 53.35 kB chunk). `/draft-analysis` has 21.16 kB left and
 `/admin` 21.46 kB.
 
+**After wave 11b**, the same build: React Router's manifest went from 36.56 to 41.20 kB on disk,
+3.83 kB gzipped, counted as 12.86 kB; Draft Mode's three addresses are one layout route, so its
+imports are listed once. `/draft/new/preset/:preset`, `/draft/new/board/:board` and `/drafts/:id`
+each load 708.67 kB before the page shows, against Angular's 790.76 (its initial total and the
+page's chunk); `/drafts/:id/summary`, which only redirects, loads the SPA page, 432.80 kB, against
+the flat 503.09. `/draft-analysis` has 19.84 kB left and `/admin` 20.15 kB.
+
 **The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
 (`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's
 pool of about 650 free agents over the rest of the week, from a press on a column's sort, TOI and
@@ -1435,3 +1443,18 @@ touch neither the editor nor its table): median **239.5, 251.0, 238.9 and 259.3 
 **261.8, 375.3, 325.7 and 338.5 ms**. The figure is per machine and moves with the machine's load:
 compare React's with Angular's taken on the same machine, the same day, alternating the two
 builds.
+
+**Draft Mode's available list (wave 11b).** `npm run e2e:perf`
+(`e2e/perf/draft-available-filter.e2e.ts`): signed in with a synced league, on the mock's draft
+under way (the 1,000-skater pool less its 96 picks) with every row shown and their stats on, from
+a press on the C and All chips in turn to the first row changed and painted, each reported on its
+own. Three rounds of 20 presses each way (after 5 warm-up) per app, alternating the two builds on
+one machine, Angular's (master b9c5730) first. To C: Angular's median **49.0, 51.3 and 49.0 ms**,
+p95 **67.2, 70.3 and 56.4 ms**; React's median **59.6, 58.2 and 63.1 ms**, p95 **97.4, 76.9 and
+96.2 ms**. To All, every row drawn: Angular's median **272.2, 303.2 and 277.7 ms**, p95 **324.1,
+380.4 and 338.6 ms**; React's median **273.2, 281.6 and 279.1 ms**, p95 **336.0, 333.6 and
+380.2 ms**. Drawn inline in the list's `map`, React's press to C took 84 to 113 ms: every row it
+kept was drawn again, with its eight tooltips. Each row is now a memoized `AvailableRow`, so a
+press draws only the rows it adds; the 10 ms still between the two to C is not traced. The league
+table (`LeagueProjectionTable`) is not on Draft Mode's pages: Team Power Rankings draws it
+(wave 6b).
