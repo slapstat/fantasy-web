@@ -98,7 +98,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `/react-assets/` in a build.
 - **Where things are.** `app/root.tsx` is the document (it keeps `src/index.html`'s head, checked
   tag by tag by `root.spec.tsx`); `app/routes.ts` lists React's pages and ends with the catch-all
-  `routes/other-app.tsx`, which hands every other address to Angular as a page load. `app/http/`
+  `routes/other-app.tsx`, which hands every other address to Angular as a page load (`/` through
+  an index route on the same module, since a splat does not match it). `app/http/`
   is the BFF client (`openapi-fetch` over the gitignored `app/api/schema.d.ts`, which
   `npm run generate:api` writes with Angular's client) with Angular's three interceptors as fetch
   layers, and the TanStack Query client. `app/session/`, `app/features/` and `app/reporting/` are
@@ -910,7 +911,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   cookie reads the features after it, where Angular read both at once. Both land on the same page.
 - A page switched off goes to `/`, Angular's, whose guard sends a signed-in reader on to `/home`,
   React's: two page loads where Angular navigated once. Characterization `switched-off.e2e.ts`
-  pins where each lands.
+  pins where each lands. React Router matched `/` to the root route alone, ahead of the splat,
+  so the catch-all never saw it and the redirect drew an empty page: `routes.ts` now hands `/` to
+  Angular through an index route on the catch-all's module, as Who's Hot's build switch needed
+  too.
 - A link to the address already open (the header's, on its own page) runs the route's loader
   again in React Router's SPA mode: the session check and, on these three pages, another features
   read, which sends home a page switched off since. Angular's router ignores such a link. This
@@ -1020,12 +1024,13 @@ load the SPA page, 436.92 kB, against the flat 503.09.
 route. `/whos-hot` loads 621.77 kB before it shows, against Angular's 674.34 (its initial total
 and the page's 171.25 kB chunk).
 
-**After wave 6b**, the same build: React Router's manifest went from 20.48 to 28.30 kB with the
-four routes, whose entries are 1.4 to 2.1 kB each. Before each page shows, against Angular's page
-for the same route (its initial total and the page's chunk): `/role-changes` 523.71 kB (533.68),
-`/team-power-rankings` 575.01 kB (604.40), `/start-bench` 571.49 kB (606.49), `/draft-analysis`
-533.47 kB (537.94), and `/whos-hot` now 631.60 kB (674.34). Every page pays for every route in the
-manifest: `/draft-analysis` has 4.47 kB left, about three more routes' entries.
+**After wave 6b**, the same build: React Router's manifest went from 20.48 to 28.86 kB with the
+four routes, whose entries are 1.4 to 2.1 kB each, and the index route that hands `/` to Angular
+(0.56 kB). Before each page shows, against Angular's page for the same route (its initial total
+and the page's chunk): `/role-changes` 524.35 kB (533.68), `/team-power-rankings` 575.59 kB
+(604.40), `/start-bench` 572.09 kB (606.49), `/draft-analysis` 534.05 kB (537.94), and `/whos-hot`
+now 632.18 kB (674.34). Every page pays for every route in the manifest: `/draft-analysis` has
+3.89 kB left and `/admin` 4.19 kB, about two more routes' entries.
 
 **Who's Hot's re-sort (wave 6a).** `npm run e2e:perf` (`e2e/perf/whos-hot-sort.e2e.ts`): signed
 in with a synced league on the 1,000-skater fixture (700 measured skaters and 80 goalies on the

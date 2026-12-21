@@ -102,7 +102,7 @@ describe('RoleChangesComponent', () => {
     await flush();
 
     expect(view.container.querySelector('tbody .meta')?.textContent).toEqual(
-      ' · F · vs last season',
+      '  · F · vs last season ',
     );
   });
 

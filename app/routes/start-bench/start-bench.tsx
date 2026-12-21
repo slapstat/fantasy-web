@@ -626,14 +626,14 @@ function StartBenchPage() {
                           </span>
                           {/* On a phone the game column is folded in here, so the suggestion fits. */}
                           <span className={cx('player-game')}>
-                            {gameText(row)}
-                            {chance && ` · ${chance}`}
+                            {` ${gameText(row)} `}
+                            {chance && ` · ${chance} `}
                           </span>
                         </span>
                       </span>
                     </td>
                     <td className={cx('game', 'game-col')}>
-                      {gameText(row)}
+                      {` ${gameText(row)} `}
                       {chance && <span className={cx('chance')}>{chance}</span>}
                     </td>
                     <td className={cx('num')}>{row.game ? formatScore(row.score) : ''}</td>

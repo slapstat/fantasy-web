@@ -1,4 +1,4 @@
-import { type RouteConfig, layout, route } from '@react-router/dev/routes';
+import { type RouteConfig, index, layout, route } from '@react-router/dev/routes';
 
 // Each route here is owned by React in route-owners.json too, or nginx never sends its URL to
 // React; routes.spec.ts fails when the two disagree.
@@ -31,5 +31,8 @@ export default [
   // The old payment addresses, which only send the visitor on to /premium, query and all.
   route('pricing', 'routes/pricing/pricing.tsx'),
   route('account', 'routes/account/account.tsx'),
+  // `/`, Angular's landing page, which the catch-all does not reach: React Router matches it to the
+  // root route alone (an empty path outranks a splat), and a guard's redirect there drew nothing.
+  index('routes/other-app.tsx', { id: 'routes/other-app-landing' }),
   route('*', 'routes/other-app.tsx'),
 ] satisfies RouteConfig;

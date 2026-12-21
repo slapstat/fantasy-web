@@ -84,9 +84,9 @@ export default function RoleChanges() {
   } else if (rows.length === 0) {
     body = (
       <p className={cx('empty')}>
-        {`No skater's ${measure === 'ice' ? 'ice time' : 'power-play share'} ${
+        {` No skater's ${measure === 'ice' ? 'ice time' : 'power-play share'} ${
           direction === 'rising' ? 'rose' : 'fell'
-        } enough over the last ${recentGames} games to show here.`}
+        } enough over the last ${recentGames} games to show here. `}
       </p>
     );
   } else {
@@ -113,7 +113,7 @@ export default function RoleChanges() {
                 aria-pressed={direction === 'rising'}
                 onClick={() => setDirection('rising')}
               >
-                Rising
+                {' Rising '}
               </button>
               <button
                 type="button"
@@ -121,7 +121,7 @@ export default function RoleChanges() {
                 aria-pressed={direction === 'falling'}
                 onClick={() => setDirection('falling')}
               >
-                Falling
+                {' Falling '}
               </button>
             </div>
 
@@ -132,7 +132,7 @@ export default function RoleChanges() {
                 aria-pressed={measure === 'ice'}
                 onClick={() => setMeasure('ice')}
               >
-                Ice time
+                {' Ice time '}
               </button>
               <button
                 type="button"
@@ -140,7 +140,7 @@ export default function RoleChanges() {
                 aria-pressed={measure === 'powerPlay'}
                 onClick={() => setMeasure('powerPlay')}
               >
-                Power play
+                {' Power play '}
               </button>
             </div>
 
@@ -153,7 +153,7 @@ export default function RoleChanges() {
                   aria-pressed={position === option}
                   onClick={() => setPosition(option)}
                 >
-                  {option === 'all' ? 'All' : option}
+                  {` ${option === 'all' ? 'All' : option} `}
                 </button>
               ))}
             </div>
@@ -169,7 +169,7 @@ export default function RoleChanges() {
               >
                 {RECENT_GAME_OPTIONS.map((option) => (
                   <option key={option} value={option}>
-                    {`${option} games`}
+                    {` ${option} games `}
                   </option>
                 ))}
               </select>
@@ -207,7 +207,11 @@ export default function RoleChanges() {
   );
 }
 
-/** The table of risers or fallers, as Angular's `@else` draws it. */
+/**
+ * The table of risers or fallers, as Angular's `@else` draws it. Its text is written in the text
+ * nodes Angular's template makes, edge spaces included: a cell's text split into other runs is
+ * shaped apart, and the parity screenshots caught the columns a fraction of a pixel off.
+ */
 function RoleChangesTable({
   rows,
   measure,
@@ -241,9 +245,9 @@ function RoleChangesTable({
                     <div>
                       <div className={cx('name')}>{player.name}</div>
                       <div className={cx('meta')}>
-                        {`${player.teamAbbrev ?? ''} · ${player.defence ? 'D' : 'F'} · vs ${
+                        {` ${player.teamAbbrev ?? ''} · ${player.defence ? 'D' : 'F'} · vs ${
                           player.baselineSource === 'LAST_SEASON' ? 'last season' : 'season'
-                        }`}
+                        } `}
                       </div>
                     </div>
                   </div>
@@ -252,10 +256,11 @@ function RoleChangesTable({
                 <td className={cx('num')}>
                   {player.baseline?.toiPerGame != null && (
                     <span className={cx('before')}>
-                      {formatIce(player.baseline.toiPerGame)} <Icon name="arrow-right" size={14} />
+                      {`${formatIce(player.baseline.toiPerGame)} `}
+                      <Icon name="arrow-right" size={14} />
                     </span>
-                  )}{' '}
-                  {formatIce(player.recent.toiPerGame)}
+                  )}
+                  {` ${formatIce(player.recent.toiPerGame)} `}
                 </td>
                 <td
                   className={cx(
@@ -264,24 +269,25 @@ function RoleChangesTable({
                     (row.iceChange ?? 0) < 0 && 'down',
                   )}
                 >
-                  {formatIceChange(row.iceChange)}
+                  {` ${formatIceChange(row.iceChange)} `}
                 </td>
                 <td className={cx('num')}>
                   {player.baseline?.ppToiPerGame != null && (
                     <span className={cx('before')}>
-                      {formatIce(player.baseline.ppToiPerGame)}{' '}
+                      {`${formatIce(player.baseline.ppToiPerGame)} `}
                       <Icon name="arrow-right" size={14} />
                     </span>
-                  )}{' '}
-                  {formatIce(player.recent.ppToiPerGame)}
+                  )}
+                  {` ${formatIce(player.recent.ppToiPerGame)} `}
                 </td>
                 <td className={cx('num')}>
                   {player.baseline?.ppShare != null && (
                     <span className={cx('before')}>
-                      {formatShare(player.baseline.ppShare)} <Icon name="arrow-right" size={14} />
+                      {`${formatShare(player.baseline.ppShare)} `}
+                      <Icon name="arrow-right" size={14} />
                     </span>
-                  )}{' '}
-                  {formatShare(player.recent.ppShare)}
+                  )}
+                  {` ${formatShare(player.recent.ppShare)} `}
                 </td>
                 <td
                   className={cx(
@@ -290,7 +296,7 @@ function RoleChangesTable({
                     (row.powerPlayShareChange ?? 0) < 0 && 'down',
                   )}
                 >
-                  {formatShareChange(row.powerPlayShareChange)}
+                  {` ${formatShareChange(row.powerPlayShareChange)} `}
                 </td>
                 <td className={cx('lineup')}>
                   <LineupCell row={row} />
@@ -317,12 +323,16 @@ function LineupCell({ row }: { readonly row: RoleChangeRow }) {
       <>
         {row.lineMove && (
           <span className={tone}>
-            {row.lineMove.from} <Icon name="arrow-right" size={14} /> {row.lineMove.to}
+            {`${row.lineMove.from} `}
+            <Icon name="arrow-right" size={14} />
+            {` ${row.lineMove.to}`}
           </span>
         )}
         {row.powerPlayMove && (
           <span className={tone}>
-            {row.powerPlayMove.from} <Icon name="arrow-right" size={14} /> {row.powerPlayMove.to}
+            {`${row.powerPlayMove.from} `}
+            <Icon name="arrow-right" size={14} />
+            {` ${row.powerPlayMove.to}`}
           </span>
         )}
       </>
@@ -333,9 +343,9 @@ function LineupCell({ row }: { readonly row: RoleChangeRow }) {
   }
   return (
     <span className={cx('listed')}>
-      {`${lineLabel(now) ?? (now.outOfLineup ? 'Out' : '')} ${
+      {` ${lineLabel(now) ?? (now.outOfLineup ? 'Out' : '')} ${
         now.powerPlayUnit ? `PP${now.powerPlayUnit}` : ''
-      }`}
+      } `}
     </span>
   );
 }
