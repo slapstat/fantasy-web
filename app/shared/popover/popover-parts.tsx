@@ -116,6 +116,11 @@ export function Popover({
         !event.isComposing &&
         (event.target as Element).matches(VALUE_FIELD_SELECTOR)
       ) {
+        // The Enter is spent on closing, as the directive's is: a focused trigger answers the
+        // keypress that follows the keydown with a click, which would open the panel again. Base
+        // UI hands the focus back a frame after the close, once the keypress has gone to the
+        // field, so only that timing kept this one shut until now.
+        event.preventDefault();
         close();
       }
     };
