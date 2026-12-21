@@ -14,7 +14,7 @@
   "/projections/:id": "angular",
   "/s/:token": "angular",
   "/whos-hot": "react",
-  "/streamer-planner": "angular",
+  "/streamer-planner": "react",
   "/player-scout": "angular",
   "/fa-scout": "angular",
   "/role-changes": "angular",

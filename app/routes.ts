@@ -22,6 +22,7 @@ export default [
     route('profile', 'routes/profile/profile.tsx'),
     route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
     route('premium', 'routes/premium/premium.tsx'),
+    route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.

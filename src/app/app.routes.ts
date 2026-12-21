@@ -126,13 +126,8 @@ export const routes: Routes = [
   //
   // Who's Hot is React's now (app/routes/whos-hot), behind the same two guards, in this order.
   servedByReact('whos-hot'),
-  // Signed in, like Who's Hot.
-  {
-    path: 'streamer-planner',
-    loadComponent: () =>
-      import('./streamer-planner/streamer-planner').then((m) => m.StreamerPlannerComponent),
-    canActivate: [authGuard],
-  },
+  // The Streamer Planner is React's now (app/routes/streamer-planner), signed in like Who's Hot.
+  servedByReact('streamer-planner'),
   // Served only where the BFF's PLAYER_SCOUT_ENABLED says so, and signed in like the planner.
   {
     path: 'player-scout',
