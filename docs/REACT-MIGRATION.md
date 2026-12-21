@@ -265,10 +265,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
   TanStack clears a query's error as soon as one with no data fetches again: a page whose error
   state has a retry holds the error until the answer lands (`useHeldError`,
-  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. A query key
+  `app/shared/held-error.ts`), or "Try again" swaps the message for a spinner. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
-  changed in the key (the sync's stamp).
+  changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
+  was picked (the Streamer Planner's stretch, `clampStretch`), counts the picks into the key
+  (`stretchAsked`, a `useLinkedState` on the stretch), so the same nights picked again are read
+  again, as Angular's resources read them.
 - **A callback that lands after the page has gone** (a request's answer) checks `useAlive()`
   (`app/shared/alive.ts`), Angular's `takeUntilDestroyed`. A mutation's own per-call callbacks
   are dropped by TanStack on unmount already.
@@ -282,7 +285,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Native listeners where React's differ:** React listens to `wheel` passively and fires
   `onChange` on every keystroke. Where Angular's `(wheel)` prevents the page's scroll, or its
   `(change)` reads a field once it is committed, attach the native listener in an effect
-  (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row).
+  (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row), or in the
+  ref callback of a field that comes and goes with its view (the Streamer Planner's dates and
+  demo slider, `useBoundField`, which writes the `[value]` too). A date field sends `input` on
+  every digit of a typed year.
 - **Angular's component effects run before the template is checked**, so a port that sets state
   from one sets it while rendering (compare what the effect read last time, then `setState`;
   React draws again before it commits), not in `useEffect`, which paints a frame of the value
@@ -299,7 +305,17 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
   draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
   Streamer Planner's league field, a platform's tabs over its league picker, which Start/Bench
-  draws and Player Scout and the planner will.
+  and the planner draw and Player Scout will.
+- **A league's settings, set before a board exists.** `LeagueSettingsControls`
+  (`app/shared/league-settings-controls/`), with the `LeagueSettingsMenu`, `RosterSlotsEditor`,
+  `ColumnsMenu` and `StatWeightsEditor` it and its callers draw, each in `app/shared/` with its
+  own spec: the Streamer Planner's demo draws them (wave 8) and the projection editor will
+  (wave 10a). Each of Angular's two-way bindings is a value and its `onXChange`, which hands
+  back the whole new value, as the Angular hosts bind it.
+- **A page spec whose Angular original mocked the children** (ng-mocks, reading their inputs)
+  keeps them real in React and reads the drawn page, which also tests how the page wires them.
+  Where a child draws a figure rounded, or not at all, wrap it to record its props and still
+  draw the real one (`routes/streamer-planner/streamer-planner.spec.tsx`).
 - **Tables.** Angular's `appTableScroll` and `appPinnedTableHeader` directives are
   `useTableScroll` and `usePinnedTableHeader` (`app/shared/table-scroll/`,
   `pinned-table-header/`), ref callbacks on the same wrapper, on cores both apps read
@@ -366,7 +382,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
 | 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
-| 8 | Streamer Planner | `/streamer-planner` | |
+| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) and `useHeldError`, shared | `/streamer-planner` | in review (#PR) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
@@ -695,6 +711,25 @@ one is a PR of its own that updates this list.
   "Show picks" can land on the empty row; the league's heading is empty until the list lands, and
   the Premium line shows for an auction draft too.
 
+**The Streamer Planner** (wave 8)
+
+- Picking the nights on screen again (the lit preset pressed, a date typed that clamps to the
+  stretch shown) reads the schedule, the free agents, the user's team and the leading days again,
+  and ticks every night again: each pick is a new stretch to Angular's resources.
+- While the weeks load, with a league chosen and its settings in, the free agents card says "No
+  available player has a projection in these categories." and the roster card "Your team isn't in
+  this league.": a read of the team not started yet counts as not found. Retrying the team's read
+  turns the free agents card to its spinner too.
+- A press on a night's mark in the roster table never closes its tip (Angular's tooltip hides
+  before the press toggles it, so it always ends shown). The Off mark and a yellow run toggle
+  theirs.
+- A league the account no longer lists, remembered from an earlier visit, is read once
+  (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
+  for that moment (read from the code, not reproduced).
+- The points editor reads a comma as the decimal point. A field whose text changes the weight is
+  written back with the weight it read, so "4," put in at once (pasted) shows "4"; typed a key at
+  a time, "4,5" reads as 4.5.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -929,6 +964,28 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   corners, the pill corners of Team Power Rankings' `.kind`, the league table's `.lp-mode` and
   Draft Analysis's `.segmented button`, three of the league table's rules, and Start/Bench's
   `.logo`.
+
+**Wave 8: `/streamer-planner`, the league settings pieces**
+
+- The date fields and the demo's slider are read on the browser's `change`, as Angular's
+  `(change)`: React's `onChange` is `input`, which a date field sends on each digit of a typed
+  year and would have started a new stretch (four reads, the unticked nights ticked again) on a
+  half-typed date. `streamer-planner.spec.tsx` holds both.
+- A points league's "rank by" choices are the same empty list each time, as Angular's computed
+  reads only the scoring type there: a new one sent the demo's list back to page 1 on every
+  change of its points.
+- The picker of Yahoo leagues starts in an effect, after the first paint, where Angular's
+  constructor started it before: both draw "checking" first, and the connection is asked before
+  the weeks in both.
+- Going back to a league whose read has not answered yet joins that read, as in wave 6b, where
+  Angular's resource sends it again; nights picked again are read again (Quirks kept for parity).
+- White space and text nodes as in wave 5b. Where Angular's attribute let a rule outweigh one of
+  `styles.css` or of its own file, the module doubles the class: the page's `.pill` (and
+  `.pill--active` after it), `.view` (and its phone rule), `.page-size-select`, the free agents'
+  `thead th`, `.drop-games`, the roster's `.night`, and the settings pieces' `.segmented button`.
+  The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
+  icon in the team schedules' heading is the tip's, not the page's.
+- The free agents' re-sort: [Baselines](#baselines).
 
 ## Baselines
 
