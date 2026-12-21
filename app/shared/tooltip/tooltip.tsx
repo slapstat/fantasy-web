@@ -123,6 +123,21 @@ export function Tooltip({
   }, [open, show]);
   useImperativeHandle(handle, () => ({ show, hide, toggle }), [show, hide, toggle]);
 
+  // The hover is the browser's own, as the directive's host listener is: React does not call an
+  // `onMouseEnter` on a disabled button, select or input, where the browser still fires one and
+  // Angular showed the tip ("Previous page" on a first page, a disabled select saying why).
+  useEffect(() => {
+    if (!anchor) {
+      return undefined;
+    }
+    anchor.addEventListener('mouseenter', show);
+    anchor.addEventListener('mouseleave', hide);
+    return () => {
+      anchor.removeEventListener('mouseenter', show);
+      anchor.removeEventListener('mouseleave', hide);
+    };
+  }, [anchor, show, hide]);
+
   // A row that moves under a resting pointer fires no mouseleave: the bubble follows its trigger,
   // and goes with it when the trigger leaves the screen.
   useEffect(() => {
@@ -142,14 +157,6 @@ export function Tooltip({
   const trigger = cloneElement(children, {
     ...given,
     ref: triggerRef,
-    onMouseEnter: (event: MouseEvent<HTMLElement>) => {
-      own.onMouseEnter?.(event);
-      show();
-    },
-    onMouseLeave: (event: MouseEvent<HTMLElement>) => {
-      own.onMouseLeave?.(event);
-      hide();
-    },
     onFocus: (event: FocusEvent<HTMLElement>) => {
       own.onFocus?.(event);
       show();

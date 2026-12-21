@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadTooltips, Tooltip, type TooltipText } from './tooltip';
@@ -44,6 +44,26 @@ describe('Tooltip', () => {
 
     await userEvent.unhover(button);
     await waitFor(() => expect(bubbleText()).not.toContain('Over 100%'));
+  });
+
+  // The browser still fires `mouseenter` on a disabled button or select, and Angular's directive,
+  // a host listener, showed the tip there ("Previous page" on Player Scout's first page); React's
+  // own `onMouseEnter` is not called on a disabled control.
+  it('shows the bubble on hover of a disabled trigger too', async () => {
+    render(
+      <Tooltip text="Previous page">
+        <button type="button" disabled>
+          host
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'host' });
+
+    fireEvent.mouseEnter(button);
+    await waitFor(() => expect(bubbleText()).toContain('Previous page'));
+
+    fireEvent.mouseLeave(button);
+    await waitFor(() => expect(bubbleText()).not.toContain('Previous page'));
   });
 
   it('dismisses itself when the trigger is activated', async () => {
