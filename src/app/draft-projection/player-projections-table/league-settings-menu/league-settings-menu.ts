@@ -4,6 +4,7 @@ import { RosterSlotsEditorComponent } from '../../../shared/roster-slots-editor/
 import { RosterSlots } from '../../../api/models/roster-slots';
 import { ScoringType } from '../../../models/projection.model';
 import { IconComponent } from '../../../shared/icon/icon';
+import { typedNumber } from '../../../shared/decimal-input';
 import {
   DEFAULT_LEAGUE_SIZE,
   DEFAULT_MIN_GOALIE_GAMES,
@@ -50,15 +51,16 @@ export class LeagueSettingsMenuComponent {
     if (this.locked()) {
       return;
     }
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
+    // A number field reports a "-" or "." typed first as an empty value, which is no size yet.
+    const parsed = typedNumber((event.target as HTMLInputElement).value);
+    if (parsed !== null) {
       this.leagueSize.set(Math.min(30, Math.max(2, Math.round(parsed))));
     }
   }
 
   onMinGoalieGamesInput(event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
+    const parsed = typedNumber((event.target as HTMLInputElement).value);
+    if (parsed !== null) {
       this.minGoalieGames.set(Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed))));
     }
   }
