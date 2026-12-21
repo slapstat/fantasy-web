@@ -87,6 +87,7 @@ declare module 'react' {
       'app-rank-floor': CustomElement;
       'app-drop-chip': CustomElement;
       'app-lens-switch': CustomElement;
+      'app-draft-start': CustomElement;
     }
   }
 }

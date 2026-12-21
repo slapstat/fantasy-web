@@ -23,6 +23,8 @@ import { unwrap } from '../http/http-error';
 export const projectionKeys = {
   /** The account's projections, drafts left out, as every list of them shows. */
   editable: ['projections', 'editable'] as const,
+  /** Boards and drafts together, as the draft picker lists them. */
+  all: ['projections', 'all'] as const,
 };
 
 /** The projections as the pages list them: most recently updated first. */
@@ -30,6 +32,11 @@ export function newestFirst(
   projections: readonly ProjectionSummaryResponse[],
 ): ProjectionSummaryResponse[] {
   return [...projections].sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+}
+
+/** Boards and drafts together: Angular's `ProjectionStorageService.listAll`, which /draft reads. */
+export async function listAll(): Promise<ProjectionSummaryResponse[]> {
+  return unwrap(api.GET('/api/v1/projections'));
 }
 
 /** Every projection the account holds that the editor opens: its drafts are listed on /draft. */
@@ -50,6 +57,23 @@ export async function createProjection(
   return await unwrap(
     api.POST('/api/v1/projections', {
       body: request as unknown as { name: string; data: never },
+    }),
+  );
+}
+
+/**
+ * Angular's `renameProjection`: renames a board or a draft without sending the board. `derived` is
+ * false for a name the user typed, which the server refuses with 409 where another row holds it.
+ */
+export async function renameProjection(
+  id: string,
+  name: string,
+  derived = false,
+): Promise<ProjectionSummaryResponse> {
+  return unwrap(
+    api.PUT('/api/v1/projections/{id}/name', {
+      params: { path: { id } },
+      body: { name, derived },
     }),
   );
 }

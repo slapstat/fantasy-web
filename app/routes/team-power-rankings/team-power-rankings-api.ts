@@ -1,9 +1,9 @@
 import type { LeagueSummaryResponse } from '../../../src/app/api/models/league-summary-response';
 import type { ProjectionSummaryResponse } from '../../../src/app/api/models/projection-summary-response';
-import type { RestOfSeasonStatusResponse } from '../../../src/app/api/models/rest-of-season-status-response';
 import { type RankBy, rankByParams } from '../../../src/app/team-power-rankings/rank-by';
 import { api } from '../../app-services';
 import { unwrap } from '../../http/http-error';
+import { restOfSeasonKey } from '../../projections/rest-of-season';
 
 /**
  * The calls Angular's Team Power Rankings page makes through its services (`LeagueSummaryService`,
@@ -24,9 +24,9 @@ export const teamPowerRankingsKeys = {
     ['team-power-rankings', kind, id, rankBy, read] as const,
   /**
    * Whether a season is under way for the model: Angular's `RestOfSeasonService`, provided in root,
-   * so asked once for the whole app rather than once per visit.
+   * so asked once for the whole app rather than once per visit (the draft picker reads it too).
    */
-  restOfSeason: ['rest-of-season', 'status'] as const,
+  restOfSeason: restOfSeasonKey,
 };
 
 /**
@@ -74,6 +74,4 @@ export async function listAllProjections(): Promise<ProjectionSummaryResponse[]>
 }
 
 /** Whether a season is under way for the model, which names the AI option "Rest of Season". */
-export async function restOfSeasonStatus(): Promise<RestOfSeasonStatusResponse> {
-  return unwrap(api.GET('/api/v1/projection-model/rest-of-season/status'));
-}
+export { restOfSeasonStatus } from '../../projections/rest-of-season';
