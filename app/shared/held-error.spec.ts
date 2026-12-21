@@ -54,6 +54,11 @@ describe('useHeldError', () => {
 
     rerender({ result: query(null, true), key: ['a', 2] });
     expect(result.current).toBeNull();
+
+    // Back to the failed params while the other read is still out: a new read, not the old
+    // failure, as a resource with its params changed back has no error left.
+    rerender({ result: query(null, true), key: ['a', 1] });
+    expect(result.current).toBeNull();
   });
 
   it("reports the retry's own failure in place of the first", () => {

@@ -994,6 +994,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
   icon in the team schedules' heading is the tip's, not the page's.
 - The free agents' re-sort: [Baselines](#baselines).
+- Who's Hot, Start/Bench and the planner read one `useHeldError` (`app/shared/held-error.ts`),
+  which lets a failure go as soon as other params are asked for, the change wave 7's copy made:
+  going back to the failed league or range before the other read answers shows the new read, as
+  Angular's resource does, where Who's Hot's and Start/Bench's showed the old failure over it.
 
 ## Baselines
 

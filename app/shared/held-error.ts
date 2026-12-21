@@ -16,11 +16,10 @@ export function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey)
     }
     return query.error;
   }
-  if (!query.isFetching) {
-    if (held) {
-      setHeld(null);
-    }
-    return null;
+  // Let go once the asking is over, or as soon as something else is asked for: a return to the
+  // failed params while the other read is out is a new read, as a resource's new params are.
+  if (held && (!query.isFetching || held.hash !== hash)) {
+    setHeld(null);
   }
-  return held?.hash === hash ? held.error : null;
+  return query.isFetching && held?.hash === hash ? held.error : null;
 }
