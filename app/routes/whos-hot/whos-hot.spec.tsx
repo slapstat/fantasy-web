@@ -1033,5 +1033,28 @@ describe('WhosHotComponent', () => {
 
       expect(screen.queryByText("Couldn't load the leaderboard")).toBeNull();
     });
+
+    it('reads a failed range again, rather than show its old failure, on a return while another range is out', async () => {
+      setEntitlement({ premium: true });
+      mocks.splits.mockImplementation(() => Promise.reject(new Error('down')));
+      await renderOnFakeTimers();
+      expect(screen.getByText("Couldn't load the leaderboard")).toBeTruthy();
+
+      // The last 10: a read that has not answered yet.
+      mocks.splits.mockImplementation(() => new Promise<HotPlayer[]>(() => undefined));
+      apply(() => range().onLastGamesChange(10));
+      await settle();
+      expect(screen.queryByText("Couldn't load the leaderboard")).toBeNull();
+
+      // Back to the last 5 while it is still out: the last 5 are read again, as a resource whose
+      // params change has no error left, and nothing has failed yet.
+      mocks.splits.mockClear();
+      apply(() => range().onLastGamesChange(5));
+      await settle();
+
+      expect(mocks.splits).toHaveBeenCalledWith(expect.objectContaining({ lastGames: 5 }));
+      expect(screen.queryByText("Couldn't load the leaderboard")).toBeNull();
+      expect(table().rowsPending).toBe(true);
+    });
   });
 });

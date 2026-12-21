@@ -79,7 +79,7 @@ import { type ChosenLeague, leagueChoice } from '../../leagues/league-choice';
 import { useLinkedState } from '../../shared/linked-state';
 import { useYahooLeaguePicker } from '../../shared/yahoo-league-picker';
 import { useValue } from '../../store';
-import { useHeldError } from './held-error';
+import { useHeldError } from '../../shared/held-error';
 import { leagueSettings, playerScoutKeys, scoutMyTeam, scoutPlayers } from './player-scout-api';
 
 /** Angular's root `ProjectionRankingService`: one ranking engine for the page, as its injector holds one. */

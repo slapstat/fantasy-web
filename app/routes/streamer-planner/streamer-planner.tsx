@@ -115,7 +115,7 @@ import type { ChosenLeague } from '../../leagues/league-choice';
 import { leagueChoice } from '../../leagues/league-choice';
 import { authGuard } from '../../session/guards';
 import { moduleClasses } from '../../shared/class-names';
-import { useHeldError } from '../player-scout/held-error';
+import { useHeldError } from '../../shared/held-error';
 import { ErrorState } from '../../shared/error-state/error-state';
 import { HelpTip } from '../../shared/help-tip/help-tip';
 import { Icon } from '../../shared/icon/icon';

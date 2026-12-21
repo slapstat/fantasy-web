@@ -7,8 +7,10 @@ import { useState } from 'react';
  * it the moment a query with no data starts fetching again. Gone with an answer, or once something
  * else is asked for, as a resource's is when its params change.
  *
- * Who's Hot's `useHeldError` (app/routes/whos-hot/whos-hot.tsx), as it is: that one is local to
- * its page, and lifting it to app/shared would change a page outside this one's port.
+ * Let go as soon as other params are asked, not only once their read is over: a page that went
+ * back to the failed params before that read answered would otherwise show the old failure over
+ * the new read, where a resource whose params change has no error left. Who's Hot and Start/Bench
+ * each had a copy that kept it until then, and showed it.
  */
 export function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey): unknown {
   const hash = hashKey(queryKey);
@@ -19,11 +21,8 @@ export function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey)
     }
     return query.error;
   }
-  if (!query.isFetching) {
-    if (held) {
-      setHeld(null);
-    }
-    return null;
+  if (held && (!query.isFetching || held.hash !== hash)) {
+    setHeld(null);
   }
-  return held?.hash === hash ? held.error : null;
+  return query.isFetching && held?.hash === hash ? held.error : null;
 }

@@ -28,6 +28,7 @@ export default [
     route('start-bench', 'routes/start-bench/start-bench.tsx'),
     route('player-scout', 'routes/player-scout/player-scout.tsx'),
     route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
+    route('draft', 'routes/draft-start/draft-start.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.
