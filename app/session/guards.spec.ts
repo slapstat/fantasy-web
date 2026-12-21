@@ -9,6 +9,7 @@ import {
   authGuard,
   demoRedemptionGuard,
   draftAnalysisEnabledGuard,
+  playerScoutEnabledGuard,
   roleChangesEnabledGuard,
   startBenchEnabledGuard,
   whosHotEnabledGuard,
@@ -161,12 +162,14 @@ describe('whosHotEnabledGuard', () => {
   });
 });
 
-// Angular's start-bench-enabled.guard.spec.ts and draft-analysis-enabled.guard.spec.ts, case for
-// case, and the same three for Role Changes' guard, which has no spec of its own in Angular.
+// Angular's start-bench-enabled.guard.spec.ts, draft-analysis-enabled.guard.spec.ts and
+// player-scout-enabled.guard.spec.ts, case for case, and the same three for Role Changes' guard,
+// which has no spec of its own in Angular.
 describe.each([
   { name: 'roleChangesEnabledGuard', guard: roleChangesEnabledGuard, flag: 'roleChanges' },
   { name: 'startBenchEnabledGuard', guard: startBenchEnabledGuard, flag: 'startBench' },
   { name: 'draftAnalysisEnabledGuard', guard: draftAnalysisEnabledGuard, flag: 'draftAnalysis' },
+  { name: 'playerScoutEnabledGuard', guard: playerScoutEnabledGuard, flag: 'playerScout' },
 ] as const)('$name', ({ guard, flag }) => {
   it('lets the page open where the BFF serves it', async () => {
     expect(await guard(() => Promise.resolve({ ...NO_FEATURES, [flag]: true }))).toBeNull();

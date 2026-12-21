@@ -12,13 +12,9 @@ import { IconComponent } from '../../shared/icon/icon';
 import { PopoverTriggerDirective } from '../../shared/popover/popover-trigger.directive';
 import { TooltipDirective } from '../../shared/tooltip/tooltip.directive';
 import { PLANNER_LAYOUT } from '../../streamer-planner/planner-page-size';
+import { RANK_FLOOR_STEPS } from './rank-floor-steps';
 
-/**
- * The depths the menu offers as one press, shallow to deep. A wire is scouted deeper than a
- * league rosters: the players worth finding there sit below everything already held, so the
- * ladder runs past the rostered depth rather than stopping at it.
- */
-export const RANK_FLOOR_STEPS = [100, 200, 300, 500] as const;
+export { RANK_FLOOR_STEPS } from './rank-floor-steps';
 
 /**
  * How deep the list still counts, as one menu button: the pill carries the depth it holds the
