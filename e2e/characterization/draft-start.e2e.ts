@@ -13,12 +13,6 @@ import { expect, requestsOf, test } from '../support/mock.ts';
  */
 test.use({ signedInAs: 'user' });
 
-// A page sent home reads the features again as it starts: a read still out when the test ends is
-// let go rather than failing the run.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-});
-
 /** The BFF's runtime switches as the mock answers them, with `off` turned off. */
 async function switchOff(page: Page, off: keyof FeaturesResponse): Promise<void> {
   await page.route(/\/api\/v1\/features$/, async (route) => {

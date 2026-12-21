@@ -124,6 +124,11 @@ export const test = base.extend<Options & Fixtures>({
       await page.clock.setFixedTime(FIXED_NOW);
     }
     await use(page);
+    // A request still out when the test ends is let go, with whatever its handler throws: a test
+    // that answers a read itself (`route.fetch()`, then the response read and changed) can end
+    // while the page, sent somewhere new, reads again, and the handler then reads a response the
+    // closing context has disposed ("Response has been disposed"), which failed the run.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   },
 });
 
