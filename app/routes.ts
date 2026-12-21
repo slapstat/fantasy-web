@@ -53,6 +53,8 @@ export default [
   route('fa-scout', 'routes/fa-scout/fa-scout.tsx'),
   // A draft's old summary address, which only sends the visitor on to the draft, query and all.
   route('drafts/:id/summary', 'routes/drafts-summary/drafts-summary.tsx'),
+  // A board's old draft address, which only sends the visitor on to a new draft's setup.
+  route('projections/:board/draft', 'routes/board-draft/board-draft.tsx'),
   // `/`, Angular's landing page, which the catch-all does not reach: React Router matches it to the
   // root route alone (an empty path outranks a splat), and a guard's redirect there drew nothing.
   index('routes/other-app.tsx', { id: 'routes/other-app-landing' }),

@@ -66,11 +66,9 @@ export const routes: Routes = [
   servedByReact('projections/new'),
   // Where a board's one draft used to live. A board holds no draft any more, so an old link
   // opens the setup for a new draft against it — which saves nothing until it is confirmed.
-  {
-    path: 'projections/:board/draft',
-    redirectTo: 'draft/new/board/:board',
-    pathMatch: 'full',
-  },
+  // React's too (app/routes/board-draft), which sends it on to the setup, query and fragment and
+  // all.
+  servedByReact('projections/:board/draft'),
   // The projection editor is React's now (app/routes/draft-projection), signed in as it was here.
   servedByReact('projections/:id'),
   // Public and unguarded on purpose: a share link has to open for someone who has never signed
