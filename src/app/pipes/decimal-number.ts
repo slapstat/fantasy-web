@@ -3,9 +3,10 @@
  * `LOCALE_ID` is provided), free of any framework, so React's tables write a figure character for
  * character as Angular's templates do: `decimalNumber(1234.5, '1.2-2')` is `1,234.50`.
  *
- * Angular rounds the number's decimal digits as `String(number)` writes them, half up, which is
- * not what `Intl.NumberFormat` or `toFixed` do with the binary value: `1.005` to two decimals is
- * `1.01` here and `1.00` there. So this is Angular's own algorithm (`formatNumberToLocaleString`,
+ * Angular rounds the number's decimal digits as `String(number)` writes them, half up, which
+ * `toFixed` does not (`1.005` to two decimals is `1.01` here, `1.00` there), and writes a negative
+ * number that rounds to nothing without its sign, which `Intl.NumberFormat` does not (`-0.04` to
+ * one decimal is `0.0` here, `-0.0` there). So this is Angular's own algorithm (`formatNumberToLocaleString`,
  * `parseNumber` and `roundNumber` in `@angular/common`), cut down to the decimal pattern of
  * `en-US` (`#,##0.###`); `decimal-number.spec.ts` holds it to Angular's `formatNumber`.
  */
