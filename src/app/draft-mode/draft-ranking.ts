@@ -2,8 +2,8 @@ import { DraftSettings } from '../api/models/draft-settings';
 import { ProjectionData } from '../api/models/projection-data';
 import { StatWeights } from '../models/projection.model';
 import { ScoringStatKey } from '../models/stat-key.model';
-import { RankingInput } from '../services/projection-ranking.service';
-import { ProjectionSerializerService } from '../services/projection-serializer.service';
+import { RankingInput } from '../services/projection-ranking';
+import { ProjectionSerializer } from '../services/projection-serializer-core';
 import {
   DEFAULT_LEAGUE_SIZE,
   DEFAULT_MIN_GOALIE_GAMES,
@@ -18,7 +18,7 @@ import { readableDecimalSettings } from '../draft-projection/projection-settings
 export function draftRankingInput(
   data: ProjectionData,
   league: DraftSettings,
-  serializer: ProjectionSerializerService,
+  serializer: ProjectionSerializer,
 ): RankingInput {
   // How the numbers are rounded is the projection's; how they are scored is the draft's.
   const settings = data.settings;
