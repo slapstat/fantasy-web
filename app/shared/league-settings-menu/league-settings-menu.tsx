@@ -6,6 +6,7 @@ import {
   FULL_SEASON_GAMES,
 } from '../../../src/app/draft-projection/projection-defaults';
 import type { ScoringType } from '../../../src/app/models/projection.model';
+import { typedNumber } from '../../../src/app/shared/decimal-input';
 import { useBoundValue } from '../bound-value';
 import { moduleClasses } from '../class-names';
 import { HelpTip } from '../help-tip/help-tip';
@@ -92,15 +93,16 @@ export function LeagueSettingsMenu({
     if (locked) {
       return;
     }
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) {
+    // A number field reports a "-" or "." typed first as an empty value, which is no size yet.
+    const parsed = typedNumber(value);
+    if (parsed !== null) {
       setLeagueSize(Math.min(30, Math.max(2, Math.round(parsed))));
     }
   }
 
   function onMinGoalieGamesInput(value: string): void {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) {
+    const parsed = typedNumber(value);
+    if (parsed !== null) {
       setMinGoalieGames(Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed))));
     }
   }

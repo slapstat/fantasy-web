@@ -77,6 +77,29 @@ describe('LeagueSettingsMenuComponent', () => {
     expect(component.minGoalieGames()).toEqual(0);
   });
 
+  it('writes nothing while what is typed is no number yet, and clamps a number as it is typed', () => {
+    const fixture = getFixture({ leagueSize: 12, minGoalieGames: 20 });
+    const component = fixture.point.componentInstance;
+    const type = (selector: string, text: string) => {
+      const field = ngMocks.find(selector).nativeElement as HTMLInputElement;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return field;
+    };
+
+    // A number field reports a "-" or "." typed first as no value at all, which is no size: it
+    // was read as 0, clamped to 2 and written over what was being typed.
+    expect(type('#league-size-input', '').value).toEqual('');
+    expect(component.leagueSize()).toEqual(12);
+    expect(type('#min-goalie-games-input', '').value).toEqual('');
+    expect(component.minGoalieGames()).toEqual(20);
+
+    // A number is still clamped as it is typed: the "1" of 14 is held to 2 before the "4".
+    expect(type('#league-size-input', '1').value).toEqual('2');
+    expect(component.leagueSize()).toEqual(2);
+  });
+
   it("holds the league's size and roster once it is imported, and leaves the goalie minimum", () => {
     getFixture({ syncedLeagueName: 'HHL' });
 

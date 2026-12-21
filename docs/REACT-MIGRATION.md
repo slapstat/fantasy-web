@@ -759,11 +759,13 @@ one is a PR of its own that updates this list.
 - A league the account no longer lists, remembered from an earlier visit, is read once
   (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
   for that moment (read from the code, not reproduced).
-- A weight is written back as soon as what is typed changes it. A first key that reads as no
-  number ("-", ".") is a weight of 0, written over the field before the next key: "-2" typed over
-  goals against's -1 ends at +2, ".5" over 4.5 at 5, and "4," put in at once (pasted) shows "4".
-  Typed a key at a time, "4,5" reads as 4.5. *Visible, in production today.* League size does the
-  same with its clamp: "14" typed over 12 is 24 (the "1" is held to 2 before the "4").
+- A weight is written back as soon as what is typed is a number that changes it: "4," put in at
+  once (pasted) shows "4"; typed a key at a time, "4,5" reads as 4.5. League size clamps a number
+  as it is typed: "14" typed over 12 is 24 (the "1" is held to 2 before the "4"). Text that is no
+  number yet ("-", ".", "-0", an emptied box) is held and writes nothing, in both apps
+  (`typedNumber`, `src/app/shared/decimal-input.ts`): until then it was read as 0 and written
+  back, so "-2" typed over goals against's -1 ended at +2. A weight left half-typed goes back to
+  the stored one; League setup's boxes keep the text.
 - Pressing the league type already pressed hands back a new settings object. The columns menu's
   tabs are `role="tab"` without arrow keys or a tab panel, and any tab pressed, the open one
   included, clears its search. The fields' ids are fixed (`league-size-input`, `weight-<stat>`),
