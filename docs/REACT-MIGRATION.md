@@ -271,7 +271,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   the read is over. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
-  changed in the key (the sync's stamp).
+  changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
+  was picked (the Streamer Planner's stretch, `clampStretch`), counts the picks into the key
+  (`stretchAsked`, a `useLinkedState` on the stretch), so the same nights picked again are read
+  again, as Angular's resources read them.
 - **A callback that lands after the page has gone** (a request's answer) checks `useAlive()`
   (`app/shared/alive.ts`), Angular's `takeUntilDestroyed`. A mutation's own per-call callbacks
   are dropped by TanStack on unmount already.
@@ -285,9 +288,12 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Native listeners where React's differ:** React listens to `wheel` passively and fires
   `onChange` on every keystroke. Where Angular's `(wheel)` prevents the page's scroll, or its
   `(change)` reads a field once it is committed, attach the native listener in an effect
-  (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row). React calls no
-  `onMouseEnter` on a disabled button, select or input, where the browser still fires one: the
-  tooltip listens for the browser's own hover (wave 7), as Angular's host listener did.
+  (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row), or in the
+  ref callback of a field that comes and goes with its view (the Streamer Planner's dates and
+  demo slider, `useBoundField`, which writes the `[value]` too). A date field sends `input` on
+  every digit of a typed year. React calls no `onMouseEnter` on a disabled button, select or
+  input, where the browser still fires one: the tooltip listens for the browser's own hover
+  (wave 7), as Angular's host listener did.
 - **Angular's component effects run before the template is checked**, so a port that sets state
   from one sets it while rendering (compare what the effect read last time, then `setState`;
   React draws again before it commits), not in `useEffect`, which paints a frame of the value
@@ -304,7 +310,17 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
   draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
   Streamer Planner's league field, a platform's tabs over its league picker, which Start/Bench
-  and Player Scout draw and the planner will.
+  and Player Scout draw, and the Streamer Planner too.
+- **A league's settings, set before a board exists.** `LeagueSettingsControls`
+  (`app/shared/league-settings-controls/`), with the `LeagueSettingsMenu`, `RosterSlotsEditor`,
+  `ColumnsMenu` and `StatWeightsEditor` it and its callers draw, each in `app/shared/` with its
+  own spec: the Streamer Planner's demo draws them (wave 8) and the projection editor will
+  (wave 10a). Each of Angular's two-way bindings is a value and its `onXChange`, which hands
+  back the whole new value, as the Angular hosts bind it.
+- **A page spec whose Angular original mocked the children** (ng-mocks, reading their inputs)
+  keeps them real in React and reads the drawn page, which also tests how the page wires them.
+  Where a child draws a figure rounded, or not at all, wrap it to record its props and still
+  draw the real one (`routes/streamer-planner/streamer-planner.spec.tsx`).
 - **A page's state as one hook.** Player Scout's component class is `usePlayerScout()`
   (`routes/player-scout/use-player-scout.ts`): its signals, computeds, linked signals and methods
   under their Angular names, returned as one model that `PlayerScoutView({ page })` draws, so the
@@ -377,7 +393,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
 | 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
 | 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | in review (#1313) |
-| 8 | Streamer Planner | `/streamer-planner` | |
+| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#1315) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
@@ -728,6 +744,33 @@ one is a PR of its own that updates this list.
 - The league field keeps the planner's wording and ids on this page: `planner-league-label`,
   "Fantasy platform to plan a league from", and the ESPN card's `purpose="planner"`.
 
+**The Streamer Planner and the league settings pieces** (wave 8)
+
+- Picking the nights on screen again (the lit preset pressed, a date typed that clamps to the
+  stretch shown) reads the schedule, the free agents, the user's team and the leading days again,
+  and ticks every night again: each pick is a new stretch to Angular's resources.
+- While the weeks load, with a league chosen and its settings in, the free agents card says "No
+  available player has a projection in these categories." and the roster card "Your team isn't in
+  this league.": a read of the team not started yet counts as not found. Retrying the team's read
+  turns the free agents card to its spinner too.
+- A press on a night's mark in the roster table never closes its tip (Angular's tooltip hides
+  before the press toggles it, so it always ends shown). The Off mark and a yellow run toggle
+  theirs.
+- A league the account no longer lists, remembered from an earlier visit, is read once
+  (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
+  for that moment (read from the code, not reproduced).
+- A weight is written back as soon as what is typed changes it. A first key that reads as no
+  number ("-", ".") is a weight of 0, written over the field before the next key: "-2" typed over
+  goals against's -1 ends at +2, ".5" over 4.5 at 5, and "4," put in at once (pasted) shows "4".
+  Typed a key at a time, "4,5" reads as 4.5. *Visible, in production today.* League size does the
+  same with its clamp: "14" typed over 12 is 24 (the "1" is held to 2 before the "4").
+- Pressing the league type already pressed hands back a new settings object. The columns menu's
+  tabs are `role="tab"` without arrow keys or a tab panel, and any tab pressed, the open one
+  included, clears its search. The fields' ids are fixed (`league-size-input`, `weight-<stat>`),
+  so two of one piece on a page would share them. A synced league named `""` locks the menu with
+  no "Imported from" line and a note that reads "Set by .". The way back from Yahoo is spent by
+  the settings controls even where they offer no import (the planner's demo).
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -999,12 +1042,43 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   scout table's rules, the compare menu's and depth chip's pills and days, and the drop chip's
   corners.
 
+**Wave 8: `/streamer-planner`, the league settings pieces**
+
+- The date fields and the demo's slider are read on the browser's `change`, as Angular's
+  `(change)`: React's `onChange` is `input`, which a date field sends on each digit of a typed
+  year and would have started a new stretch (four reads, the unticked nights ticked again) on a
+  half-typed date. `streamer-planner.spec.tsx` holds both.
+- A points league's "rank by" choices are the same empty list each time, as Angular's computed
+  reads only the scoring type there: a new one sent the demo's list back to page 1 on every
+  change of its points.
+- The picker of Yahoo leagues starts in an effect, after the first paint, where Angular's
+  constructor started it before: both draw "checking" first, and the connection is asked before
+  the weeks in both.
+- Going back to a league whose read has not answered yet joins that read, as in wave 6b, where
+  Angular's resource sends it again; nights picked again are read again (Quirks kept for parity).
+- White space and text nodes as in wave 5b. Where Angular's attribute let a rule outweigh one of
+  `styles.css` or of its own file, the module doubles the class: the page's `.pill` (and
+  `.pill--active` after it), `.view` (and its phone rule), `.page-size-select`, the roster's
+  `.night`, and the settings pieces' `.segmented button`. The free agents read wave 7's shared
+  table stylesheet (`app/shared/free-agents-table/`), which now doubles the headings' grey (only
+  the colour, so the scout table's `vertical-align` still wins) and `.drop-games`' focus ring:
+  Player Scout's `#` heading, grey like Angular's now, changes with it.
+  The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
+  icon in the team schedules' heading is the tip's, not the page's.
+- The free agents' re-sort: [Baselines](#baselines).
+- The planner holds a failed read's error with Player Scout's `useHeldError`
+  (`routes/player-scout/held-error.ts`), which lets it go as soon as other params are asked for:
+  going back to a failed league or nights before the other read answers shows the new read, as
+  Angular's resource does.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
 
-**Bundle.** `npm run build` with CI's placeholders: initial total **503.09 kB** raw, 132.64 kB
-transferred (the 500 kB warning budget is already exceeded by 3.09 kB). Per route, the lazy chunks
+**Bundle.** `npm run build` with CI's placeholders: initial total **503.09 kB** raw, **149.60 kB**
+gzipped (its nine files one by one, Node's default level; `ng build` estimates 132.64 kB
+transferred), so 3.36 bytes of it on disk download as one. The 500 kB warning budget is already
+exceeded by 3.09 kB. Per route, the lazy chunks
 a cold visit loads beyond the initial bundle, from
 `npx ng build --stats-json --output-path=dist/stats-build` and
 `node e2e/web/route-chunks.ts dist/stats-build/browser-stats.json` (raw kB; a chunk two routes
@@ -1052,12 +1126,14 @@ leaves for Angular, is held to the 503.09 kB alone. `npm run check:react-budget`
 (`index.html`) once for every route it opens on, a prerendered page for its own route, and keeps
 the figures in `ANGULAR_ROUTE_CHUNKS` (`scripts/check-react-budget.ts`), which its spec holds to
 this table. The figures are fixed, not read from the build: what the two apps share must not make
-room for React. It also prints the size of React Router's manifest. Every React page loads the
-manifest, with each route's module, imports and stylesheets in it: with `ssr: false` there is no
-server to answer lazy route discovery's `/__manifest`, so it carries every route, about 0.5 to
-2.3 kB each, more for a page with more modules and stylesheets. It was 5.55 kB after wave 5a and 11.60 kB with wave 4's six routes, which is what
-took the SPA page opened on `/admin` from 502.64 to 509.81 kB, over a flat ceiling of 503.09 kB
-that waves 1 to 5a held every page to.
+room for React. Every file counts its bytes on disk, as `ng build` counts its initial total,
+except React Router's manifest, which counts its weight (the manifest's weight, below).
+Every React page loads the manifest, with each route's module, imports and stylesheets in it: with
+`ssr: false` there is no server to answer lazy route discovery's `/__manifest` (React Router 8.5
+refuses `routeDiscovery: { mode: 'lazy' }` beside `ssr: false`), so it carries every route, about
+0.4 to 2.4 kB each, more for a page with more modules and stylesheets. It was 5.55 kB after wave 5a
+and 11.60 kB with wave 4's six routes, which is what took the SPA page opened on `/admin` from
+502.64 to 509.81 kB, over a flat ceiling of 503.09 kB that waves 1 to 5a held every page to.
 
 **After wave 1** (#1298), the same build: Angular's initial total is 503.71 kB raw. The request
 rules both apps share became a 585-byte chunk of their own, and the analytics chunk carries the
@@ -1107,6 +1183,38 @@ total and the page's 206.99 kB chunk); `/fa-scout`, which only redirects, loads 
 451.58 kB, against the flat 503.09. `/draft-analysis` now has 1.04 kB left and `/admin` 1.34 kB:
 the next route's entry tips one of them over.
 
+**The manifest's weight.** Bytes on disk stand for the two costs code has before a page shows:
+its download, and its parse and compile. The manifest has a third of each per byte. It is one
+object literal with no function to compile, which V8 parses at 6 to 10 µs per kB against 22 to
+35 µs for the app's chunks (Node 24, `vm.SourceTextModule`, before any function compiles), and it
+writes the same chunk addresses once per route, so it gzips about 10 to 1 where code gzips 3.36
+to 1. Counted on disk it weighed three times what it costs. `check:react-budget` counts it as the
+code that downloads in as many bytes: its gzipped size times 503.09 over 149.60 (`manifestWeight`,
+with `CEILING_GZIPPED`, which the spec holds to Bundle above). An incompressible manifest would
+count for 3.36 times its bytes, so this is no discount; the check prints the manifest on disk,
+gzipped and as counted. Coolify's Traefik middleware (`gzip`) may answer with brotli or zstd;
+counted against the same files compressed the same way, the 31.66 kB of wave 7 weighs 10.27 kB
+with brotli, 11.04 with zstd and 10.31 with gzip.
+
+Measured on `master` at 5262a07 (wave 7), the build unchanged: the manifest is 31.66 kB on disk,
+3.07 kB gzipped, counted as **10.31 kB**, so every page counts 21.35 kB less: `/draft-analysis`
+515.55 kB (537.94, 22.39 left), `/admin` 513.61 (536.30, 22.69), `/verify-email` 481.89 (509.19,
+27.30), `/auth/google/callback` 481.39 (508.74, 27.35). With every route of `route-owners.json`
+on React (10 page routes, each modelled on `/whos-hot`'s entry, 2 redirects, and up to 24 more
+shared chunks in each page's list as the code splits further), the manifest comes to 55 to 81 kB
+on disk, 4.6 to 5.4 kB gzipped, counted as 15.6 to 18.2 kB: `/draft-analysis` keeps 14.5 to
+17.1 kB, `/admin` 14.8 to 17.4, and no page less. Counted on disk, nine to fourteen of today's
+pages would end over, by up to 48 kB.
+
+Compressed, React's pages compare worse than their bytes on disk say. The same build gzipped file
+by file, against Angular's initial 149.60 kB plus each route's lazy chunks gzipped: ten React
+pages load more over the wire than Angular's did (`/admin` 168.48 against 159.83 kB,
+`/draft-analysis` 170.95 against 162.69, and `/profile`, `/role-changes`, `/verify-email`,
+`/auth/google/callback`, `/premium`, `/privacy`, `/terms` and `/team-power-rankings` 2.1 to 6.7 kB
+over). React's shared code gzips 3.2 to 1 where Angular's did 3.36, and a small page carries all
+of it. The budget stays in bytes on disk, which `ng build` and the Baselines use; holding pages to
+compressed bytes would be a call of its own.
+
 **Player Scout's re-sort (wave 7).** `npm run e2e:perf` (`e2e/perf/player-scout-sort.e2e.ts`):
 signed in with a synced league, whose players set to all on the 1,000-skater fixture, from a
 press on the GP and Player sorts in turn to the first row changed and painted. Six rounds of 40
@@ -1123,6 +1231,28 @@ painted. Three rounds of 40 (after 5 warm-up) per app, alternating the two build
 Angular's (master 145904b) median **38.2, 36.4 and 36.0 ms**, p95 **51.9, 41.3 and 43.7 ms**;
 React's median **27.9, 28.3 and 28.3 ms**, p95 **38.7, 38.8 and 36.0 ms**. Sorting by any column
 gives both apps the same row order.
+
+**After wave 8**, the same build: React Router's manifest went from 31.66 to 34.47 kB on disk,
+3.27 kB gzipped, counted as 10.99 kB (10.31 after wave 7). The planner's entry is 2.48 kB, most of
+it the list of the 42 chunks the page imports. `/streamer-planner` loads 670.09 kB before it
+shows, against Angular's 741.93 (its initial total and the page's chunk). `/draft-analysis` has
+21.71 kB left and `/admin` 22.02 kB. Counted on disk, as before #1314, both would have ended over,
+by 1.77 and 1.46 kB.
+
+**The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
+(`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's
+pool of about 650 free agents over the rest of the week, from a press on a column's sort, TOI and
+Player in turn, to the first row changed and painted, as wave 6a measures. Three rounds of 40
+(after 5 warm-up) per app, alternating the two builds on one machine: Angular's (master
+e7dc970) median **19.8, 19.2 and 19.1 ms**, p95 **23.2, 25.4 and 26.7 ms**; React's median
+**28.5, 28.1 and 28.5 ms**, p95 **33.3, 34.2 and 34.0 ms**. The work is the same: in a trace,
+press to committed rows takes 9 to 10 ms in both and layout and paint take no longer in React.
+The gap is a frame: Angular's scheduler asks for an animation frame as the press lands, so the
+frame is due when its work ends, where React asks for none before its commit, and a press made
+by `click()` changes no style before then, so React's paint waits for the next vsync. With a
+frame asked for at the press in both (a `requestAnimationFrame` before `click()`), React's
+median is 33.7 and 29.0 ms against Angular's 35.4 and 30.8. A real press usually has a frame on
+its way already (the hover and `:active` styles); Playwright's mouse was too noisy to show it.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to
