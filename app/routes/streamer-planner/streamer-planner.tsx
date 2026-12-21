@@ -143,8 +143,9 @@ import {
   plannerTeams,
   plannerWeeks,
 } from './streamer-planner-api';
-import daysStyles from './streamer-planner-days.module.css';
+// In Angular's `styleUrls` order, which is the order the build writes them in.
 import styles from './streamer-planner.module.css';
+import daysStyles from './streamer-planner-days.module.css';
 import { TeamSchedules } from './team-schedules/team-schedules';
 
 // The page's two stylesheets, in Angular's `styleUrls` order.
@@ -227,6 +228,13 @@ const ranking = new ProjectionRanking(new ProjectionCalculation());
 /** What a resource Angular's page made gives while it has nothing: no weeks, no teams. */
 const NO_WEEKS: readonly PlannerWeek[] = [];
 const NO_DAYS: readonly PlannerDay[] = [];
+
+/**
+ * A points league's categories to rank by: none, and the same none each time, as Angular's
+ * computed, which reads only the scoring type there, never hands on a new one. A new one would
+ * turn the list back to its first page whenever a demo's points change.
+ */
+const NO_FOCUS_OPTIONS: readonly LineColumn[] = [];
 
 /** A slider's value as a whole percent, or null for anything that is not one. */
 function wholePercent(value: string): number | null {
@@ -315,13 +323,21 @@ function dayOfMonth(day: PlannerDay): string {
 /**
  * Angular's `[value]="x"` on a field drawn after the page itself (`useBoundValue` says why it is
  * not React's `value`): the field is written as it appears, and again whenever `x` changes, and
- * left alone in between.
+ * left alone in between. With `onCommit`, Angular's `(change)` too, which React's `onChange` is
+ * not: React's is the browser's `input`, sent on every keystroke in a date field and every step of
+ * a slider, where Angular's waits for the field to be committed (docs/REACT-MIGRATION.md, "Native
+ * listeners where React's differ"). Give the returned ref to an uncontrolled field.
  */
-function useWrittenValue<E extends HTMLInputElement | HTMLSelectElement>(
+function useBoundField<E extends HTMLInputElement | HTMLSelectElement>(
   value: string,
-): (field: E | null) => void {
+  onCommit?: (field: E) => void,
+): (field: E | null) => (() => void) | undefined {
   const field = useRef<E | null>(null);
   const latest = useRef(value);
+  const commit = useRef(onCommit);
+  useLayoutEffect(() => {
+    commit.current = onCommit;
+  });
   useLayoutEffect(() => {
     latest.current = value;
     if (field.current) {
@@ -330,9 +346,16 @@ function useWrittenValue<E extends HTMLInputElement | HTMLSelectElement>(
   }, [value]);
   return useCallback((element: E | null) => {
     field.current = element;
-    if (element) {
-      element.value = latest.current;
+    if (!element) {
+      return undefined;
     }
+    element.value = latest.current;
+    const listener = () => commit.current?.(element);
+    element.addEventListener('change', listener);
+    return () => {
+      element.removeEventListener('change', listener);
+      field.current = null;
+    };
   }, []);
 }
 
@@ -412,8 +435,7 @@ function StreamerPlanner() {
   };
 
   /** The first night, typed or picked; the last follows it if it has to. */
-  const setStart = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
+  const setStart = (input: HTMLInputElement) => {
     let shown = stretch;
     if (isIsoDate(input.value) && stretch) {
       const next = { start: input.value, end: stretch.end };
@@ -424,8 +446,7 @@ function StreamerPlanner() {
     input.value = shown?.start ?? '';
   };
 
-  const setEnd = (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.target;
+  const setEnd = (input: HTMLInputElement) => {
     let shown = stretch;
     if (isIsoDate(input.value) && stretch) {
       const next = { start: stretch.start, end: input.value };
@@ -539,8 +560,8 @@ function StreamerPlanner() {
   };
 
   /** Let go: one request for the new threshold, not one for every pixel the thumb crossed. */
-  const setMaxRostered = (event: { readonly target: EventTarget }) => {
-    const percent = wholePercent((event.target as HTMLInputElement).value);
+  const setMaxRostered = (slider: HTMLInputElement) => {
+    const percent = wholePercent(slider.value);
     setDragged(null);
     if (percent !== null) {
       setMaxRosteredState(percent);
@@ -839,7 +860,7 @@ function StreamerPlanner() {
     () =>
       scoringType === 'category'
         ? focusableCategories(categories, positions).map(categoryColumn)
-        : [],
+        : NO_FOCUS_OPTIONS,
     [scoringType, categories, positions],
   );
 
@@ -1607,7 +1628,7 @@ function StreamerPlanner() {
                             onChange={() => toggleDay(day)}
                           />
                           <Icon name="check" size={14} />
-                          <span className="sr-only">
+                          <span className={cx('sr-only')}>
                             Count {dayName(day)} {dayOfMonth(day)}
                           </span>
                         </label>
@@ -1949,11 +1970,11 @@ function StretchDates({
   readonly seasonEnd: string;
   readonly latestEnd: string;
   readonly stretch: Stretch | undefined;
-  readonly onStart: (event: ChangeEvent<HTMLInputElement>) => void;
-  readonly onEnd: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly onStart: (field: HTMLInputElement) => void;
+  readonly onEnd: (field: HTMLInputElement) => void;
 }) {
-  const startField = useWrittenValue<HTMLInputElement>(stretch?.start ?? '');
-  const endField = useWrittenValue<HTMLInputElement>(stretch?.end ?? '');
+  const startField = useBoundField<HTMLInputElement>(stretch?.start ?? '', onStart);
+  const endField = useBoundField<HTMLInputElement>(stretch?.end ?? '', onEnd);
   return (
     <div className={cx('dates')}>
       <label className={cx('date-field')}>
@@ -1964,7 +1985,6 @@ function StretchDates({
           type="date"
           min={earliestStart}
           max={seasonEnd}
-          onChange={onStart}
         />
       </label>
       <label className={cx('date-field')}>
@@ -1975,7 +1995,6 @@ function StretchDates({
           type="date"
           min={stretch?.start ?? earliestStart}
           max={latestEnd}
-          onChange={onEnd}
         />
       </label>
     </div>
@@ -2010,7 +2029,7 @@ function OffMark() {
         }}
       >
         <span aria-hidden="true">Off</span>
-        <span className="sr-only">Off-night</span>
+        <span className={cx('sr-only')}>Off-night</span>
       </span>
     </Tooltip>
   );
@@ -2060,35 +2079,14 @@ function DemoSlider({
 }: {
   readonly maxRostered: number;
   readonly onDrag: (event: ChangeEvent<HTMLInputElement>) => void;
-  readonly onLetGo: (event: { readonly target: EventTarget }) => void;
+  readonly onLetGo: (slider: HTMLInputElement) => void;
 }) {
-  const field = useWrittenValue<HTMLInputElement>(String(maxRostered));
-  // Angular's `(input)` and `(change)` apart: React's `onChange` is the browser's `input`, so the
-  // browser's own `change`, which a range sends once it is let go, is listened to directly.
-  const element = useRef<HTMLInputElement | null>(null);
-  const letGo = useRef(onLetGo);
-  useLayoutEffect(() => {
-    letGo.current = onLetGo;
-  });
-  useEffect(() => {
-    const slider = element.current;
-    if (!slider) {
-      return undefined;
-    }
-    const listener = (event: Event) => letGo.current({ target: event.target! });
-    slider.addEventListener('change', listener);
-    return () => slider.removeEventListener('change', listener);
-  }, []);
-  const ref = useCallback(
-    (slider: HTMLInputElement | null) => {
-      element.current = slider;
-      field(slider);
-    },
-    [field],
-  );
+  // Angular's `(input)` and `(change)` apart: React's `onChange` is the browser's `input`, and the
+  // `change` a range sends once it is let go is listened to directly.
+  const field = useBoundField<HTMLInputElement>(String(maxRostered), onLetGo);
   return (
     <input
-      ref={ref}
+      ref={field}
       className={cx('demo-slider')}
       type="range"
       min="0"
@@ -2108,7 +2106,7 @@ function SearchField({
   readonly search: string;
   readonly onSearch: (search: string) => void;
 }) {
-  const field = useWrittenValue<HTMLInputElement>(search);
+  const field = useBoundField<HTMLInputElement>(search);
   return (
     <label className={cx('search-field')}>
       <Icon name="search" size={16} className={cx('search-icon')} />
@@ -2133,7 +2131,7 @@ function PageSizeSelect({
   readonly pageSize: number;
   readonly onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
 }) {
-  const field = useWrittenValue<HTMLSelectElement>(String(pageSize));
+  const field = useBoundField<HTMLSelectElement>(String(pageSize));
   return (
     <select ref={field} className={cx('page-size-select')} onChange={onChange}>
       {PAGE_SIZES.map((size) => (

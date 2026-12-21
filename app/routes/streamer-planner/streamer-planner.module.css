@@ -54,7 +54,9 @@
   margin: 0;
 }
 
-.card-title app-icon {
+/* A child, not any descendant: Angular's attribute kept this to the page's own icon, so the help
+   tip's `<app-icon>` in the Team Schedules title keeps the tip's grey. */
+.card-title > app-icon {
   color: var(--color-primary);
 }
 
@@ -67,7 +69,9 @@
   gap: var(--space-2);
 }
 
-.pill {
+/* The class twice: Angular's `.pill[_ngcontent-…]` weighs two, and with one the round ends would
+   lose to `button:focus-visible` in styles.css whenever a pill has the focus. */
+.pill.pill {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -93,7 +97,9 @@
   outline-offset: 1px;
 }
 
-.pill--active {
+/* Doubled to keep outweighing the doubled `.pill` above, as Angular's equal-weight rule did by
+   coming after it. */
+.pill--active.pill--active {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-primary-contrast);
@@ -465,7 +471,9 @@
   padding: 3px;
 }
 
-.view {
+/* The class twice: Angular's `.view[_ngcontent-…]` weighs two, and with one the pill's corners
+   would lose to `button:focus-visible` in styles.css whenever a view has the focus. */
+.view.view {
   align-items: center;
   background: none;
   border: none;
@@ -551,7 +559,9 @@
   font-size: var(--text-xs);
 }
 
-.page-size-select {
+/* The class twice: Angular's `.page-size-select[_ngcontent-…]` weighs two and keeps its corners
+   over `select:focus-visible` in styles.css; with one the global radius would win on focus. */
+.page-size-select.page-size-select {
   font-family: inherit;
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
@@ -633,7 +643,9 @@
     align-self: stretch;
   }
 
-  .view {
+  /* Doubled to keep outweighing the doubled `.view` above, as Angular's equal-weight rule did by
+     coming after it. */
+  .view.view {
     flex: 1 1 0;
     flex-direction: column;
     font-size: var(--text-xs);

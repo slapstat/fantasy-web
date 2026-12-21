@@ -742,6 +742,24 @@ describe('StreamerPlannerComponent', () => {
     expect(to.value).toBe('2026-11-11');
   });
 
+  // Not in Angular's spec: React's `onChange` is the browser's `input`, which a date field sends
+  // while its digits are still being typed; Angular's `(change)` waits for the date to be set.
+  it('reads a typed date only once it is set, not while its digits are typed', async () => {
+    const { container } = await render();
+    const [, to] = dateFields(container);
+    await flush();
+    mocks.teams.mockClear();
+
+    fireEvent.input(to, { target: { value: '2026-10-20' } });
+    await flush();
+    expect(mocks.teams).not.toHaveBeenCalled();
+    expect(presetButtons(container).some(pressed)).toBe(true);
+
+    fireEvent.change(to, { target: { value: '2026-10-20' } });
+    await flush();
+    expect(mocks.teams).toHaveBeenCalledWith({ start: '2026-10-12', end: '2026-10-20' });
+  });
+
   it("ranks the teams by the server's skater rank alone", async () => {
     const { container } = await render();
 
@@ -2127,6 +2145,31 @@ describe('StreamerPlannerComponent', () => {
         ['Deep Sleeper', '20.0'],
         ['Bench Body', '10.0'],
       ]);
+    });
+
+    // Not in Angular's spec: a points league's categories to rank by are none, the same none
+    // whatever the points are worth, so the list stays on the page the admin turned to.
+    it('keeps its page while the points per stat change', async () => {
+      mocks.poolFreeAgents.mockResolvedValue({
+        creases: [],
+        players: Array.from({ length: 30 }, (_, index) => ({
+          ...skater(`${index + 1}`, `Skater ${index + 1}`, 30 - index, index),
+          availability: 'UNKNOWN',
+          percentRostered: 5,
+        })),
+      });
+      signIn({ admin: true });
+      const user = userEvent.setup();
+      const { container } = await render();
+      await user.click(demoToggle(container));
+      await flush();
+      await user.click(pagerButton(container, 'Next page'));
+      expect(pageLabel(container)).toBe('Page 2 of 2');
+
+      fireEvent.input(one(container, '#weight-assists'), { target: { value: '10' } });
+      await flush();
+
+      expect(pageLabel(container)).toBe('Page 2 of 2');
     });
 
     it('goes back to the league when switched off', async () => {
