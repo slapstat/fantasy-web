@@ -130,7 +130,7 @@ export class TooltipDirective {
   }
 }
 
-/** The tip as one line — what a screen reader announces, and empty when there is nothing to show. */
+/** The tip as one line â€” what a screen reader announces, and empty when there is nothing to show. */
 function plainText(text: TooltipText | null): string | null {
   const flat = typeof text === 'string' ? text : (text ?? []).join(' ');
   return flat || null;
