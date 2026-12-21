@@ -1,5 +1,4 @@
-import { RedirectFunction, Router, Routes } from '@angular/router';
-import { inject } from '@angular/core';
+import { Routes } from '@angular/router';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
 import { authGuard } from './guards/auth.guard';
@@ -10,15 +9,6 @@ import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
-
-/**
- * The old payment addresses, /pricing and /account, both land on /premium with whatever they were
- * carrying. Built rather than written as a plain string because the query string has to come with
- * it explicitly: ?checkout=success is what tells the page it is the welcome after a payment, and a
- * redirect that dropped it would greet a new subscriber as a visitor.
- */
-const toPremium: RedirectFunction = (route) =>
-  inject(Router).createUrlTree(['/premium'], { queryParams: route.queryParams });
 
 /**
  * Every route is loaded on demand. Statically importing the components put each feature —
@@ -173,24 +163,12 @@ export const routes: Routes = [
   servedByReact('privacy'),
   servedByReact('terms'),
   servedByReact('refunds'),
-  // One page for the plans and for the subscription on them, so /pricing and /account are kept
-  // only as the way here: a checkout that already redirected there, a bookmark, a link posted
-  // somewhere we cannot edit. The redirect carries the query string, since ?checkout=success is
-  // what tells the page it is the welcome.
-  {
-    path: 'premium',
-    loadComponent: () => import('./premium/premium').then((m) => m.PremiumComponent),
-  },
-  {
-    path: 'pricing',
-    pathMatch: 'full',
-    redirectTo: toPremium,
-  },
-  {
-    path: 'account',
-    pathMatch: 'full',
-    redirectTo: toPremium,
-  },
+  // Premium is React's page now (app/routes/premium), prerendered there as it was here, and so
+  // are the old payment addresses /pricing and /account, which still carry their query string to
+  // it (app/routes/premium/to-premium.ts).
+  servedByReact('premium'),
+  servedByReact('pricing'),
+  servedByReact('account'),
   // The feedback form is React's now (app/routes/feedback), signed in as it was here.
   servedByReact('feedback'),
   // The profile is React's now (app/routes/profile), signed in as it was here.

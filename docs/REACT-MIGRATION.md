@@ -170,6 +170,18 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   browser's own send is a GET with every named field in the address: Enter in the prerendered
   `/register` before its scripts ran put the password there. `check-prerendered-pages.sh` fails a
   build whose served HTML holds a form without it.
+- **A prerendered page that needs the BFF** asks it in the route's `loader`, which React Router
+  runs only at build time, and exports a `clientLoader` too, so a link followed to the page in the
+  browser runs that instead and never asks for the `<route>.data` file the build also writes
+  (nginx serves none). `/premium` (wave 9) asks `/api/v1/features`, the one request Angular's
+  prerender let through, so the built page lists the perks the BFF serves; the page reads the
+  answer from `loaderData` until the browser's own read has landed, so it hydrates on what it was
+  built with. The build answers false for anything it cannot vouch for: a build without a BFF lists
+  no AI projection.
+- **A read Angular made in `ngOnInit`** that changes what the first draw shows goes in a
+  `useLayoutEffect`, so its store's synchronous update re-renders before the paint: `/premium`
+  marks the plan loading as it arrives, and with `useEffect` a link followed to it painted the plan
+  an earlier page read, an enabled Subscribe included, for a frame.
 - **Code a page may not need** goes behind `deferredModule(() => import(…))`
   (`app/shared/defer.ts`): a hook that gives the module once loaded, and a `load()` that specs and
   callers can await. The menu does this with Base UI (`app/shared/menu/menu.tsx` is the light
@@ -303,7 +315,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
 | 8 | Streamer Planner | `/streamer-planner` | |
-| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | |
+| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | in review (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
 | 11 | Draft (on React by June) | `/draft` `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
@@ -424,7 +436,10 @@ CDN get one stub image). The editor's flows run on the real clock: RxJS's `debou
 **The parity run is a diff, not a golden file.** Build and serve the code before a change, take the
 baselines, then build and serve the code after it and compare. Baselines (`e2e/__snapshots__/`)
 are gitignored and stay on the machine that took them, because fonts render differently from one
-machine to the next. `parity-desktop` (1280×800) and `parity-mobile` (390×844) visit 46 pages
+machine to the next. Serve the baseline build with its own checkout's `e2e:serve-web`: the
+server picks the app for each route from the `route-owners.json` beside it, so a branch's server
+looks for a moved route in the old build's React folder, finds no page and fails those baselines
+(wave 9). `parity-desktop` (1280×800) and `parity-mobile` (390×844) visit 46 pages
 four times each (signed out, user, Premium, admin), and a test fails if a route of `app.routes.ts`
 has no page in `e2e/parity/routes.ts`.
 
@@ -486,6 +501,12 @@ one is a PR of its own that updates this list.
   page), then every 2 s; at 30 s it gives up (14 reads after the first two), says confirmation has
   not arrived and offers "Check again", which reads once. The address keeps `?checkout=success`
   after the welcome.
+- After that give-up, "Check again" on a plan that still reads free offers Subscribe: nothing
+  starts the wait again. A signed-out visitor at `/premium?checkout=success` is thanked for
+  subscribing above the sign-in card, and the wait runs its 30 s reading nothing.
+- While the plan loads, the free card already says "Your current plan".
+- A checkout or portal address that arrives after the page was left still sends the browser to
+  Stripe: Angular's subscription is not tied to the page.
 - A lazy chunk that fails to load reloads the page once (`slapstat_reloaded_for_stale_build`); a
   second failure shows "Couldn't load that page. Please refresh and try again." On a first visit
   the reader is then left on `/`, the router's empty tree, with nothing drawn under the header.
@@ -713,6 +734,37 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   sent it from `ngOnDestroy` and moved on at once. A save takes a fraction of that, and only an
   edit made in the last 1.2 s holds the move at all.
 
+**Wave 9: `/premium`, `/pricing`, `/account`**
+
+- *Visible: the prerendered `/premium` stays on screen as it starts*, as `/register` does since
+  wave 4: Angular, which does not hydrate, draws the page again from nothing and leaves it blank
+  until the page's chunk is in.
+- *Visible: the AI projection perk does not blink on a page load.* Angular's redraw starts from
+  `FeatureService`, which says no AI projection until `/api/v1/features` answers, so the perk the
+  prerendered page listed went away and came back; React keeps the build's answer until the
+  browser's read lands. Where the two disagree, the browser's wins in both. Recommended: keep
+  React's.
+- The page's own plan read goes out before the shell's (a child's effect runs first), where
+  Angular's shell asked first: the same two requests.
+- The prerendered page's text is Angular's word for word, price included, with Premium for sale
+  and with `PREMIUM_COMING_SOON`; its head has the same tags with the same values, in React
+  Router's order, without `<base href="/">` and with the icon links absolute (wave 4). The build
+  also writes `premium.data`, which nothing asks for (Working on the app).
+- `/pricing/` and `/account/`, with the slash nginx's 301 does not match, are React's redirect: a
+  blank frame on the way, where Angular drew its header. React's parser keeps what Angular's drops
+  from a malformed query: `/pricing/?=x&checkout=success` lands on `/premium?=x&checkout=success`,
+  where Angular's stopped at the empty key and landed on a bare `/premium`. Read from Angular's
+  router rather than run: `?a?b=1` keeps `a?b`, a broken escape (`%E0`) lands on `/premium`
+  where Angular went to `/`, and `/pricing//` lands on `/premium` where Angular showed its
+  not-found page. `/pricing;x=1` is Angular's not-found page now, as for every route React
+  serves.
+- A page load keeps its address as it came: `/account?from=a+b` lands, through nginx's 301, on
+  `/premium?from=a+b`, which Angular's router wrote again as it started (`?from=a%20b`). The
+  query reads the same either way, and every page React serves does this.
+- Angular's `*appPremium` directive is not ported: nothing uses it.
+- White space and text nodes as in wave 5b; the module rules weigh one attribute less, and no
+  global rule of `styles.css` sets a property they set on the same element.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -797,6 +849,11 @@ Angular's page for the same route: `/login` 491.54 kB (585.65), `/register` prer
 `/verify-email` 479.69 kB (509.19), `/auth/google/callback` 479.19 kB (508.74). Each page's own
 modules beyond the shell come to 7 to 20 kB, where Angular's lazy chunks for them were 5.65 to
 82.91 kB. `/admin` now loads 509.81 kB (536.30).
+
+**After wave 9**, the same build: React Router's manifest went from 15.83 to 18.32 kB with the
+three routes. `/premium`, prerendered, loads 499.84 kB before it shows, against Angular's 522.07
+(its initial total and the page's 18.98 kB chunk); `/pricing` and `/account`, which only redirect,
+load the SPA page, 436.92 kB, against the flat 503.09.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to

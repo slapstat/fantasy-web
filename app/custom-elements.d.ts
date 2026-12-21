@@ -55,6 +55,7 @@ declare module 'react' {
       'app-admin': CustomElement;
       'app-admin-premium': CustomElement;
       'app-feedback': CustomElement;
+      'app-premium': CustomElement;
     }
   }
 }

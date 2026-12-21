@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TestBed } from '@angular/core/testing';
-import { provideRouter, RedirectFunction, Route, UrlTree } from '@angular/router';
+import { Route } from '@angular/router';
 import { routes } from './app.routes';
 import { authGuard } from './guards/auth.guard';
 import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
@@ -49,19 +48,12 @@ describe('routes', () => {
    * as a visitor and offers them a second checkout.
    */
   it('keeps the old payment addresses pointed here, query string and all', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-
-    for (const path of ['pricing', 'account']) {
-      const route = routeFor(path);
-      expect(route.pathMatch).toEqual('full');
-      const redirect = route.redirectTo as RedirectFunction;
-      const target = TestBed.runInInjectionContext(() =>
-        redirect({
-          queryParams: { checkout: 'success' },
-        } as unknown as Parameters<RedirectFunction>[0]),
-      );
-
-      expect((target as UrlTree).toString()).toEqual('/premium?checkout=success');
+    // Premium and both old addresses are React's now, and a link to one from an Angular page loads
+    // it with its query: app/routes/premium/to-premium.spec.tsx checks that React carries the
+    // query on to /premium, and nginx's 301 does the same for a page load.
+    for (const path of ['premium', 'pricing', 'account']) {
+      expect(isServedByReact(routeFor(path))).toBe(true);
+      expect(routeFor(path).redirectTo).toBeUndefined();
     }
   });
 

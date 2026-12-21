@@ -94,12 +94,13 @@ RUN npm run build \
   && node scripts/render-nginx-routes.ts nginx.conf dist/react/client dist/nginx.conf
 
 # Every image must prerender /premium with its price: a payment provider's review refuses a paid
-# plan with no price, and the page would otherwise quote none in the browser either.
+# plan with no price, and the page would otherwise quote none in the browser either. React's build
+# prerenders it (react-prerendered.ts).
 RUN if ! printf '%s' "$PREMIUM_BASE_PRICE_USD" | grep -qE '^[0-9]+\.[0-9]{2}$'; then \
     echo "PREMIUM_BASE_PRICE_USD must be the Premium price in US dollars, like 4.99." >&2; \
     exit 1; \
   fi; \
-  if ! sed -e 's/<[^>]*>/ /g' dist/fantasy-web/browser/premium/index.html | tr -s ' \n' ' ' \
+  if ! sed -e 's/<[^>]*>/ /g' dist/react/client/premium/index.html | tr -s ' \n' ' ' \
     | grep -qF "\$${PREMIUM_BASE_PRICE_USD} per month"; then \
     echo "premium/index.html was prerendered without its price." >&2; \
     exit 1; \

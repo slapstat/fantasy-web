@@ -34,8 +34,8 @@ describe('routes.ts', () => {
   });
 
   // The pages Angular's root component draws its header and footer around get them from React's
-  // shell; the catch-all leaves for Angular and the old refund address only redirects, so neither
-  // draws anything.
+  // shell; the catch-all leaves for Angular and the old refund and payment addresses only
+  // redirect, so none of them draws anything.
   it("puts every page inside the shell, Angular's root component", () => {
     const shell = routes.find((route) => route.file === 'shell/shell.tsx');
 
@@ -43,6 +43,10 @@ describe('routes.ts', () => {
 
     expect(shell?.path).toBeUndefined();
     expect(inShell).toEqual(expect.arrayContaining(['/privacy', '/terms']));
-    expect(pages.filter((page) => !inShell.includes(page))).toEqual(['/refunds']);
+    expect(pages.filter((page) => !inShell.includes(page))).toEqual([
+      '/refunds',
+      '/pricing',
+      '/account',
+    ]);
   });
 });
