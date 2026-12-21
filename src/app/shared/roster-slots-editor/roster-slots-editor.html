@@ -9,6 +9,8 @@
         [value]="rosterSlots()[slot.key]"
         [disabled]="disabled()"
         (input)="onRosterSlotInput(slot.key, $event)"
+        (blur)="onRosterSlotLeave(slot.key, $event)"
+        (keydown.enter)="onRosterSlotLeave(slot.key, $event)"
       />
     </label>
   }

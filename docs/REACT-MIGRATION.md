@@ -760,12 +760,16 @@ one is a PR of its own that updates this list.
   (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
   for that moment (read from the code, not reproduced).
 - A weight is written back as soon as what is typed is a number that changes it: "4," put in at
-  once (pasted) shows "4"; typed a key at a time, "4,5" reads as 4.5. League size clamps a number
-  as it is typed: "14" typed over 12 is 24 (the "1" is held to 2 before the "4"). Text that is no
-  number yet ("-", ".", "-0", an emptied box) is held and writes nothing, in both apps
-  (`typedNumber`, `src/app/shared/decimal-input.ts`): until then it was read as 0 and written
-  back, so "-2" typed over goals against's -1 ended at +2. A weight left half-typed goes back to
-  the stored one; League setup's boxes keep the text.
+  once (pasted) shows "4"; typed a key at a time, "4,5" reads as 4.5. Text that is no number yet
+  ("-", ".", "-0", an emptied box) is held and writes nothing, in both apps (`typedNumber`,
+  `src/app/shared/decimal-input.ts`): until then it was read as 0 and written back, so "-2" typed
+  over goals against's -1 ended at +2. A weight left half-typed goes back to the stored one.
+  League setup's size and goalie minimum, the roster slots and a column's decimals set a whole
+  number in range as it is typed and keep anything else as typed (a number past either end, a
+  fraction) until the box is left, by a blur or by the Enter that closes its menu: then it is
+  rounded, held to the range and written into the box, and an emptied box shows the stored value
+  again, in both apps (`src/app/shared/whole-number-field.ts`). Until then each key was clamped:
+  "14" typed over a league size of 12 ended at 24, the "1" held to 2 before the "4".
 - Pressing the league type already pressed hands back a new settings object. The columns menu's
   tabs are `role="tab"` without arrow keys or a tab panel, and any tab pressed, the open one
   included, clears its search. The fields' ids are fixed (`league-size-input`, `weight-<stat>`),

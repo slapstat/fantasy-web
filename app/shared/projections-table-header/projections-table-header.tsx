@@ -1,6 +1,6 @@
 import { type ChangeEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import {
-  decimalsFromInput,
+  DECIMALS_RANGE,
   isDecimalColumn,
   isUtilityColumn,
   sortIndicatorFor,
@@ -28,6 +28,7 @@ import {
 import { STAT_FULL_NAMES, STAT_LABELS } from '../../../src/app/pipes/stat-names';
 import { StatInfo } from '../../../src/app/services/stat-info';
 import { steppedDecimalInput, typedNumber } from '../../../src/app/shared/decimal-input';
+import { settleWholeField, typedWhole } from '../../../src/app/shared/whole-number-field';
 import { useBoundValue } from '../bound-value';
 import { moduleClasses } from '../class-names';
 import { HelpTip } from '../help-tip/help-tip';
@@ -533,7 +534,10 @@ function ColumnMenu({
   );
 }
 
-/** A column's decimals, as Angular's `[value]` binding writes them. */
+/**
+ * A column's decimals, as Angular's `[value]` binding writes them: set as typed once the box can
+ * keep them, held to the range when left by a blur or by the Enter that closes the column menu.
+ */
 function DecimalsField({
   col,
   decimals,
@@ -544,6 +548,13 @@ function DecimalsField({
   readonly onDecimals: (statKey: DecimalStatKey, decimals: number) => void;
 }) {
   const field = useBoundValue<HTMLInputElement>(decimals);
+  const set = (next: number | null) => {
+    // New decimals only: a box left as it was changes no setting.
+    if (next !== null && next !== decimals) {
+      onDecimals(col, next);
+    }
+  };
+  const leave = (input: HTMLInputElement) => set(settleWholeField(input, DECIMALS_RANGE, decimals));
   return (
     <input
       ref={field}
@@ -552,7 +563,13 @@ function DecimalsField({
       min="0"
       max={MAX_DECIMAL_SETTING}
       step="1"
-      onInput={(event) => onDecimals(col, decimalsFromInput(event.currentTarget.value))}
+      onInput={(event) => set(typedWhole(event.currentTarget.value, DECIMALS_RANGE))}
+      onBlur={(event) => leave(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          leave(event.currentTarget);
+        }
+      }}
     />
   );
 }
