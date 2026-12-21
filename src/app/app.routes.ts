@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
-import { authGuard } from './guards/auth.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
