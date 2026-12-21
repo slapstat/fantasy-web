@@ -1516,6 +1516,23 @@ touch neither the editor nor its table): median **239.5, 251.0, 238.9 and 259.3 
 compare React's with Angular's taken on the same machine, the same day, alternating the two
 builds.
 
+After the move, the same spec times an edit as well: a number typed into the top row's first
+scoring cell, to that row's total changed and painted. Three alternating rounds of 40 on one
+machine, under other agents' load (medians, ms):
+
+| Build | Re-sort | Edit |
+|---|---|---|
+| Angular (`origin/master`) | 387 / 356 / 370 | 124 / 122 / 85 |
+| React as shipped | 387 / 410 / 362 | 96 / 127 / 119 |
+| React before the row's comparator | 392 / 431 / 348 | 162 / 166 / 151 |
+| React with `Tooltip` drawing its child alone (measured only) | 299 / 329 / 275 | 141 / 159 / 136 |
+
+The re-sort is level. Without its tooltips React's would take about a quarter less, so their
+instances cost it 75–100 ms. The edit was about 45 ms behind Angular while every row drew again
+for the scores `ProjectionsTableRows` works out afresh; the tooltips were about 15 ms of that.
+`PlayerRow` now compares the score and the tier chip by the figures it draws, and the edit is
+level.
+
 **Draft Mode's available list (wave 11b).** `npm run e2e:perf`
 (`e2e/perf/draft-available-filter.e2e.ts`): signed in with a synced league, on the mock's draft
 under way (the 1,000-skater pool less its 96 picks) with every row shown and their stats on, from
