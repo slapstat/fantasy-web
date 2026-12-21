@@ -1,4 +1,10 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import {
+  hashKey,
+  type QueryKey,
+  skipToken,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { EspnSync } from '../../../src/app/api/models/espn-sync';
@@ -41,7 +47,6 @@ import { getPlayers } from '../../projections/projection-api';
 import { authGuard, whosHotEnabledGuard } from '../../session/guards';
 import { moduleClasses } from '../../shared/class-names';
 import { ErrorState } from '../../shared/error-state/error-state';
-import { useHeldError } from '../../shared/held-error';
 import { Icon } from '../../shared/icon/icon';
 import { LeagueImportButton } from '../../shared/league-import-button/league-import-button';
 import {
@@ -219,6 +224,30 @@ function followRangeEffects(state: RangeState, inputs: RangeInputs): RangeState 
     }
   }
   return range === state.range && watched === state.watched ? state : { range, watched };
+}
+
+/**
+ * A query's error as Angular's resource reports one: kept while a retry of the same request is
+ * under way, as `reload()` keeps the failed answer until the new one lands, where TanStack clears
+ * it the moment a query with no data starts fetching again. Gone with an answer, or once something
+ * else is asked for, as a resource's is when its params change.
+ */
+function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey): unknown {
+  const hash = hashKey(queryKey);
+  const [held, setHeld] = useState<{ readonly hash: string; readonly error: unknown } | null>(null);
+  if (query.error) {
+    if (held?.hash !== hash || held.error !== query.error) {
+      setHeld({ hash, error: query.error });
+    }
+    return query.error;
+  }
+  if (!query.isFetching) {
+    if (held) {
+      setHeld(null);
+    }
+    return null;
+  }
+  return held?.hash === hash ? held.error : null;
 }
 
 /**

@@ -265,7 +265,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
   TanStack clears a query's error as soon as one with no data fetches again: a page whose error
   state has a retry holds the error until the answer lands (`useHeldError`,
-  `app/shared/held-error.ts`), or "Try again" swaps the message for a spinner. A query key
+  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
   changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
@@ -382,7 +382,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
 | 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
-| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) and `useHeldError`, shared | `/streamer-planner` | in review (#PR) |
+| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#PR) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
@@ -994,10 +994,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
   icon in the team schedules' heading is the tip's, not the page's.
 - The free agents' re-sort: [Baselines](#baselines).
-- Who's Hot, Start/Bench and the planner read one `useHeldError` (`app/shared/held-error.ts`),
-  which lets a failure go as soon as other params are asked for, the change wave 7's copy made:
-  going back to the failed league or range before the other read answers shows the new read, as
-  Angular's resource does, where Who's Hot's and Start/Bench's showed the old failure over it.
+- The planner holds a failed read's error with Player Scout's `useHeldError`
+  (`routes/player-scout/held-error.ts`), which lets it go as soon as other params are asked for:
+  going back to a failed league or nights before the other read answers shows the new read, as
+  Angular's resource does.
 
 ## Baselines
 

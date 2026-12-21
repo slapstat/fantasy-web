@@ -6,6 +6,9 @@ import { useState } from 'react';
  * under way, as `reload()` keeps the failed answer until the new one lands, where TanStack clears
  * it the moment a query with no data starts fetching again. Gone with an answer, or once something
  * else is asked for, as a resource's is when its params change.
+ *
+ * Who's Hot's `useHeldError` (app/routes/whos-hot/whos-hot.tsx), as it is: that one is local to
+ * its page, and lifting it to app/shared would change a page outside this one's port.
  */
 export function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey): unknown {
   const hash = hashKey(queryKey);
@@ -16,10 +19,11 @@ export function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey)
     }
     return query.error;
   }
-  // Let go once the asking is over, or as soon as something else is asked for: a return to the
-  // failed params while the other read is out is a new read, as a resource's new params are.
-  if (held && (!query.isFetching || held.hash !== hash)) {
-    setHeld(null);
+  if (!query.isFetching) {
+    if (held) {
+      setHeld(null);
+    }
+    return null;
   }
-  return query.isFetching && held?.hash === hash ? held.error : null;
+  return held?.hash === hash ? held.error : null;
 }

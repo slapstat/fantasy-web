@@ -16,9 +16,6 @@ export const DEFAULT_PAGE_SIZE: Readonly<Record<PlannerLayout, number>> = {
   desktop: 25,
 };
 
-/** Where the planner lays out as a phone: its own narrowest breakpoint. */
-export const PHONE_QUERY = '(max-width: 640px)';
-
 const STORAGE_KEY = 'slapstat.streamerPlanner.pageSize';
 
 /** The page size picked for a layout, or that layout's default if none was. */

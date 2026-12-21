@@ -40,7 +40,6 @@ import { authGuard, startBenchEnabledGuard } from '../../session/guards';
 import { useBoundValue } from '../../shared/bound-value';
 import { moduleClasses } from '../../shared/class-names';
 import { ErrorState } from '../../shared/error-state/error-state';
-import { useHeldError } from '../../shared/held-error';
 import { Icon } from '../../shared/icon/icon';
 import { LeagueField } from '../../shared/league-field/league-field';
 import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
@@ -50,6 +49,7 @@ import { TeamLogo } from '../../shared/team-logo/team-logo';
 import { Tooltip } from '../../shared/tooltip/tooltip';
 import { useYahooLeaguePicker, YahooLeaguePickerProvider } from '../../shared/yahoo-league-picker';
 import type { Route } from './+types/start-bench';
+import { useHeldError } from './held-error';
 import {
   startBenchKeys,
   startBenchMyTeam,
