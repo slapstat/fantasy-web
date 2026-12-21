@@ -87,6 +87,16 @@ declare module 'react' {
       'app-rank-floor': CustomElement;
       'app-drop-chip': CustomElement;
       'app-lens-switch': CustomElement;
+      'app-streamer-planner': CustomElement;
+      'app-league-field': CustomElement;
+      'app-free-agents-table': CustomElement;
+      'app-roster-table': CustomElement;
+      'app-team-schedules': CustomElement;
+      'app-league-settings-controls': CustomElement;
+      'app-league-settings-menu': CustomElement;
+      'app-columns-menu': CustomElement;
+      'app-roster-slots-editor': CustomElement;
+      'app-stat-weights-editor': CustomElement;
       'app-draft-start': CustomElement;
     }
   }

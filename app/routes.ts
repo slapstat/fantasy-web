@@ -27,6 +27,7 @@ export default [
     route('role-changes', 'routes/role-changes/role-changes.tsx'),
     route('start-bench', 'routes/start-bench/start-bench.tsx'),
     route('player-scout', 'routes/player-scout/player-scout.tsx'),
+    route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
     route('draft', 'routes/draft-start/draft-start.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
