@@ -31,6 +31,7 @@ import {
   withYahooImport,
 } from '../../shared/league-settings/league-settings';
 import { FULL_SEASON_GAMES } from '../../draft-projection/projection-defaults';
+import { settleWholeField, typedWhole, WholeRange } from '../../shared/whole-number-field';
 import { LeagueSettingsControlsComponent } from '../../shared/league-settings-controls/league-settings-controls';
 import { StatWeightsEditorComponent } from '../../shared/stat-weights-editor/stat-weights-editor';
 import { ToggleSwitchComponent } from '../../draft-projection/projection-settings-section/toggle-switch/toggle-switch';
@@ -68,6 +69,7 @@ export interface DraftSetupResult {
 
 const MIN_TEAMS = 2;
 const MAX_TEAMS = 32;
+const GOALIE_GAMES: WholeRange = { min: 0, max: FULL_SEASON_GAMES };
 
 /**
  * A draft's settings: the league it is played in, how that league scores, and its size, the
@@ -344,10 +346,22 @@ export class DraftSetupComponent implements OnInit {
 
   protected readonly FULL_SEASON_GAMES = FULL_SEASON_GAMES;
 
+  /** A minimum as it is typed: set once it is one the box can keep, held to the range when left. */
   onMinGoalieGamesInput(event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
-      const minGoalieGames = Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed)));
+    const minGoalieGames = typedWhole((event.target as HTMLInputElement).value, GOALIE_GAMES);
+    if (minGoalieGames !== null) {
+      this.editableLeague.update((league) => ({ ...league, minGoalieGames }));
+    }
+  }
+
+  /** The minimum's box left: its number rounded, held to the range, set and shown. */
+  onMinGoalieGamesLeave(event: Event): void {
+    const minGoalieGames = settleWholeField(
+      event.target as HTMLInputElement,
+      GOALIE_GAMES,
+      this.editableLeague().minGoalieGames,
+    );
+    if (minGoalieGames !== null) {
       this.editableLeague.update((league) => ({ ...league, minGoalieGames }));
     }
   }

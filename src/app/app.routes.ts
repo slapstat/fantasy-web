@@ -42,29 +42,16 @@ export const routes: Routes = [
   // A draft being set up, before anything is saved for it: the row is created when the setup is
   // confirmed and the page then moves to `drafts/:id`. Two ways in, because a draft against a
   // preset is seeded by the server and one against a board is copied from that board.
-  {
-    path: 'draft/new/preset/:preset',
-    loadComponent: () => import('./draft-mode/draft-mode').then((m) => m.DraftModeComponent),
-    canActivate: [authGuard],
-  },
-  {
-    path: 'draft/new/board/:board',
-    loadComponent: () => import('./draft-mode/draft-mode').then((m) => m.DraftModeComponent),
-    canActivate: [authGuard],
-  },
+  // Draft Mode is React's now (app/routes/draft-mode), at all three addresses, signed in as here.
+  servedByReact('draft/new/preset/:preset'),
+  servedByReact('draft/new/board/:board'),
   // A draft, which is a board of its own rather than something hanging off the projection it is
   // played against — so it has an address of its own.
-  {
-    path: 'drafts/:id',
-    loadComponent: () => import('./draft-mode/draft-mode').then((m) => m.DraftModeComponent),
-    canActivate: [authGuard],
-  },
+  servedByReact('drafts/:id'),
   // A draft's summary had an address of its own until the power rankings took its place; a link
-  // saved to it opens the draft instead of the not-found page.
-  {
-    path: 'drafts/:id/summary',
-    redirectTo: 'drafts/:id',
-  },
+  // saved to it opens the draft instead of the not-found page. React's too
+  // (app/routes/drafts-summary), which sends it on to the draft, query and fragment and all.
+  servedByReact('drafts/:id/summary'),
   // A league drafted somewhere else, read rather than played: nothing is saved for it, so it has
   // no id of its own and a reload reads the league again.
   // Team Power Rankings is React's now (app/routes/team-power-rankings), signed in as it was here.

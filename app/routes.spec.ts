@@ -42,8 +42,8 @@ describe('routes.ts', () => {
   });
 
   // The pages Angular's root component draws its header and footer around get them from React's
-  // shell; the catch-all leaves for Angular and the old refund, payment and FA Scout addresses
-  // only redirect, so none of them draws anything.
+  // shell; the catch-all leaves for Angular and the old refund, payment, FA Scout and draft summary
+  // addresses only redirect, so none of them draws anything.
   it("puts every page inside the shell, Angular's root component", () => {
     const shell = routes.find((route) => route.file === 'shell/shell.tsx');
 
@@ -56,6 +56,7 @@ describe('routes.ts', () => {
       '/pricing',
       '/account',
       '/fa-scout',
+      '/drafts/:id/summary',
     ]);
   });
 });
