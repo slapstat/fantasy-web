@@ -402,6 +402,33 @@ describe('DraftAvailablePanel', () => {
     expect(onCancelEdit).toHaveBeenCalledTimes(1);
   });
 
+  // Angular's `@if`/`@else if` makes the Draft button anew when the edit ends, so a focused Pick
+  // takes its focus away with it rather than handing it to the row's Draft.
+  it('draws Draft as a new button when the edit ends, which the focus on Pick does not follow', () => {
+    const editing: DraftAvailablePanelProps = {
+      ...BASE,
+      editingInfo: { overall: 14, teamName: 'Team 3', mine: false },
+      visibleAvailable: [
+        {
+          projection: { playerId: 97 },
+          score: { fantasyPoints: 412.34, zScore: 1 },
+          qualified: true,
+        } as unknown as ScoredProjection,
+      ],
+      availableCount: 1,
+      scoringType: 'points',
+    };
+    const { rerenderWith } = renderWith(editing);
+    const pick = screen.getByRole('button', { name: 'Pick' });
+    pick.focus();
+
+    rerenderWith({ ...editing, editingInfo: null });
+
+    const draft = screen.getByRole('button', { name: /^Draft: / });
+    expect(draft).not.toBe(pick);
+    expect(document.activeElement).not.toBe(draft);
+  });
+
   it('counts what Show more would add, and says so when nobody matches', async () => {
     const user = userEvent.setup();
     const onShowMore = vi.fn();

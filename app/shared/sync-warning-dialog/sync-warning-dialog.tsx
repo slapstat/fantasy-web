@@ -106,7 +106,8 @@ export function SyncWarningDialog({
             </Tooltip>
           </div>
           <p id="sync-warning-body" className={cx('dialog-body')}>
-            Changing {change} will disconnect this {subject} from <strong>{leagueName}</strong>.
+            {`Changing ${change} will disconnect this ${subject} from `}
+            <strong>{leagueName}</strong>.
           </p>
           <div className={cx('dialog-actions')}>
             <button

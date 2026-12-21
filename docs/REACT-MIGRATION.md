@@ -340,6 +340,26 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   page spec reads the state where Angular's read `componentInstance`. The scout table's shared
   stylesheet is `app/shared/free-agents-table/free-agents-table.module.css`, and the planner's
   phone query `usePlannerLayout()` (`app/shared/planner-layout.ts`).
+- **A page model outside React** (Draft Mode, wave 11b). Draft Mode's class is 1,700 lines whose
+  methods read a signal they have just set and whose replies and 5 s poll read the board as it is
+  when they land, which state read from a render's closure would not give. So the class is
+  ported member for member into a framework-free factory, `createDraftModePage(deps)`
+  (`routes/draft-mode/draft-mode-page.ts`), over `page-signals.ts`: a signal is a callable cell
+  (`draft()`, `draft.set(x)`), `linked(sources, compute)` is a `linkedSignal` (reset when a source
+  is written), and `memo(inputs, compute)` a costly `computed`. `useDraftMode()` makes the page
+  once per visit, draws it again on every write (`useSyncExternalStore`), attaches it in a layout
+  effect (`ngOnInit` once; strict mode's second attach keeps the replies on their way) and detaches
+  it on leaving, which drops every reply still out and stops the poll. Angular's constructor
+  effects are `runEffects()`, run in a layout effect after each draw, before the browser paints;
+  each does nothing once it has acted, so running more often changes nothing. The page spec reads
+  the model as Angular's read `componentInstance` (`render-draft-mode.tsx` is the harness).
+- **Drag and drop** is `@dnd-kit/core`, `@dnd-kit/sortable` and `@dnd-kit/modifiers` (Draft
+  Settings' team order, `routes/draft-mode/draft-setup/`), set to CDK's: a pointer sensor that
+  starts after 5 px, the y axis only, the handle alone, its announcements off, the row sliding
+  into place inline (a transition on the row, not dnd-kit's own, which jumps in Chromium), and no
+  keyboard sensor: the handle keeps Angular's own keys (the arrows, Home and End move a team and
+  the focus stays on the handle), so dnd-kit's keyboard dragging, a second and different way, is
+  left off (an option for Alexander).
 - **Tables.** Angular's `appTableScroll` and `appPinnedTableHeader` directives are
   `useTableScroll` and `usePinnedTableHeader` (`app/shared/table-scroll/`,
   `pinned-table-header/`), ref callbacks on the same wrapper, on cores both apps read
@@ -803,6 +823,31 @@ one is a PR of its own that updates this list.
   `restOfSeasonPreset` and `aiProjection` flags and the season's status decide the presets;
   characterization `draft-start.e2e.ts` pins each off.
 
+**Draft Mode** (wave 11b)
+
+- Removing a pick re-slots every pick left by the snake order, those before the removed one
+  included, so a keeper ahead of it is handed to its slot's team; the removal's preview lists only
+  the picks after it, named by slot rather than by the pick's own team. `isValidDraft` compares
+  the order's set of team ids alone (an order naming a team twice is accepted, and that team picks
+  twice a round), and throws on a saved board with no teams where one with no order is refused.
+  `draft-snake-edges.spec.ts` pins each.
+- After a new draft is saved, "Saving…" stays up until the page has moved to it. Back from
+  Yahoo's consent to a board saved as following, the settings open and then close as the resumed
+  follow starts. The settings' league check can answer after the settings have closed and still
+  sets their notice. A finished board asks its league once per league per visit, a failed ask
+  included.
+- The goalie minimum clamps on every key: "14" typed over 12 ends at 24 (a fix for both apps is
+  under way).
+- The Pick button shown while a pick is being changed has no `aria-label` naming the player
+  (Draft has one, "Draft: <name>"). The tooltips on the tier strip, the tier chips and the stat
+  chips sit on spans that take no focus. A player missing from the pool gets `pos--` and an empty
+  name ("Draft: "). Dead CSS kept: `.feed-list`'s `list-style` on a div, `.feed-remove`'s font
+  size from when it held a typed ×.
+- Every row's pencil and × are named "Change pick" and "Remove pick", nothing saying whose pick:
+  a screen reader's list of buttons cannot tell the rows apart.
+- Two assertions of Angular's follow spec test nothing: `.sync-group` and `.sync-control` are no
+  longer in either template. The React spec keeps them, as Angular's does.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -1123,6 +1168,60 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Angular until waves 10a and 11b. Characterization `failed-navigation.e2e.ts` and
   `stale-build.e2e.ts` needed an Angular page linking to another one and used this page's
   "Create a new projection": they now use the editor's Draft Mode link, which 10a or 11b moves on.
+
+**Wave 11b: Draft Mode, `/drafts/:id/summary`**
+
+- The page is a model outside React ([Working on the app](#working-on-the-app)): its signals are
+  written and read synchronously, as Angular's are, and drawn once per write. React draws the page
+  once before its effects run, where Angular ran them before its first check; nothing extra is
+  drawn by it (the only branch an effect opens needs a league answer, none of which has come).
+- The three addresses are children of one layout route that draws the page, so React Router's
+  manifest lists the page's imports once. The page is made anew whenever the path changes, which
+  is Angular's behaviour across the three routes (a created draft moving to `/drafts/:id`); between
+  two addresses of one route, which only Back and Forward reach, Angular keeps the component and
+  goes on showing the first draft, where React opens the second.
+- Leaving drops the replies still out and stops following, as `takeUntilDestroyed` does; no
+  request is aborted, as Angular's `from(promise)` aborts none. The 5 s poll is a timeout and an
+  interval in place of RxJS's `timer` and `exhaustMap`: the first ask 5 s after following starts,
+  a turn skipped while the tab is hidden, an ask at once when it comes back into view and 5 s
+  from there, never a second ask while one is out (`draft-mode-follow.spec.tsx`, characterization
+  `draft-follow.e2e.ts`, with following switched off at the BFF too).
+- A failed read of the drafts for the proposed name goes to Sentry through `reporter.report`;
+  Angular's subscription has no `error` callback, so RxJS rethrows it, and Sentry's global handler
+  reports it.
+- The follow status line is two keyed paragraphs, as Angular's `@if`/`@else if` makes each anew.
+- Leaving for a page Angular still serves (the editor until wave 10a, `/`, `/s/:token`) is a page
+  load, which cancels a save still on its way; nothing on React's side waits for it, as
+  `BeforeLeavingForReact` does for the editor. Angular's Draft Mode loses the same save on its
+  way to any React page, `/draft` included since wave 11a; React's keeps it on every React page.
+- `/drafts/:id/summary` is a loader redirect, as `/fa-scout` is: query and fragment kept, the
+  entry replaced where the document was opened there.
+- Draft Settings' drag (dnd-kit): the drag starts after 5 px in any direction, where CDK adds the
+  x and y distances; the preview sits in `<body>` at z-index 1000; the order changes as the
+  pointer is let go, where CDK's waits out its 200 ms drop animation (Save pressed inside it sends
+  the new order, not the old), over the nearest row when the pointer is in a gap; the auto-scroll
+  speed is dnd-kit's; a click right after a drop is swallowed for 50 ms; Escape, a resize of the
+  window or the tab hidden cancel a drag CDK would carry on (Escape closes the settings in both);
+  the handle's context menu is held back while it is pressed. dnd-kit adds two hidden `<div>`s to
+  `<body>` (its description and live region, its announcements off), and the list has none of
+  CDK's `cdk-drag` classes nor its `cdk-drop-list-N` id. The handle gives up its focus as a drag
+  starts, as CDK's row taken out to the page's end does.
+- Draft Settings draws its sync line, the teams select and, in the available list, Pick and Draft
+  keyed apart, as Angular's `@if`/`@else` makes each anew: one reused would keep its focus, fade
+  between its two looks and rewrite a live region in place. "You" pressed on a seat ahead of the
+  user's team gives the focus back to the button pressed when the browser drops it: Angular's
+  list moves only the user's row, React's the rows between as well. A league import's notice in
+  the page and the settings' own state can be drawn a frame apart, where Angular draws them in one
+  check. The locked teams select's one option has no `selected` attribute.
+- White space and text nodes as in wave 5b: no edge spaces inside flex boxes (" Cancel ",
+  " Draft "); "Up next: X" runs into "· you" with no space between, as Angular's template has it.
+  The panels' Show stats and Rows are controlled, and the page always takes what they send. The
+  modules double `.btn-remove`, `.filter-chip`, `.row-draft` and `.show-more` where a global rule
+  of the same weight would win, and the settings' `.draft-setup h2` is `.draft-setup > h2`,
+  Angular's reach. `<app-player-avatar>` carries its module's class beside Angular's.
+- `/draft`'s links to Draft Mode are navigations within React now. Characterization
+  `failed-navigation.e2e.ts` and `stale-build.e2e.ts` reach Angular through the not-found page's
+  link to `/`, signed out (agreed with wave 10a, which moves the editor's Draft Mode link).
 
 ## Baselines
 

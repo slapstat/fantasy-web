@@ -43,6 +43,11 @@ import {
   withEspnImport,
   withYahooImport,
 } from '../../../../src/app/shared/league-settings/league-settings';
+import {
+  settleWholeField,
+  typedWhole,
+  type WholeRange,
+} from '../../../../src/app/shared/whole-number-field';
 import { useBoundValue } from '../../../shared/bound-value';
 import { moduleClasses } from '../../../shared/class-names';
 import { HelpTip } from '../../../shared/help-tip/help-tip';
@@ -136,6 +141,7 @@ export interface DraftSetupProps {
 
 const MIN_TEAMS = 2;
 const MAX_TEAMS = 32;
+const GOALIE_GAMES: WholeRange = { min: 0, max: FULL_SEASON_GAMES };
 
 const IDLE: DraftSyncCheck = { state: 'idle' };
 
@@ -401,11 +407,38 @@ export function DraftSetup({
     focusHandleOf.current = null;
     host.current?.querySelector<HTMLButtonElement>(`.drag-handle[data-team-id="${id}"]`)?.focus();
   });
+  // "You" pressed on a seat ahead of the user's team: Angular's `@for` moves only the user's row,
+  // so the button pressed keeps the focus, where React's keyed list moves the rows between as
+  // well and the browser drops it. Given back only when it was dropped.
+  const focusYouOf = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const id = focusYouOf.current;
+    if (id === null) {
+      return;
+    }
+    focusYouOf.current = null;
+    if (document.activeElement && document.activeElement !== document.body) {
+      return;
+    }
+    host.current
+      ?.querySelector(`.drag-handle[data-team-id="${id}"]`)
+      ?.closest('li')
+      ?.querySelector<HTMLButtonElement>('.team-you')
+      ?.focus();
+  });
 
+  /** A minimum as it is typed: set once it is one the box can keep, held to the range when left. */
   function onMinGoalieGamesInput(value: string): void {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) {
-      const minGoalieGames = Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed)));
+    const minGoalieGames = typedWhole(value, GOALIE_GAMES);
+    if (minGoalieGames !== null) {
+      setEditableLeague({ ...editableLeague, minGoalieGames });
+    }
+  }
+
+  /** The minimum's box left: its number rounded, held to the range, set and shown. */
+  function onMinGoalieGamesLeave(field: HTMLInputElement): void {
+    const minGoalieGames = settleWholeField(field, GOALIE_GAMES, editableLeague.minGoalieGames);
+    if (minGoalieGames !== null) {
       setEditableLeague({ ...editableLeague, minGoalieGames });
     }
   }
@@ -491,6 +524,10 @@ export function DraftSetup({
       return;
     }
     const others = current.filter((row) => !row.mine);
+    const pressed = current[seat - 1];
+    if (pressed !== mine) {
+      focusYouOf.current = pressed.id;
+    }
     setRows([...others.slice(0, seat - 1), mine, ...others.slice(seat - 1)]);
   }
 
@@ -502,12 +539,15 @@ export function DraftSetup({
     return (initial?.picks ?? []).some((pick) => pick.teamId === id);
   }
 
-  /** Moves a team to another place in the draft order; the teams between shift over by one. */
-  function moveTeam(from: number, to: number): void {
+  /**
+   * Moves a team to another place in the draft order; the teams between shift over by one. Says
+   * whether it moved: a team already at the end it is sent to stays, and nothing is drawn again.
+   */
+  function moveTeam(from: number, to: number): boolean {
     const current = rowsNow.current;
     const target = Math.max(0, Math.min(to, current.length - 1));
     if (from === target || from < 0 || from >= current.length) {
-      return;
+      return false;
     }
     const next = [...current];
     const [moved] = next.splice(from, 1);
@@ -516,6 +556,7 @@ export function DraftSetup({
     setMoveAnnouncement(
       `${nameAt(next, target, draftPositionKnown)} moved to position ${target + 1} of ${next.length}.`,
     );
+    return true;
   }
 
   /** A team dropped by drag (`DraftOrderList`), by the ids of its row and of the row it landed on. */
@@ -548,8 +589,11 @@ export function DraftSetup({
       return;
     }
     event.preventDefault();
-    moveTeam(index, target);
-    focusHandleOf.current = id;
+    // Only a move draws the list again; a handle left asking for the focus would take it at the
+    // next draw, from a team name being typed.
+    if (moveTeam(index, target)) {
+      focusHandleOf.current = id;
+    }
   }
 
   function submit(): void {
@@ -672,8 +716,9 @@ export function DraftSetup({
                     </span>
                   </span>
                 </div>
+                {/* Keyed apart, as Angular's `@if`/`@else if` makes each line anew. */}
                 {syncChecking ? (
-                  <p className={cx('sync-status')} role="status">
+                  <p key="checking" className={cx('sync-status')} role="status">
                     <LoadingIndicator
                       variant="inline"
                       label={'Checking the ' + linked.platform + ' draft'}
@@ -681,9 +726,13 @@ export function DraftSetup({
                   </p>
                 ) : (
                   syncNotice && (
-                    <p className={cx('sync-status', 'sync-status--warn')} role="status">
+                    <p
+                      key="notice"
+                      className={cx('sync-status', 'sync-status--warn')}
+                      role="status"
+                    >
                       <Icon name="alert-triangle" size={14} />
-                      <span>{syncNotice} Name the teams and set the draft order yourself.</span>
+                      <span>{`${syncNotice} Name the teams and set the draft order yourself.`}</span>
                     </p>
                   )
                 )}
@@ -751,6 +800,7 @@ export function DraftSetup({
                 min="0"
                 max={FULL_SEASON_GAMES}
                 onChange={(event) => onMinGoalieGamesInput(event.target.value)}
+                onBlur={(event) => onMinGoalieGamesLeave(event.currentTarget)}
               />
             </div>
           )}
@@ -767,12 +817,13 @@ export function DraftSetup({
             <p id="setup-locked-note" className={cx('locked-note')}>
               <Icon name="lock" size={14} />
               <span>
-                Autosync is active. Team and roster settings from <strong>{linked?.name}</strong>{' '}
-                will be applied.
+                Autosync is active. Team and roster settings from <strong>{linked?.name}</strong>
+                {' will be applied.'}
               </span>
             </p>
           ) : (
-            lockedBy !== null && (
+            // Angular's `@else if (lockedBy(); as leagueName)`: a league named "" has no note.
+            lockedBy && (
               <p id="setup-locked-note" className={cx('locked-note')}>
                 <Icon name="lock" size={14} />
                 <span>
@@ -789,6 +840,7 @@ export function DraftSetup({
               </label>
               {teamsLocked ? (
                 <select
+                  key="locked"
                   id="draft-teams"
                   className={cx('setup-select')}
                   disabled
@@ -798,6 +850,7 @@ export function DraftSetup({
                 </select>
               ) : (
                 <select
+                  key="editable"
                   ref={teamsSelect}
                   id="draft-teams"
                   className={cx('setup-select', teamsMissing && 'invalid')}
@@ -1099,7 +1152,14 @@ function DraftOrderList({
       modifiers={MODIFIERS}
       autoScroll={AUTO_SCROLL}
       accessibility={ACCESSIBILITY}
-      onDragStart={({ active }) => setDraggingId(active.id)}
+      onDragStart={({ active }) => {
+        // CDK takes the row out to the page's end as the drag starts, which drops the handle's
+        // focus: keys after a drag move nothing.
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        setDraggingId(active.id);
+      }}
       onDragCancel={() => setDraggingId(null)}
       onDragEnd={({ active, over }) => {
         setDraggingId(null);

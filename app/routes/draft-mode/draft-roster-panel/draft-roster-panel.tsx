@@ -25,9 +25,7 @@ export function DraftRosterPanel({ roster, draftedCount, totalSlots }: DraftRost
       <section className={cx('roster-panel')}>
         <div className={cx('roster-header')}>
           <h2>Your roster</h2>
-          <span className={cx('roster-count')}>
-            {draftedCount} / {totalSlots}
-          </span>
+          <span className={cx('roster-count')}>{`${draftedCount} / ${totalSlots}`}</span>
         </div>
         <div className={cx('roster-grid')}>
           {roster.slots.map((slot) => (

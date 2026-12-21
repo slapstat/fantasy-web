@@ -56,7 +56,7 @@ export function DraftPicksPanel({
           <div className={cx('feed-list', !lookup.showAvatars && 'feed-list--no-avatars')}>
             {pickRounds.map((round) => (
               <Fragment key={round.round}>
-                <div className={cx('feed-round')}>Round {round.round}</div>
+                <div className={cx('feed-round')}>{`Round ${round.round}`}</div>
                 {round.picks.map((entry) => (
                   <div
                     key={entry.overall}

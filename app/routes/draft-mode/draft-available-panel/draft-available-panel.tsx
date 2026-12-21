@@ -148,7 +148,7 @@ export function DraftAvailablePanel({
         <div className={cx('available-header')}>
           {editingInfo ? (
             <span className={cx('edit-banner')}>
-              Replacing pick #{editingInfo.overall} ·{' '}
+              {`Replacing pick #${editingInfo.overall} · `}
               <strong>{editingInfo.mine ? 'You' : editingInfo.teamName}</strong>
               <button
                 type="button"
@@ -240,8 +240,8 @@ export function DraftAvailablePanel({
                   )}
                 >
                   <span className={cx('tier-strip-pos')}>{entry.position}</span>
-                  <span className={cx('tier-strip-tier')}>T{entry.tier}</span>
-                  <span className={cx('tier-strip-count')}>{entry.remaining} left</span>
+                  <span className={cx('tier-strip-tier')}>{`T${entry.tier}`}</span>
+                  <span className={cx('tier-strip-count')}>{`${entry.remaining} left`}</span>
                 </span>
               </Tooltip>
             ))}
@@ -289,8 +289,11 @@ export function DraftAvailablePanel({
                       </div>
                     )}
                     <span className={cx('row-score')}>{scoreLabel(sp)}</span>
+                    {/* Keyed apart, as Angular's `@if`/`@else if` makes each button anew: one
+                        reused would keep the focus and fade between the two looks. */}
                     {editingInfo ? (
                       <button
+                        key="pick"
                         type="button"
                         className={cx('btn btn-primary btn-sm row-draft')}
                         onClick={() => onReplace?.(playerId)}
@@ -300,6 +303,7 @@ export function DraftAvailablePanel({
                     ) : (
                       !locked && (
                         <button
+                          key="draft"
                           type="button"
                           className={cx(
                             'btn btn-sm row-draft',
@@ -324,7 +328,7 @@ export function DraftAvailablePanel({
                 className={cx('btn btn-secondary btn-sm show-more')}
                 onClick={() => onShowMore?.()}
               >
-                Show more ({availableCount - visibleAvailable.length} more)
+                {`Show more (${availableCount - visibleAvailable.length} more)`}
               </button>
             )}
           </>

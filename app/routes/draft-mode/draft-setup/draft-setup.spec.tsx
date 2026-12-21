@@ -573,6 +573,38 @@ describe('DraftSetup', () => {
       expect(handle().getAttribute('aria-label')).toBe('Move Team 2, position 3 of 4');
     });
 
+    it('leaves the focus where it goes after a key that moves nothing', () => {
+      const { element } = renderList(4, 2);
+      const top = idsOf(element)[0];
+      const handle = element.querySelector<HTMLButtonElement>(
+        `.drag-handle[data-team-id="${top}"]`,
+      )!;
+      handle.focus();
+
+      // Already at the top: nothing moves, so nothing is drawn and no focus is asked for.
+      fireEvent.keyDown(handle, { key: 'ArrowUp' });
+      const name = element.querySelectorAll<HTMLInputElement>('.team-name')[2];
+      name.focus();
+      typeIn(name, 'Ice Holes');
+
+      expect(document.activeElement).toBe(name);
+    });
+
+    // jsdom keeps the focus on a moved element where Chromium drops it, so this holds the result
+    // only; the browser's side is checked by hand (the PR's side-by-side).
+    it('keeps the focus on You pressed on a seat ahead of your team, as the rows move round it', () => {
+      const { element } = renderList(4, 2);
+      const pressedRow = rowsOf(element)[0];
+      const pressed = pressedRow.querySelector<HTMLButtonElement>('.team-you')!;
+      pressed.focus();
+
+      fireEvent.click(pressed);
+
+      expect(myPosition(element)).toBe(1);
+      expect(document.activeElement?.closest('li')).toBe(pressedRow);
+      expect(document.activeElement).toBe(pressedRow.querySelector('.team-you'));
+    });
+
     it('drags no team by keyboard: the only keys are its own, and dnd-kit says nothing on the handle', () => {
       const { element } = renderList(4, 2);
       const ids = idsOf(element);

@@ -95,7 +95,7 @@ function DraftProgress({ page }: { readonly page: DraftModePage }) {
     const firstPick = page.leagueFirstPick();
     return (
       <>
-        Waiting for the Yahoo draft to start{' '}
+        {'Waiting for the Yahoo draft to start '}
         {firstPick !== null && (
           <span className={cx('you-tag')}>· your first pick is #{firstPick}</span>
         )}
@@ -111,7 +111,7 @@ function DraftProgress({ page }: { readonly page: DraftModePage }) {
         </>
       ) : (
         <>
-          Up next: <strong>pick #{page.pickNumber()}</strong>
+          Up next: <strong>{`pick #${page.pickNumber()}`}</strong>
         </>
       )}
       {page.isMyPick() && <span className={cx('you-tag')}>· you</span>}
@@ -170,7 +170,7 @@ function FollowStatus({ page }: { readonly page: DraftModePage }) {
   return (
     <p key="notice" className={cx('follow-status follow-status--warn')} role="status">
       <Icon name="alert-triangle" size={14} />
-      <span>{notice} Picks aren&apos;t syncing; turn it back on in Settings.</span>
+      <span>{`${notice} Picks aren't syncing; turn it back on in Settings.`}</span>
     </p>
   );
 }
@@ -262,9 +262,7 @@ export function DraftModeView({ page }: { readonly page: DraftModePage }) {
               {syncedFrom && (
                 <span className={cx('draft-tag draft-tag--source')}>
                   <span className={cx('sync-dot')} aria-hidden="true"></span>
-                  <span>
-                    Synced from {syncedFrom.platform} · {syncedFrom.name}
-                  </span>
+                  <span>{`Synced from ${syncedFrom.platform} · ${syncedFrom.name}`}</span>
                 </span>
               )}
               {saveStatus === 'saving' && (
@@ -318,11 +316,12 @@ export function DraftModeView({ page }: { readonly page: DraftModePage }) {
                 {page.following() && (
                   <p className={cx('follow-status')} role="status">
                     <span className={cx('follow-live-line')}>
-                      <span className={cx('follow-live')} aria-hidden="true"></span>Live from{' '}
-                      <strong>{page.followedLeague()?.name}</strong> on Yahoo ·{' '}
-                      {page.teams().length} teams ·{' '}
-                      {firstPick !== null && <>draft position {firstPick} · </>}
-                      {page.picks().length} of {page.totalPicks()} picks
+                      <span className={cx('follow-live')} aria-hidden="true"></span>
+                      {'Live from '}
+                      <strong>{page.followedLeague()?.name}</strong>
+                      {` on Yahoo · ${page.teams().length} teams · `}
+                      {firstPick !== null && ` draft position ${firstPick} · `}
+                      {` ${page.picks().length} of ${page.totalPicks()} picks`}
                     </span>
                   </p>
                 )}
@@ -379,11 +378,8 @@ export function DraftModeView({ page }: { readonly page: DraftModePage }) {
                     <div className={cx('modal')} role="dialog" aria-modal="true">
                       <h2 className={cx('modal-title')}>Finish the draft?</h2>
                       <p className={cx('modal-text')}>
-                        {!page.isComplete() && (
-                          <>
-                            {page.picks().length} of {page.totalPicks()} picks made.{' '}
-                          </>
-                        )}
+                        {!page.isComplete() &&
+                          `${page.picks().length} of ${page.totalPicks()} picks made. `}
                         You can still change picks afterwards.
                       </p>
                       <div className={cx('modal-actions')}>
@@ -440,10 +436,10 @@ export function DraftModeView({ page }: { readonly page: DraftModePage }) {
                               {lookup.name(change.playerId)}
                             </span>
                             <span className={cx('change-move')}>
-                              #{change.oldOverall} {change.oldTeamName}{' '}
+                              {` #${change.oldOverall} ${change.oldTeamName} `}
                               <Icon name="arrow-right" size={14} className={cx('change-arrow')} />
-                              <span className={cx('sr-only')}>to</span> #{change.newOverall}{' '}
-                              {change.newTeamName}
+                              <span className={cx('sr-only')}>to</span>
+                              {` #${change.newOverall} ${change.newTeamName} `}
                             </span>
                           </div>
                         ))}
@@ -507,18 +503,12 @@ export function DraftModeView({ page }: { readonly page: DraftModePage }) {
               <div className={cx('modal')} role="dialog" aria-modal="true">
                 <h2 className={cx('modal-title')}>Replace your picks with the Yahoo draft?</h2>
                 <p className={cx('modal-text')}>
-                  {page.pendingFollowKeepsTeams() ? (
-                    <>
-                      Your {page.picks().length} picks here are replaced by the{' '}
-                      {pendingFollow.picks.length} picks made on Yahoo.
-                    </>
-                  ) : (
-                    <>
-                      Your {page.picks().length} picks and teams here are replaced by the
-                      league&apos;s {pendingFollow.teams.length} teams and the{' '}
-                      {pendingFollow.picks.length} picks made on Yahoo.
-                    </>
-                  )}
+                  {page.pendingFollowKeepsTeams()
+                    ? `Your ${page.picks().length} picks here are replaced by the ` +
+                      `${pendingFollow.picks.length} picks made on Yahoo.`
+                    : `Your ${page.picks().length} picks and teams here are replaced by the ` +
+                      `league's ${pendingFollow.teams.length} teams and the ` +
+                      `${pendingFollow.picks.length} picks made on Yahoo.`}
                 </p>
                 <div className={cx('modal-actions')}>
                   <button
