@@ -596,6 +596,21 @@ describe('StartingPointPreviewComponent', () => {
         expect(modelBoard).not.toHaveBeenCalled();
       });
 
+      // Angular's rows read the failed seed's value, which throws, so its template stays as it
+      // was last drawn: on the spinner. Kept for parity.
+      it('stays on its spinner when the teaser will not download', async () => {
+        seed.mockImplementation(() =>
+          Promise.reject(new HttpError(502, '/api/v1/projection-model/seed')),
+        );
+        const root = await renderPreview({ source: modelPreset });
+
+        expect(preview().isLoading).toBe(true);
+        expect(root.querySelector('.preview-card')).toBeNull();
+        expect(root.querySelector('.preview-note .loading-inline')?.textContent).toContain(
+          'Loading preview',
+        );
+      });
+
       it('previews skaters only in a category league as well', async () => {
         await renderPreview({ source: modelPreset, leagueSettings: categoryLeague });
 

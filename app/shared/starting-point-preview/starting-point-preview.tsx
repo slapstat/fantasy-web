@@ -498,7 +498,10 @@ export function useStartingPointPreview({
       isLoading = modelBoardQuery.isFetching || boardPool.isFetching;
       break;
     case 'teaser':
-      isLoading = topOfPool.isFetching || modelSeedQuery.isFetching;
+      // A failed seed keeps the spinner, as Angular's page did: its rows read the failed
+      // resource's value, which throws, and the template stayed as it was last drawn. Kept for
+      // parity (docs/REACT-MIGRATION.md, "Quirks kept for parity").
+      isLoading = topOfPool.isFetching || modelSeedQuery.isFetching || modelSeedQuery.isError;
       break;
     default:
       isLoading = isBoard ? boardQuery.isFetching || boardPool.isFetching : topOfPool.isFetching;

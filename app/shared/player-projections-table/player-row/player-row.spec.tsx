@@ -570,4 +570,37 @@ describe('PlayerRow', () => {
       expect(onFocusOut).toHaveBeenCalledTimes(1);
     });
   });
+
+  // The row compares its score and its tier chip by what it shows of them, since the table hands
+  // every row new ones on every edit: a figure that moved must still be drawn.
+  describe('drawn again with a new score or tier chip', () => {
+    it('shows points that changed, in a points league', () => {
+      const { container, setInputs } = setup({ scoringType: 'points' });
+
+      setInputs({ scoringType: 'points', playerScore: { fantasyPoints: 512, zScore: 2.5 } });
+
+      expect(container.querySelector('.fan-pts-cell')!.textContent).toContain('512');
+    });
+
+    it('shows a z-score that changed, in a category league', () => {
+      const { container, setInputs } = setup();
+      const before = container.querySelector('.fan-pts-cell')!.textContent;
+
+      setInputs({ playerScore: { fantasyPoints: 500, zScore: 3.75 } });
+
+      const after = container.querySelector('.fan-pts-cell')!.textContent;
+      expect(after).not.toBe(before);
+      expect(after).toContain('3.75');
+    });
+
+    it('shows a tier chip whose label changed', () => {
+      const { container, setInputs } = setup({
+        tierBadge: { label: 'T1', tooltip: 'Tier 1 of the centers' },
+      });
+
+      setInputs({ tierBadge: { label: 'T2', tooltip: 'Tier 2 of the centers' } });
+
+      expect(container.querySelector('.tier-chip')!.textContent).toBe('T2');
+    });
+  });
 });

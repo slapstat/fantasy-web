@@ -174,7 +174,7 @@ export const PlayerRow = memo(function PlayerRow({
     [projection],
   );
 
-  const summary = scoringType === 'category' ? playerScore.zScore : playerScore.fantasyPoints;
+  const summary = shownSummary(scoringType, playerScore);
   const summaryText = useMemo(() => decimalNumber(summary, '1.0-2'), [summary]);
 
   /**
@@ -327,7 +327,44 @@ export const PlayerRow = memo(function PlayerRow({
       <td className={cx('fan-pts-col fan-pts-cell')}>{summaryText}</td>
     </tr>
   );
-});
+}, samePlayerRow);
+
+/**
+ * Whether a row draws as it did: every prop the same, the score and the tier chip by what the row
+ * shows of them. The table works both out afresh for every row on every edit
+ * (`ProjectionsTableRows`), so compared as objects, a stat typed into one row drew all 250 again,
+ * each with a tooltip per cell, where Angular's check updates the one figure that moved.
+ */
+function samePlayerRow(before: PlayerRowProps, after: PlayerRowProps): boolean {
+  const keys = Object.keys(after) as (keyof PlayerRowProps)[];
+  if (Object.keys(before).length !== keys.length) {
+    return false;
+  }
+  return keys.every((key) => {
+    if (!Object.hasOwn(before, key)) {
+      return false;
+    }
+    switch (key) {
+      case 'playerScore':
+        return (
+          shownSummary(before.scoringType, before.playerScore) ===
+          shownSummary(after.scoringType, after.playerScore)
+        );
+      case 'tierBadge':
+        return (
+          before.tierBadge?.label === after.tierBadge?.label &&
+          before.tierBadge?.tooltip === after.tierBadge?.tooltip
+        );
+      default:
+        return Object.is(before[key], after[key]);
+    }
+  });
+}
+
+/** The one figure of the score the row draws: the z-score in a category league, else the points. */
+function shownSummary(scoringType: ScoringType, score: PlayerScore): number {
+  return scoringType === 'category' ? score.zScore : score.fantasyPoints;
+}
 
 /** Whether a focus event's element is inside the row itself, as a native `focusin` on it says. */
 function withinRow(event: FocusEvent<HTMLTableRowElement>): boolean {

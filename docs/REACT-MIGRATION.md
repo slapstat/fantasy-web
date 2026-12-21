@@ -883,7 +883,8 @@ one is a PR of its own that updates this list.
   rule. The full-season question is drawn by hand as an alertdialog, and Escape does nothing.
 - The new-projection page shows its spinner on every read again; `?start=` is read once, on
   arrival; `.preview-card` and `.preview-note` style nothing (the preview's own stylesheet draws
-  them).
+  them). A free account's AI teaser that will not download stays on its spinner: Angular's rows
+  read the failed resource's value, which throws, and its template stayed as last drawn.
 
 **Rendering**
 
@@ -1297,9 +1298,9 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   within the frame the tick waited for included, as Angular's linked signals do: the state counts
   the writes, since a write that ends on the same object changes nothing React can see.
 - A board picked on the new-projection page is downloaded once for the preview and the create
-  (`BoardCache`, one per page), where Angular's asked twice. A failed AI teaser seed shows the
-  fallback note, where Angular's stayed on its spinner. The preview's `reload()` has no caller and
-  is not ported.
+  (`BoardCache`, one per page), where Angular's asked twice. A failed AI teaser seed keeps the
+  spinner, as Angular's did, without the error Angular's template threw and reported. The
+  preview's `reload()` has no caller and is not ported.
 - `/projections/:board/draft` is a loader redirect to `/draft/new/board/:board`, as
   `/drafts/:id/summary` is: query and fragment kept, the entry replaced where the document was
   opened there. Angular's route is a `servedByReact` stub.
