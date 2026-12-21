@@ -1050,7 +1050,13 @@ function StreamerPlanner() {
    * What a game of each of the user's players is worth: his line over the whole stretch scored
    * in the pool, a game at a time.
    */
+  const rosterShown = myTeamStatus === 'ready' && !!myTeam && !!settings?.rosterSlots;
   const gameValues = useMemo<ReadonlyMap<string, number>>(() => {
+    // Scored only for a roster there is to show, as Angular's computed is only once the roster
+    // reads it: a pool ranked for nobody is a second ranking on every change.
+    if (!rosterShown) {
+      return new Map();
+    }
     const scores = scoreInPool(rosterPlayers.map((player) => player.projection));
     return new Map(
       rosterPlayers.map((player, index) => [
@@ -1058,7 +1064,7 @@ function StreamerPlanner() {
         player.expectedGames > 0 ? scores[index] / player.expectedGames : 0,
       ]),
     );
-  }, [rosterPlayers, scoreInPool]);
+  }, [rosterShown, rosterPlayers, scoreInPool]);
 
   /** The counted game days, in order: the nights the lineup is set on. */
   const countedDays = useMemo(() => days.filter((day) => counted.has(day.date)), [days, counted]);
