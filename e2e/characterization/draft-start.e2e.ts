@@ -58,7 +58,7 @@ test("leads with the drafts, and opens on the reader's own boards", async ({ pag
   await expect(page.locator('.section-title')).toHaveText(['Your drafts', 'Start a new draft']);
   // Unfinished first. The draft still called after its board says nothing more; the renamed one
   // says what it was started from.
-  await expect(page.locator('.draft-open')).toHaveAttribute(
+  await expect(page.locator('.draft-open').first()).toHaveAttribute(
     'aria-label',
     'Resume draft: Lakeside Keepers board',
   );
@@ -73,7 +73,11 @@ test("leads with the drafts, and opens on the reader's own boards", async ({ pag
   await expect(page.locator('.kind-count')).toHaveText(['3', '3', '1']);
   await expect(segment(page, 'Your projection')).toHaveAttribute('aria-pressed', 'true');
   // Newest first, the first one picked, so Start is one press away.
-  await expect(rowNames(page)).toHaveText(['Lakeside Keepers board', 'My rankings', 'Category test']);
+  await expect(rowNames(page)).toHaveText([
+    'Lakeside Keepers board',
+    'My rankings',
+    'Category test',
+  ]);
   await expect(page.getByRole('radio').first()).toBeChecked();
   await expect(page.locator('.create-projection')).toHaveAttribute('href', '/projections/new');
 
@@ -208,6 +212,27 @@ test.describe("a draft's menu", () => {
     expect(discarded.map((request) => request.path)).toEqual([
       `/api/v1/projections/${PROJECTION_IDS.finishedDraft}`,
     ]);
+  });
+
+  test('by keyboard, the Enter that picks Discard draft does not answer the question', async ({
+    page,
+    who,
+  }) => {
+    await open(page);
+    const kebab = page.getByRole('button', { name: 'More actions for Mock draft' });
+    await kebab.focus();
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Rename' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Discard draft' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.confirm-text')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Yes, discard' })).toBeFocused();
+    expect((await requestsOf(who!)).filter((request) => request.method === 'DELETE')).toEqual([]);
   });
 
   test('backing out of the question discards nothing', async ({ page, who }) => {
