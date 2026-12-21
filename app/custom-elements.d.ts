@@ -87,6 +87,14 @@ declare module 'react' {
       'app-rank-floor': CustomElement;
       'app-drop-chip': CustomElement;
       'app-lens-switch': CustomElement;
+      'app-draft-mode': CustomElement;
+      'app-draft-setup': CustomElement;
+      'app-draft-available-panel': CustomElement;
+      'app-draft-picks-panel': CustomElement;
+      'app-draft-roster-panel': CustomElement;
+      'app-player-avatar': CustomElement;
+      'app-player-position-chips': CustomElement;
+      'app-sync-warning-dialog': CustomElement;
     }
   }
 }

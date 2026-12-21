@@ -1,0 +1,195 @@
+/* src/app/draft-mode/draft-picks-panel/draft-picks-panel.css, as it is. The weight Angular's
+   attribute added changes no order between its own rules, and the one property a rule of
+   styles.css also sets here, a focused button's corners (`button:focus-visible`), it sets to the
+   same `--radius-sm` as `.feed-change` and `.feed-remove`, so nothing is doubled. */
+
+.picks-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-md);
+}
+
+.picks-panel h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.05rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.picks-count {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-subtle);
+}
+
+.feed-list {
+  --avatar-track: 1.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* No avatar column while no player has a picture, as in the available list: the track goes
+   with the avatars, so the name starts right after the pick number and no gap is left behind. */
+.feed-list--no-avatars {
+  --avatar-track: ;
+}
+
+.feed-round {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0.1rem;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
+}
+
+.feed-round:first-child {
+  margin-top: 0;
+}
+
+.feed-round::before,
+.feed-round::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* A row is two lines: the pick number, the avatar (when there is one), the player's name and
+   the actions on the first; the positions and the team under the name on the second. Every item
+   names its column, because the avatar's track comes and goes — auto-placement once put the
+   actions in the name's flexible track and the name in a track sized to its content, which
+   made the list scroll sideways and cut long names at the panel's edge instead of fitting them.
+   The name's track is minmax(0, 1fr) so it is the one that gives: a name too long for it wraps
+   onto a second line rather than being clipped. */
+.feed-row {
+  display: grid;
+  grid-template-columns: [pick] 1.6rem var(--avatar-track) [player] minmax(0, 1fr) [actions] auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: 0.3rem 0.4rem;
+  border-radius: var(--radius-sm);
+}
+
+.feed-row.is-mine {
+  background: var(--color-surface-hover);
+}
+
+.feed-pick {
+  grid-column: pick;
+  grid-row: 1;
+  text-align: right;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-row app-player-avatar {
+  grid-row: 1;
+}
+
+.feed-player {
+  grid-column: player;
+  grid-row: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.feed-actions {
+  grid-column: actions;
+  grid-row: 1;
+  display: inline-flex;
+  gap: 0.1rem;
+}
+
+/* The positions and the team name sit under the name and run to the row's end, so a team name
+   keeps most of the row to read; the ellipsis stays as the backstop for the extreme ones. */
+.feed-sub {
+  grid-column: player / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.feed-team {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-row.is-mine .feed-team {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.feed-row.is-editing {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.feed-change {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.feed-change:hover {
+  color: var(--color-primary);
+  background: var(--color-surface-hover);
+}
+
+.feed-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+
+.feed-remove:hover {
+  color: var(--color-danger);
+  background: var(--color-surface-hover);
+}
+
+.feed-empty {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
