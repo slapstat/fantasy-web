@@ -12,7 +12,7 @@ import {
   type RosterSort,
   type RosterSortKey,
 } from '../../../../src/app/streamer-planner/planner-roster';
-import type { PlannerDay } from '../../../../src/app/streamer-planner/planner-schedule-core';
+import type { PlannerDay } from '../../../../src/app/streamer-planner/planner-schedule';
 import { loadTooltips } from '../../../shared/tooltip/tooltip';
 import { RosterTable } from './roster-table';
 

@@ -7,7 +7,7 @@ import {
   type PlannerTeamRow,
   rankTier,
   type Tier,
-} from '../../../../src/app/streamer-planner/planner-schedule-core';
+} from '../../../../src/app/streamer-planner/planner-schedule';
 import { moduleClasses } from '../../../shared/class-names';
 import { Icon } from '../../../shared/icon/icon';
 import { TeamLogo } from '../../../shared/team-logo/team-logo';
@@ -229,7 +229,7 @@ function sortTeams(
   });
 }
 
-/** "Mon, Oct 12", in UTC as every date of the planner is (`planner-schedule-core.ts`). */
+/** "Mon, Oct 12", in UTC as every date of the planner is (`planner-schedule.ts`). */
 function gameDay(game: ScheduledGame): string {
   const weekday = parseDate(game.date).toLocaleDateString('en-US', {
     weekday: 'short',

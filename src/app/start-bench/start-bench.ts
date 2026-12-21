@@ -37,9 +37,9 @@ import {
   clampDate,
   formatDay,
   isIsoDate,
-  PLANNER_TODAY,
   weekdayName,
 } from '../streamer-planner/planner-schedule';
+import { PLANNER_TODAY } from '../streamer-planner/planner-today';
 import {
   byLineupNow,
   gameLabel,

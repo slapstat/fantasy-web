@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { PlannerTeamRow } from '../../../../src/app/streamer-planner/planner-schedule-core';
+import type { PlannerTeamRow } from '../../../../src/app/streamer-planner/planner-schedule';
 import { loadTooltips } from '../../../shared/tooltip/tooltip';
 import { TeamSchedules } from './team-schedules';
 

@@ -27,7 +27,7 @@ import {
   formatDay,
   type PlannerDay,
   weekdayName,
-} from '../../../../src/app/streamer-planner/planner-schedule-core';
+} from '../../../../src/app/streamer-planner/planner-schedule';
 import { moduleClasses } from '../../../shared/class-names';
 import { Icon } from '../../../shared/icon/icon';
 import { PositionChips } from '../../../shared/position-chips/position-chips';
