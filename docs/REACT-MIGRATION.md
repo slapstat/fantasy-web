@@ -839,8 +839,6 @@ one is a PR of its own that updates this list.
   follow starts. The settings' league check can answer after the settings have closed and still
   sets their notice. A finished board asks its league once per league per visit, a failed ask
   included.
-- The goalie minimum clamps on every key: "14" typed over 12 ends at 24 (a fix for both apps is
-  under way).
 - The Pick button shown while a pick is being changed has no `aria-label` naming the player
   (Draft has one, "Draft: <name>"). The tooltips on the tier strip, the tier chips and the stat
   chips sit on spans that take no focus. A player missing from the pool gets `pos--` and an empty
@@ -1216,8 +1214,15 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   list moves only the user's row, React's the rows between as well. A league import's notice in
   the page and the settings' own state can be drawn a frame apart, where Angular draws them in one
   check. The locked teams select's one option has no `selected` attribute.
+- Draft Settings' goalie minimum, in both apps: it sets a whole number from 0 to 84 as it is
+  typed and holds anything else as typed until the box is left, when it is rounded and held to
+  the season (`src/app/shared/whole-number-field.ts`, as League setup's since #1321). It was
+  clamped on every key, so "85" showed "84" before it was finished.
 - White space and text nodes as in wave 5b: no edge spaces inside flex boxes (" Cancel ",
   " Draft "); "Up next: X" runs into "· you" with no space between, as Angular's template has it.
+  A run of text with values in it is written as one text node where Angular writes one (a round's
+  heading, the tier strip, the synced tag, the live line, the dialogs' sentences): written as
+  several, Chrome laid them out a sub-pixel apart and the parity screenshots differed.
   The panels' Show stats and Rows are controlled, and the page always takes what they send. The
   modules double `.btn-remove`, `.filter-chip`, `.row-draft` and `.show-more` where a global rule
   of the same weight would win, and the settings' `.draft-setup h2` is `.draft-setup > h2`,

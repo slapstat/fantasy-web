@@ -758,10 +758,37 @@ describe('DraftSetup', () => {
       expect(field()?.value).toBe('30');
 
       typeIn(field()!, '99');
+      fireEvent.blur(field()!);
       chooseTeams(element, 12);
       pressYou(element, 1);
       submit(element);
 
+      expect(emitted()?.league.minGoalieGames).toEqual(84);
+    });
+
+    it('keeps a goalie minimum as it is typed, and holds it to the season only once it is left', () => {
+      const { element, emitted } = mount({
+        initial: null,
+        seedName: 'My Team',
+        league: leagueWith({ scoringType: 'category' }),
+      });
+      const field = () => element.querySelector<HTMLInputElement>('#min-goalie-games-input')!;
+
+      // A number in range is set as it is typed; one past the season stays as typed.
+      typeIn(field(), '8');
+      typeIn(field(), '85');
+      expect(field().value).toBe('85');
+      fireEvent.blur(field());
+      expect(field().value).toBe('84');
+
+      // Text that is no number yet sets nothing, and the box shows the minimum again when left.
+      typeIn(field(), '');
+      fireEvent.blur(field());
+      expect(field().value).toBe('84');
+
+      chooseTeams(element, 12);
+      pressYou(element, 1);
+      submit(element);
       expect(emitted()?.league.minGoalieGames).toEqual(84);
     });
 
