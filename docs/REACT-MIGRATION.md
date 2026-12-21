@@ -210,10 +210,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   Base UI hands the focus back a frame later).
 - **Tooltips** are `Tooltip` and `HelpTip` (`app/shared/tooltip/`, `app/shared/help-tip/`),
   Angular's `[appTooltip]` and `<app-help-tip>`. The description goes into a hidden container at
-  the end of `<body>`, as CDK's `AriaDescriber` writes it, and none is written for a tip that
-  says only what the trigger's `aria-label` does. A `Tooltip` hands any other prop and its ref on
-  to its trigger, so `<Popover trigger={<Tooltip …><button /></Tooltip>}>` gives one button both,
-  as Angular puts both directives on one.
+  the end of `<body>`, as CDK's `AriaDescriber` writes it: one message per text, shared by every
+  trigger with that text, its id added to the trigger's `aria-describedby` after the trigger's
+  own as the trigger is attached; none is written for a tip that says only what the trigger's
+  `aria-label` does. A tooltip at rest sets no state and holds nothing of the bubble's, as the
+  directive costs nothing until it is hovered: a list draws thousands. A `Tooltip` hands any other
+  prop and its ref on to its trigger, so `<Popover trigger={<Tooltip …><button /></Tooltip>}>`
+  gives one button both, as Angular puts both directives on one.
 - **Dialogs** are `Dialog` (`app/shared/dialog/dialog.tsx`), Angular's hand-built ones: drawn in
   place with their backdrop, `role="dialog"` and `aria-modal`, closed by Escape (no modifier) on
   the document. No backdrop click, focus trap or scroll lock, since Angular's have none;
@@ -987,9 +990,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   before the edge. It sits in a portal at z-index 1000, where CDK 22 uses the top layer.
 - The tooltip's bubble is a Base UI `<div role="tooltip">` in a portal, not `<app-tooltip>`; by a
   side edge of the window it slides flush with the edge, where CDK falls back to lining it up with
-  the trigger's end. The description container has an `id`, one message per tooltip, and stays
-  once empty; CDK's shares a message between triggers with the same text and marks each trigger
-  `cdk-describedby-host`. What a screen reader announces is the same.
+  the trigger's end. The description container has an `id` and stays once empty; its messages are
+  shared between triggers with the same text, as CDK's are, but are called
+  `describedby-message-<n>`, and no trigger is marked `cdk-describedby-host`. What a screen
+  reader announces is the same.
 - The popover's and tooltip's code arrives with the first trigger drawn; the spreadsheet import's
   dialog and the share dialog with the first press, whose spinner covers the download. A chunk
   that fails to load is reported and answered as the press's own failure.
@@ -1462,3 +1466,29 @@ kept was drawn again, with its eight tooltips. Each row is now a memoized `Avail
 press draws only the rows it adds; the 10 ms still between the two to C is not traced. The league
 table (`LeagueProjectionTable`) is not on Draft Mode's pages: Team Power Rankings draws it
 (wave 6b).
+
+**The tooltip at rest (after wave 11b).** Much of that 10 ms was the tooltips. Each set its
+trigger as state on mount, so it was drawn twice. Each also wrote its description through a portal
+of its own (3,315 of them on that page) and held two effects and two subscriptions while closed.
+Each now does what the directive does: one render, its listeners and a description shared per text
+(51 on that page), from the trigger's ref callback.
+
+Measured on master 319f7a13's build against the branch's, with Angular's (7b06e580) alongside, on
+one machine busier than wave 11b's. Its Angular figures to C ran 58 to 74 ms, against 49 to 51
+then.
+- `npm run e2e:perf`'s Draft Mode test, 12 runs per React build and 6 of Angular's, alternating.
+  The median of the runs' medians:
+  - to C: React **81.4 ms before, 73.2 after**, Angular 70.4;
+  - to All: React **378.9 before, 327.3 after**, Angular 376.5.
+- The same presses, 80 each way per build over four rounds in a rotating order, also read as the
+  renderer process's CPU time (CDP `SystemInfo.getProcessInfo`), which other processes inflate
+  less:
+  - to C: wall median **71.9 → 64.4 ms**, CPU mean **116.9 → 99.3 ms**; Angular 57.7 and 90.2;
+  - to All: wall median **351.9 → 311.3 ms**, CPU mean **513.0 → 398.7 ms**; Angular 315.5 and
+    423.4.
+
+  The after build's CPU was lower in every round.
+
+Who's Hot's re-sort draws 15 described triggers and moves them rather than drawing them anew. Over
+three rounds of 40, alternating, its median went 30.0, 47.0 and 42.1 ms before and 28.7, 43.7 and
+43.4 after: no change outside the noise.

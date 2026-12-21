@@ -1,4 +1,5 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
+import type { RefObject } from 'react';
 import type { TooltipText } from './tooltip';
 import styles from './tooltip.module.css';
 
@@ -19,7 +20,8 @@ export function TooltipBubble({
   anchor,
   text,
 }: {
-  readonly anchor: HTMLElement | null;
+  /** The trigger, read by Base UI as it places the bubble. */
+  readonly anchor: RefObject<HTMLElement | null>;
   readonly text: TooltipText;
 }) {
   return (
