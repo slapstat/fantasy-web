@@ -31,4 +31,28 @@ describe('withQueryOf', () => {
   it('gives a key without a value an empty one', () => {
     expect(withQueryOf('/login', '?flag')).toBe('/login?flag=');
   });
+
+  // Each expected link is what Angular's `queryParamsHandling="preserve"` writes on the same query.
+  it("keeps a key named after a method of Object's as any other key", () => {
+    expect(withQueryOf('/forgot-password', '?constructor=x')).toBe(
+      '/forgot-password?constructor=x',
+    );
+    expect(withQueryOf('/login', '?toString=1&hasOwnProperty=2')).toBe(
+      '/login?toString=1&hasOwnProperty=2',
+    );
+    expect(withQueryOf('/login', '?a=1&constructor=x&a=2&constructor=y')).toBe(
+      '/login?a=1&a=2&constructor=x&constructor=y',
+    );
+  });
+
+  it('drops a key named __proto__, as Angular does', () => {
+    expect(withQueryOf('/login', '?__proto__=x')).toBe('/login');
+    expect(withQueryOf('/login', '?__proto__=x&a=1')).toBe('/login?a=1');
+  });
+
+  it('stops at an empty key, dropping the rest of the query', () => {
+    expect(withQueryOf('/login', '?=x')).toBe('/login');
+    expect(withQueryOf('/login', '?a=1&=x&b=2')).toBe('/login?a=1');
+    expect(withQueryOf('/login', '?a?b=1')).toBe('/login?a=');
+  });
 });
