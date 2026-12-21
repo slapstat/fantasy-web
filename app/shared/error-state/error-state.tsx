@@ -14,17 +14,22 @@ export interface ErrorStateProps {
   readonly onRetry?: () => void;
 }
 
-/** A load that failed, said in the page's own words: Angular's `<app-error-state>`. */
+/**
+ * A load that failed, said in the page's own words: Angular's `<app-error-state>`. A title the
+ * page gives is written on the host element too, as Angular writes the static `title="…"` every
+ * one of its pages gives the element, so the whole box shows it as the browser's tooltip.
+ */
 export function ErrorState({
-  title = 'Something went wrong',
+  title: givenTitle,
   message = 'Check your connection and try again.',
   error,
   retryable = true,
   onRetry,
 }: ErrorStateProps) {
+  const title = givenTitle ?? 'Something went wrong';
   const shownMessage = isFailureOnOurSide(error) ? FAILURE_ON_OUR_SIDE_MESSAGE : message;
   return (
-    <app-error-state>
+    <app-error-state title={givenTitle}>
       <div className={cx('state', 'state--error')} role="alert">
         <Icon name="alert-triangle" size={48} className={cx('state-icon')} />
         <p className={cx('state-title')}>{title}</p>

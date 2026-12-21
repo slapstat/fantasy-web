@@ -1,8 +1,7 @@
 import { Projection, ScoringType, StatWeights } from '../models/projection.model';
 import { RATE_STAT_KEYS, ScoringStatKey, SKATER_SCORING_STAT_KEYS } from '../models/stat-key.model';
 import { DEFAULT_DECIMAL_SETTINGS } from '../draft-projection/projection-settings-section/model';
-import { STAT_LABELS } from '../pipes/stat-label.pipe';
-import { STAT_FULL_NAMES } from '../pipes/stat-tooltip.pipe';
+import { STAT_FULL_NAMES, STAT_LABELS } from '../pipes/stat-names';
 import { RosterSlots } from '../api/models/roster-slots';
 
 const SKATER_STAT_KEY_SET: ReadonlySet<string> = new Set(SKATER_SCORING_STAT_KEYS);

@@ -57,13 +57,14 @@ test('Angular: a link to a page that fails says so and stays where it was', asyn
   page,
   context,
 }) => {
-  // A page Angular serves, with a link to another of its pages.
+  // A page Angular serves, with a link to another of its pages (the projection editor; Power
+  // Rankings, the header's, is React's since wave 6b).
   await breakChunksBeyond(page, context, '/draft');
   const heading = page.getByRole('heading', { name: 'Draft Mode', level: 1 });
   await expect(heading).toBeVisible();
   const loads = countLoads(page);
 
-  await page.getByRole('link', { name: 'Power Rankings' }).first().click();
+  await page.getByRole('link', { name: 'Create a new projection' }).click();
 
   await expect(page.getByText(FAILED)).toBeVisible();
   await expect(page).toHaveURL('/draft');
