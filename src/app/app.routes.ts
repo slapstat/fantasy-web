@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
 import { authGuard } from './guards/auth.guard';
-import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
@@ -123,13 +122,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   // Served only where the BFF's PLAYER_SCOUT_ENABLED says so, and signed in like the planner.
-  {
-    path: 'player-scout',
-    loadComponent: () => import('./player-scout/player-scout').then((m) => m.PlayerScoutComponent),
-    canActivate: [authGuard, playerScoutEnabledGuard],
-  },
-  // The page Player Scout replaced: a bookmark or a link to it lands on it.
-  { path: 'fa-scout', redirectTo: 'player-scout', pathMatch: 'full' },
+  // Player Scout is React's now (app/routes/player-scout), behind the same two guards, in this
+  // order.
+  servedByReact('player-scout'),
+  // The page Player Scout replaced: a bookmark or a link to it lands on it. React's too
+  // (app/routes/fa-scout), which sends it on to Player Scout, query and fragment and all.
+  servedByReact('fa-scout'),
   // Served only where the BFF's ROLE_CHANGES_ENABLED says so, and signed in like Who's Hot.
   // React's now (app/routes/role-changes), behind the same two guards, in this order.
   servedByReact('role-changes'),

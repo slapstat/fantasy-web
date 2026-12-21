@@ -1,0 +1,298 @@
+/* src/app/player-scout/scout-table/scout-table.css, rule for rule: the second of Angular's two
+   stylesheets for the table, after the free-agents table's (app/shared/free-agents-table/). It
+   has no `:host` rule, so `<app-scout-table>` carries no class.
+
+   Angular's two stylesheets were one component's, read in that order, so a rule here won over one
+   of the same weight there. The shared module is linked after this one once a second route
+   imports it, so each rule here that overrides one of its rules on the same element at the same
+   weight doubles a class, and says so: three of them. Every other override here outweighs the
+   rule it overrides already (`.scout-table .stat-col--start` loses to the shared
+   `.free-agents-table .num:not(.rank-col)` padding in both apps). */
+
+/* The headings sit on their first line rather than their last, so the names stay level should a
+   long one wrap. Doubled, to beat the shared module's `.free-agents-table thead th` (its
+   `vertical-align: bottom`) wherever that module is linked, as Angular's later stylesheet did. */
+.scout-table.scout-table thead th {
+  vertical-align: top;
+}
+
+/* The rule down a family runs from its heading through every row. */
+.scout-table .stat-col--start {
+  border-left: 1px solid var(--color-border);
+  padding-left: var(--space-3);
+}
+
+.scout-table :is(th, td):has(+ .stat-col--start) {
+  padding-right: var(--space-3);
+}
+
+/* On today's projection the rank's heading is a label, not a button: the rank is the score's
+   order. It keeps a heading's line so it sits level with the others. */
+.scout-table .rank-col .heading {
+  display: inline-block;
+  line-height: 1.25;
+}
+
+/* With a comparison on, every figure wears its change underneath, small and coloured by which
+   way it went: green up, red down, grey for one too small to mean anything and for a bare "0",
+   the figure that was measured and did not move. The figure stays the figure, so a column still
+   reads as one line of numbers. */
+.figure-now {
+  display: block;
+}
+
+.delta {
+  color: var(--color-text-subtle);
+  display: block;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  /* A figure with no line to compare with wears nothing, and its line stays blank, so the rows
+     keep one height; one that stood still wears "0". */
+  min-height: calc(var(--text-xs) * 1.3);
+}
+
+.delta--up {
+  color: var(--color-success);
+}
+
+.delta--down {
+  color: var(--color-danger);
+}
+
+.delta--flat {
+  color: var(--color-text-subtle);
+  font-weight: normal;
+}
+
+/* A note under the figure rather than a change of it: "was L4 · No PP". */
+.delta--note {
+  font-weight: normal;
+}
+
+/* Through the change lens, the page's Sort by switch on Change, the change is the figure to read:
+   it takes the figure's size, and today's figure steps down to the small grey line above it. The
+   table then shows by its ink which line the order runs on, where before a list sorted by the
+   change looked like one sorted by the figure. A position rank under the adjusted figure is a
+   note, not a change, and stays small. */
+.scout-table--lens-change :is(.figure-now, .score) {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: normal;
+  line-height: 1.3;
+}
+
+.scout-table--lens-change .delta:not(.delta--note) {
+  font-size: inherit;
+  line-height: 1.35;
+  min-height: 1.35em;
+}
+
+.scout-table--lens-change td.score-col .delta {
+  font-weight: var(--weight-bold);
+}
+
+/* A nought stays quiet wherever it sits. The score's change is bold through the change lens
+   because it is the figure the order runs on, but a figure that did not move is not emphasis. */
+.scout-table--lens-change td.score-col .delta--flat {
+  font-weight: normal;
+}
+
+/* The rank wears the places gained or lost underneath, like any other figure, so the two columns
+   that used to say it are one. The rank column is centred for the planner's medals; with a change
+   under it the pair is set right like the other figures. */
+/* Doubled, to beat the shared module's centred `.free-agents-table .rank-col` and
+   `.free-agents-table thead th.rank-col` wherever that module is linked. */
+.scout-table--compare.scout-table--compare .rank-col,
+.scout-table--compare.scout-table--compare thead th.rank-col {
+  text-align: right;
+}
+
+/* A tag beside the positions: what the row is, not another position. Only one kind is filled: the
+   user's own team, in the fill the league table's You badge wears, with a figure in front of the
+   name so the mark is not colour alone. A free agent wears no tag; the ink of the row says it.
+   A claim is brown ink with the hourglass, no fill. Rising is what a comparison is there to find,
+   so it is outlined in green. Another team's name is plain text, no chip: who holds him is
+   context, not a thing to find. */
+.scout-tag {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  max-width: 9rem;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scout-tag--rising {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.scout-tag--waivers,
+.scout-tag--mine {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.scout-tag--waivers app-icon,
+.scout-tag--mine app-icon {
+  flex: none;
+}
+
+/* A claim is pickable too, but not now: the word and the hourglass say wait, in the warning's
+   brown ink set flush like the lineup role beside it, not in a yellow fill that outshouts the row. */
+.scout-tag--waivers {
+  border-color: transparent;
+  color: var(--color-warning-text);
+  padding-inline: 0;
+}
+
+.scout-tag--mine {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.scout-tag--lineup {
+  border-color: transparent;
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+  padding-inline: 0;
+}
+
+/* An injury: in the injury red the drop list's Out tag wears when it keeps him out, and in the
+   warning's brown when day-to-day, since he may well play. */
+.scout-tag--injury {
+  border-color: var(--color-warning-text);
+  color: var(--color-warning-text);
+}
+
+.scout-tag--injury-out {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.scout-tag--held {
+  border-color: transparent;
+  color: var(--color-text-subtle);
+  font-weight: normal;
+  padding-left: 0;
+}
+
+/* On a list that mixes, another team's player steps back a tone, name, crest and figures alike,
+   so the rows the reader can act on are the ones that stand out before anything is read. The
+   muted ink still clears 4.5:1 on the surface; the crest fades, since it carries no figure. */
+/* The last selector is doubled, to beat the shared module's `.free-agents-table td.toi-col`
+   (and `td.nil`) wherever that module is linked; the others outweigh what they override. */
+.player-row--held .player-name,
+.player-row--held .score,
+.player-row--held .figure-now,
+.player-row--held.player-row--held td.num {
+  color: var(--color-text-subtle);
+}
+
+.player-row--held .player-logo {
+  opacity: 0.55;
+}
+
+/* The gain: what the lineup gains over the rest of the season by the pickup against the drop the
+   page has chosen, one figure a row, set right like the figures it sits beside. The heading names
+   the drop, "vs Silovs", and is inked like its neighbours: gold on a heading would claim the
+   column decides, when gold marks a figure. The figure is green up, red down and quiet at nothing,
+   as every other change on the page is, and the three biggest gains among everyone priced wear
+   a green wash behind it, the ink's own tint, so they read as the most green and not, as the
+   warning yellow had them, as the three to be careful of. The wash earns its keep in the default
+   order by score, where the best gains lie scattered; sorted by the column they are the first
+   three rows anyway.
+   Under it, as a note, his projection less the drop's: every game he plays counted, the lineup's
+   room or not. It is the plainer figure and the lineup's the deciding one, so it is grey. */
+.scout-table .gain-col {
+  min-width: 5rem;
+}
+
+.gain {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.gain--up {
+  color: var(--color-success);
+}
+
+.gain--down {
+  color: var(--color-danger);
+}
+
+.gain--flat {
+  color: var(--color-text-subtle);
+  font-weight: normal;
+}
+
+.scout-table td.gain-col--top {
+  background: var(--color-success-surface);
+}
+
+.scout-table tbody tr:hover > td.gain-col--top {
+  background: var(--color-success-border);
+}
+
+/* A pickup the page could not price: his club has no night in the schedule. */
+.gain-unknown {
+  color: var(--color-text-subtle);
+}
+
+.player-gains {
+  display: none;
+}
+
+/* On a phone the projected ice time column goes, as in the planner. */
+@container (max-width: 38rem) {
+  /* The gain columns are off the screen on a phone, the far end of a sideways scroll, so the
+     figures ride as a line in the frozen player cell instead, labelled since their headings are
+     gone, and the heading that named them goes with them. */
+  .scout-table .gain-col {
+    display: none;
+  }
+
+  .player-gains {
+    column-gap: var(--space-3);
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .player-gain {
+    align-items: baseline;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    gap: var(--space-1);
+    line-height: 1.4;
+  }
+
+  .player-gain--top {
+    background: var(--color-success-surface);
+    margin-left: calc(-1 * var(--space-1));
+    padding: 0 var(--space-1);
+  }
+
+  .player-gain--note {
+    color: var(--color-text-subtle);
+    font-weight: normal;
+  }
+
+  .player-gain-label {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+}
