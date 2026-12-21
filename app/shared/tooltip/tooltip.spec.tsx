@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Profiler } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadTooltips, Tooltip, type TooltipText } from './tooltip';
 
@@ -21,6 +22,13 @@ function setup(initial: TooltipText | null) {
 
 /** The bubble's text, wherever Base UI portals it; empty while none shows. */
 const bubbleText = () => document.querySelector('[role="tooltip"]')?.textContent ?? '';
+
+/** What a screen reader reads as the element's description: the texts its ids point at. */
+const descriptionOf = (element: Element) =>
+  (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ');
 
 describe('Tooltip', () => {
   // The bubble's code arrives with the first tooltip drawn; the specs hover once it has.
@@ -136,6 +144,84 @@ describe('Tooltip', () => {
     } finally {
       document.removeEventListener('keydown', pageEscape);
     }
+  });
+
+  // CDK's AriaDescriber writes one element per message, which every trigger with that text shares,
+  // and removes it once nothing is described by it.
+  it('describes triggers with the same text by one shared element', () => {
+    const descriptions = () =>
+      [...document.querySelectorAll('#cdk-describedby-message-container > *')].filter(
+        (element) => element.textContent === 'Ranked last',
+      );
+    const { rerender, unmount } = render(
+      <>
+        <Tooltip text="Ranked last">
+          <button type="button">first</button>
+        </Tooltip>
+        <Tooltip text="Ranked last">
+          <button type="button">second</button>
+        </Tooltip>
+      </>,
+    );
+    const first = screen.getByRole('button', { name: 'first' });
+    const second = screen.getByRole('button', { name: 'second' });
+
+    expect(descriptions()).toHaveLength(1);
+    expect(first.getAttribute('aria-describedby')).toBe(descriptions()[0]?.id);
+    expect(second.getAttribute('aria-describedby')).toBe(descriptions()[0]?.id);
+    expect(descriptionOf(first)).toBe('Ranked last');
+
+    rerender(
+      <Tooltip text="Ranked last">
+        <button type="button">first</button>
+      </Tooltip>,
+    );
+    expect(descriptions()).toHaveLength(1);
+    expect(descriptionOf(screen.getByRole('button', { name: 'first' }))).toBe('Ranked last');
+
+    unmount();
+    expect(descriptions()).toHaveLength(0);
+  });
+
+  it("adds its description after the trigger's own, and again when React writes those anew", () => {
+    const { rerender } = render(
+      <Tooltip text="Over 100%">
+        <button type="button" aria-describedby="own-note">
+          host
+        </button>
+      </Tooltip>,
+    );
+    const button = screen.getByRole('button', { name: 'host' });
+    const [own, tip] = button.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(own).toBe('own-note');
+    expect(document.getElementById(tip ?? '')?.textContent).toBe('Over 100%');
+
+    rerender(
+      <Tooltip text="Over 100%">
+        <button type="button" aria-describedby="other-note">
+          host
+        </button>
+      </Tooltip>,
+    );
+    const [ownAgain, tipAgain] = button.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(ownAgain).toBe('other-note');
+    expect(document.getElementById(tipAgain ?? '')?.textContent).toBe('Over 100%');
+  });
+
+  // The directive draws nothing until it is hovered: a list of a thousand rows with eight tips each
+  // paid for a second render of every tip on every filter while each set its trigger as state.
+  it('is drawn once on its way in, with nothing of the bubble until it opens', () => {
+    const commits = vi.fn();
+    render(
+      <Profiler id="tip" onRender={commits}>
+        <Tooltip text="Over 100%">
+          <button type="button">host</button>
+        </Tooltip>
+      </Profiler>,
+    );
+
+    expect(commits).toHaveBeenCalledTimes(1);
+    expect(commits.mock.calls[0]?.[1]).toBe('mount');
   });
 
   it('shows a list tip as one bullet per item, and describes it as one line', async () => {
