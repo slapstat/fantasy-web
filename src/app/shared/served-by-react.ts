@@ -2,7 +2,9 @@ import { Component, DestroyRef, Injectable, InjectionToken, inject } from '@angu
 import { CanActivateFn, CanMatchFn, Route, Router } from '@angular/router';
 import { NotificationService } from '../services/notification.service';
 import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
-import { leaveFor } from './leave-for';
+import { FINISH_BEFORE_LEAVING_MS, leaveFor } from './leave-for';
+
+export { FINISH_BEFORE_LEAVING_MS };
 
 /**
  * Loads a path of this site as a page of its own, for nginx to hand to the app that owns it. The
@@ -61,9 +63,6 @@ const forReact: CanMatchFn = (_route, segments) => {
     `/${segments.map((segment) => segment.path).join('/')}` !== inject(DOCUMENT_PATH)()
   );
 };
-
-/** The longest the work a page has left holds a move to React: past it, the tab leaves anyway. */
-export const FINISH_BEFORE_LEAVING_MS = 3000;
 
 /**
  * What the page on screen must finish before the tab loads a page React serves. That is a page

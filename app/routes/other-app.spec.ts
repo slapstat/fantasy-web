@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FINISH_BEFORE_LEAVING_MS } from '../../src/app/shared/leave-for';
 import type { Route } from './+types/other-app';
 
 vi.mock('../../src/app/shared/route-owners', () => ({
@@ -8,6 +9,7 @@ vi.mock('../../src/app/shared/route-owners', () => ({
 
 const { clientLoader } = await import('./other-app');
 const { notifications } = await import('../shared/toast/notifications');
+const { beforeLeavingForAngular } = await import('../coexistence/before-leaving');
 
 /**
  * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a
@@ -46,8 +48,8 @@ function browserOn(
   return { location, pageshow };
 }
 
-const load = (url: string) =>
-  clientLoader({ request: new Request(url) } as unknown as Route.ClientLoaderArgs);
+const load = (url: string, signal?: AbortSignal) =>
+  clientLoader({ request: new Request(url, { signal }) } as unknown as Route.ClientLoaderArgs);
 
 describe('a URL React has no page for', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -137,5 +139,98 @@ describe('a URL React has no page for', () => {
 
     expect(location.href).toBe('http://localhost/projections');
     expect(location.replace).not.toHaveBeenCalled();
+  });
+
+  /** The editor's last edit is still on its way when its Draft Mode link is pressed. */
+  describe('with work the page on screen has to finish', () => {
+    let finished: () => void;
+    let finish: ReturnType<typeof vi.fn<() => Promise<void>>>;
+    let remove: () => void;
+
+    beforeEach(() => {
+      finish = vi.fn(() => new Promise<void>((resolve) => (finished = resolve)));
+      remove = beforeLeavingForAngular.add(finish);
+    });
+
+    afterEach(() => remove());
+
+    it('leaves once it is finished, the toasts it left on screen taken along', async () => {
+      const { location } = browserOn('/projections/p1');
+      const carryOver = vi.spyOn(notifications, 'carryOver').mockImplementation(() => undefined);
+
+      void load('http://localhost/draft/new/board/p1');
+      expect(finish).toHaveBeenCalledTimes(1);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(location.href).toBe('');
+      expect(carryOver).not.toHaveBeenCalled();
+      finished();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(carryOver).toHaveBeenCalledTimes(1);
+      expect(location.href).toBe('http://localhost/draft/new/board/p1');
+      carryOver.mockRestore();
+    });
+
+    it('leaves after a failed finish too', async () => {
+      const { location } = browserOn('/projections/p1');
+      finish.mockRejectedValueOnce(new Error('save failed'));
+
+      void load('http://localhost/draft/new/board/p1');
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(location.href).toBe('http://localhost/draft/new/board/p1');
+    });
+
+    it('leaves nothing behind once the user has gone elsewhere in the app meanwhile', async () => {
+      const { location } = browserOn('/projections/p1');
+      const navigation = new AbortController();
+
+      void load('http://localhost/draft/new/board/p1', navigation.signal);
+      navigation.abort();
+      finished();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(location.href).toBe('');
+      expect(location.replace).not.toHaveBeenCalled();
+    });
+
+    it('keeps the entry the navigation was to take, read as it started', async () => {
+      const { location } = browserOn('/projections/p1', '#top', 'REPLACE');
+
+      void load('http://localhost/draft/new/board/p1');
+      (
+        window as unknown as { __reactRouterDataRouter: { state: { navigation: object } } }
+      ).__reactRouterDataRouter.state.navigation = {};
+      finished();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(location.replace).toHaveBeenCalledWith('http://localhost/draft/new/board/p1#top');
+    });
+
+    it('waits no longer than it may', async () => {
+      vi.useFakeTimers();
+      try {
+        const { location } = browserOn('/projections/p1');
+
+        void load('http://localhost/draft/new/board/p1');
+        await vi.advanceTimersByTimeAsync(FINISH_BEFORE_LEAVING_MS - 1);
+        expect(location.href).toBe('');
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(location.href).toBe('http://localhost/draft/new/board/p1');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it('has nothing to wait for once the page that had work is gone', () => {
+    expect(beforeLeavingForAngular.finish()).toBeNull();
+    const remove = beforeLeavingForAngular.add(() => Promise.resolve());
+    expect(beforeLeavingForAngular.finish()).not.toBeNull();
+
+    remove();
+
+    expect(beforeLeavingForAngular.finish()).toBeNull();
   });
 });
