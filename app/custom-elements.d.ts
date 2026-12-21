@@ -74,6 +74,7 @@ declare module 'react' {
       'app-player-picker': CustomElement;
       'app-position-chips': CustomElement;
       'app-team-logo': CustomElement;
+      'app-premium': CustomElement;
     }
   }
 }

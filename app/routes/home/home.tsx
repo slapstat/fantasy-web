@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router';
 import type { ProjectionResponse } from '../../../src/app/api/models/projection-response';
 import { relativeTime } from '../../../src/app/pipes/relative-time';
 import { environment } from '../../../src/environments/environment';
-import { account, entitlements, features } from '../../app-services';
+import { useAiProjectionAccess } from '../../account/ai-projection-access';
+import { account, features } from '../../app-services';
 import { listEditable, newestFirst, projectionKeys } from '../../projections/projection-api';
 import { authGuard, demoRedemptionGuard } from '../../session/guards';
 import { moduleClasses } from '../../shared/class-names';
@@ -48,12 +49,9 @@ export default function Home() {
   });
   const username = useValue(account.snapshot).username;
   const aiProjectionServed = useValue(features.snapshot).flags.aiProjection;
-  const entitlement = useValue(entitlements.snapshot);
   // Angular's `AiProjectionAccess.locked`: nothing is locked until the plan has been read, and a
   // read that failed counts as read.
-  const aiProjectionLocked =
-    !entitlement.premium &&
-    (entitlement.loadState === 'loaded' || entitlement.loadState === 'error');
+  const aiProjectionLocked = useAiProjectionAccess().locked;
 
   const editable = newestFirst(projections.data ?? []);
   const latest = editable[0] ?? null;

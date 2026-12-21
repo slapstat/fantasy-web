@@ -21,7 +21,11 @@ export default [
     route('projections', 'routes/projections/projections.tsx'),
     route('profile', 'routes/profile/profile.tsx'),
     route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
+    route('premium', 'routes/premium/premium.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
+  // The old payment addresses, which only send the visitor on to /premium, query and all.
+  route('pricing', 'routes/pricing/pricing.tsx'),
+  route('account', 'routes/account/account.tsx'),
   route('*', 'routes/other-app.tsx'),
 ] satisfies RouteConfig;

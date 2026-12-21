@@ -18,16 +18,16 @@ describe('AppLink', () => {
   // Angular serves it, so only a page load reaches it: nginx hands the address to Angular's build.
   it("leaves a link to one of Angular's pages to the browser", () => {
     renderAt(
-      <AppLink to="/premium?from=%2Fprivacy" className="x">
-        Premium
+      <AppLink to="/draft?from=%2Fprivacy" className="x">
+        Draft
       </AppLink>,
       '/privacy',
     );
-    const link = screen.getByRole('link', { name: 'Premium' });
+    const link = screen.getByRole('link', { name: 'Draft' });
 
-    expect(link.getAttribute('href')).toBe('/premium?from=%2Fprivacy');
+    expect(link.getAttribute('href')).toBe('/draft?from=%2Fprivacy');
     expect(link.className).toBe('x');
     // A plain anchor: clicking it is the browser's to handle, which jsdom does not do.
-    expect(link.outerHTML).toBe('<a href="/premium?from=%2Fprivacy" class="x">Premium</a>');
+    expect(link.outerHTML).toBe('<a href="/draft?from=%2Fprivacy" class="x">Draft</a>');
   });
 });

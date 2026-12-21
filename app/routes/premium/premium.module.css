@@ -1,0 +1,349 @@
+/* src/app/premium/premium.css, rule for rule. */
+
+.premium-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.premium-header {
+  text-align: center;
+}
+
+.premium-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.premium-title-accent {
+  color: var(--color-gold-strong);
+}
+
+.premium-sub {
+  margin: 0 auto;
+  max-width: 34rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+/* Free beside Premium, the paid card the wider of the two: it has the most to say, and side by
+   side the free column is what makes its perks read as the difference rather than as a list. */
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: var(--space-4);
+  align-items: stretch;
+}
+
+/* Both cards lay their parts out on the same five rows (head, perks, what the plan is, the
+   action, the small print), so each row is as tall as the taller card's and the two actions sit
+   level whatever is written above or below them. Pushing the actions to the bottom was not
+   enough: a two-line note under one and a one-line note under the other left them a line
+   apart. Spacing is margin rather than gap, so a row a card leaves empty adds no space. */
+.plan-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: var(--space-5);
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.plan-head {
+  grid-row: 1;
+}
+
+.plan-perks {
+  grid-row: 2;
+}
+
+.plan-lead {
+  grid-row: 3;
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plan-cta > .btn,
+.plan-current {
+  grid-row: 4;
+  align-self: start;
+}
+
+.plan-cta > .btn {
+  margin-top: var(--space-4);
+}
+
+.plan-cta > .plan-note {
+  grid-row: 5;
+}
+
+/* The footer's parts are placed on the card's rows themselves. */
+.plan-cta {
+  display: contents;
+}
+
+/* The gold edge and the shadow are the only things that say which card is for sale. The edge
+   is drawn as an inset shadow rather than a thicker border because a border takes up room: at
+   4px it pushed the paid card's contents 3px below the free card's, so no two lines across the
+   pair ever sat level. */
+.plan-card--premium {
+  border-top-color: var(--color-gold);
+  box-shadow:
+    inset 0 3px 0 var(--color-gold),
+    var(--shadow-md);
+}
+
+.plan-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.plan-name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.plan-name--premium {
+  color: var(--color-gold-strong);
+}
+
+.plan-tagline {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+/* Held at the height of the price whatever the row holds (the price, the wait for it, the line
+   that stands in when it never comes, or nothing), so nothing below moves when the price lands.
+   The height is the amount's own line box, which is why the amount's line-height is set here
+   rather than inherited. */
+.plan-price {
+  margin: var(--space-1) 0 0;
+  min-height: calc(var(--text-2xl) * 1.2);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.plan-price-amount {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-price-period {
+  color: var(--color-text-muted);
+}
+
+.plan-perks {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.plan-perks li {
+  position: relative;
+  padding-left: 1.5rem;
+  line-height: 1.5;
+}
+
+.plan-perks .perk-check {
+  position: absolute;
+  left: 0;
+  /* Centred on the first line (line-height 1.5), where the typed check used to sit. */
+  top: calc((1.5em - 16px) / 2);
+  color: var(--color-text-muted);
+}
+
+.plan-perks--premium li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.plan-perks--premium .perk-check {
+  color: var(--color-gold-strong);
+}
+
+.perk-title {
+  font-weight: var(--weight-semibold);
+}
+
+.perk-desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* What the free card says to the account already on it: no button, since there is nothing to
+   do here, but not nothing either, or the card looks unfinished beside the one with a button.
+   Boxed to the exact size of a .btn-lg, the size of every action on the paid card, so the two
+   sit level and match. */
+.plan-current {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 0.75rem 1.25rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.plan-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.plan-note a {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* The welcome after checkout: gold rather than the green of the plain thanks, because it is
+   the one moment the page is about Premium itself rather than about what the reader may buy. */
+.checkout-welcome {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-gold);
+  border-radius: var(--radius-lg);
+  background: rgba(230, 184, 74, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checkout-welcome-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-gold-strong);
+}
+
+.checkout-welcome-text {
+  margin: 0;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.checkout-thanks {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  background: #ecfdf3;
+  color: var(--color-success);
+}
+
+.plan-status {
+  margin: 0;
+}
+
+/* The plan as a pill with a dot, in the colour of its state. The dot is drawn, not typed: a
+   bullet character in the text read aloud as "black circle" and never lined up with the words. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.7rem 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.status::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.status-ok {
+  color: var(--color-success);
+  background: #ecfdf3;
+}
+
+/* Waiting on the provider, which is neither active nor free. The dot breathes, so the row
+   reads as something in progress rather than as a verdict. */
+.status-pending {
+  color: var(--color-gold-strong);
+  background: rgba(230, 184, 74, 0.15);
+}
+
+.status-pending::before {
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* What the card says about a plan the reader already has, as against .plan-note, which is the
+   small print under a button. */
+.plan-state {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+/* A cancelled subscription is still running, so this is a note rather than an alarm, but it
+   is the one line on the page a subscriber might be surprised by, and it should not hide. */
+.plan-state--ending {
+  color: var(--color-text);
+}
+
+.plan-state--error {
+  color: var(--color-danger);
+}
+
+.plan-state a {
+  color: var(--color-primary);
+}
+
+@media (max-width: 720px) {
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-4);
+  }
+
+  /* On one column the sale comes first; the free card is the footnote here, not the lead. */
+  .plan-card--premium {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .premium-page {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-5);
+  }
+
+  .plan-card {
+    padding: var(--space-4);
+  }
+}
