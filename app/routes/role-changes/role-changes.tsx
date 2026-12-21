@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   formatIce,
   formatIceChange,
@@ -8,6 +8,7 @@ import {
   lineLabel,
   rankRoleChanges,
   RECENT_GAME_OPTIONS,
+  type RoleChangeRow,
   type RoleDirection,
   type RoleMeasure,
   type RolePosition,
@@ -66,6 +67,31 @@ export default function RoleChanges() {
     search,
     minGames,
   });
+
+  // Angular's `@if` chain under the controls. An Angular resource is loading again while it
+  // reloads, as a query is fetching.
+  let body: ReactNode;
+  if (measured.isFetching) {
+    body = <LoadingIndicator />;
+  } else if (measured.error) {
+    body = (
+      <ErrorState
+        title="Role changes did not load"
+        error={measured.error}
+        onRetry={() => void measured.refetch()}
+      />
+    );
+  } else if (rows.length === 0) {
+    body = (
+      <p className={cx('empty')}>
+        {`No skater's ${measure === 'ice' ? 'ice time' : 'power-play share'} ${
+          direction === 'rising' ? 'rose' : 'fell'
+        } enough over the last ${recentGames} games to show here.`}
+      </p>
+    );
+  } else {
+    body = <RoleChangesTable rows={rows} measure={measure} />;
+  }
 
   return (
     <app-role-changes>
@@ -174,146 +200,142 @@ export default function RoleChanges() {
             />
           </div>
 
-          {/* An Angular resource is loading again while it reloads, as a query is fetching. */}
-          {measured.isFetching ? (
-            <LoadingIndicator />
-          ) : measured.error ? (
-            <ErrorState
-              title="Role changes did not load"
-              error={measured.error}
-              onRetry={() => void measured.refetch()}
-            />
-          ) : rows.length === 0 ? (
-            <p className={cx('empty')}>
-              {`No skater's ${measure === 'ice' ? 'ice time' : 'power-play share'} ${
-                direction === 'rising' ? 'rose' : 'fell'
-              } enough over the last ${recentGames} games to show here.`}
-            </p>
-          ) : (
-            <div className={cx('table-scroll')}>
-              <table>
-                <thead>
-                  <tr>
-                    <th className={cx('player-col')}>Player</th>
-                    <th className={cx('num')}>GP</th>
-                    <th className={cx('num', measure === 'ice' && 'sorted')}>Ice / game</th>
-                    <th className={cx('num', measure === 'ice' && 'sorted')}>Change</th>
-                    <th className={cx('num')}>PP / game</th>
-                    <th className={cx('num', measure === 'powerPlay' && 'sorted')}>PP share</th>
-                    <th className={cx('num', measure === 'powerPlay' && 'sorted')}>Change</th>
-                    <th>Lineup</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const { player } = row;
-                    const now = player.listedNow;
-                    return (
-                      <tr key={player.playerId}>
-                        <td className={cx('player-col')}>
-                          <div className={cx('player')}>
-                            <TeamLogo team={player.teamAbbrev} />
-                            <div>
-                              <div className={cx('name')}>{player.name}</div>
-                              <div className={cx('meta')}>
-                                {`${player.teamAbbrev} · ${player.defence ? 'D' : 'F'} · vs ${
-                                  player.baselineSource === 'LAST_SEASON' ? 'last season' : 'season'
-                                }`}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className={cx('num')}>{player.recent.games}</td>
-                        <td className={cx('num')}>
-                          {player.baseline?.toiPerGame != null && (
-                            <span className={cx('before')}>
-                              {formatIce(player.baseline.toiPerGame)}{' '}
-                              <Icon name="arrow-right" size={14} />
-                            </span>
-                          )}{' '}
-                          {formatIce(player.recent.toiPerGame)}
-                        </td>
-                        <td
-                          className={cx(
-                            'num change',
-                            (row.iceChange ?? 0) > 0 && 'up',
-                            (row.iceChange ?? 0) < 0 && 'down',
-                          )}
-                        >
-                          {formatIceChange(row.iceChange)}
-                        </td>
-                        <td className={cx('num')}>
-                          {player.baseline?.ppToiPerGame != null && (
-                            <span className={cx('before')}>
-                              {formatIce(player.baseline.ppToiPerGame)}{' '}
-                              <Icon name="arrow-right" size={14} />
-                            </span>
-                          )}{' '}
-                          {formatIce(player.recent.ppToiPerGame)}
-                        </td>
-                        <td className={cx('num')}>
-                          {player.baseline?.ppShare != null && (
-                            <span className={cx('before')}>
-                              {formatShare(player.baseline.ppShare)}{' '}
-                              <Icon name="arrow-right" size={14} />
-                            </span>
-                          )}{' '}
-                          {formatShare(player.recent.ppShare)}
-                        </td>
-                        <td
-                          className={cx(
-                            'num change',
-                            (row.powerPlayShareChange ?? 0) > 0 && 'up',
-                            (row.powerPlayShareChange ?? 0) < 0 && 'down',
-                          )}
-                        >
-                          {formatShareChange(row.powerPlayShareChange)}
-                        </td>
-                        <td className={cx('lineup')}>
-                          {row.lineMove || row.powerPlayMove ? (
-                            <>
-                              {row.lineMove && (
-                                <span
-                                  className={cx(
-                                    'badge',
-                                    row.listedHigher === true && 'up',
-                                    row.listedHigher === false && 'down',
-                                  )}
-                                >
-                                  {row.lineMove.from} <Icon name="arrow-right" size={14} />{' '}
-                                  {row.lineMove.to}
-                                </span>
-                              )}
-                              {row.powerPlayMove && (
-                                <span
-                                  className={cx(
-                                    'badge',
-                                    row.listedHigher === true && 'up',
-                                    row.listedHigher === false && 'down',
-                                  )}
-                                >
-                                  {row.powerPlayMove.from} <Icon name="arrow-right" size={14} />{' '}
-                                  {row.powerPlayMove.to}
-                                </span>
-                              )}
-                            </>
-                          ) : now ? (
-                            <span className={cx('listed')}>
-                              {`${lineLabel(now) ?? (now.outOfLineup ? 'Out' : '')} ${
-                                now.powerPlayUnit ? `PP${now.powerPlayUnit}` : ''
-                              }`}
-                            </span>
-                          ) : null}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {body}
         </div>
       </div>
     </app-role-changes>
+  );
+}
+
+/** The table of risers or fallers, as Angular's `@else` draws it. */
+function RoleChangesTable({
+  rows,
+  measure,
+}: {
+  readonly rows: readonly RoleChangeRow[];
+  readonly measure: RoleMeasure;
+}) {
+  return (
+    <div className={cx('table-scroll')}>
+      <table>
+        <thead>
+          <tr>
+            <th className={cx('player-col')}>Player</th>
+            <th className={cx('num')}>GP</th>
+            <th className={cx('num', measure === 'ice' && 'sorted')}>Ice / game</th>
+            <th className={cx('num', measure === 'ice' && 'sorted')}>Change</th>
+            <th className={cx('num')}>PP / game</th>
+            <th className={cx('num', measure === 'powerPlay' && 'sorted')}>PP share</th>
+            <th className={cx('num', measure === 'powerPlay' && 'sorted')}>Change</th>
+            <th>Lineup</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const { player } = row;
+            return (
+              <tr key={player.playerId}>
+                <td className={cx('player-col')}>
+                  <div className={cx('player')}>
+                    <TeamLogo team={player.teamAbbrev} />
+                    <div>
+                      <div className={cx('name')}>{player.name}</div>
+                      <div className={cx('meta')}>
+                        {`${player.teamAbbrev} · ${player.defence ? 'D' : 'F'} · vs ${
+                          player.baselineSource === 'LAST_SEASON' ? 'last season' : 'season'
+                        }`}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td className={cx('num')}>{player.recent.games}</td>
+                <td className={cx('num')}>
+                  {player.baseline?.toiPerGame != null && (
+                    <span className={cx('before')}>
+                      {formatIce(player.baseline.toiPerGame)} <Icon name="arrow-right" size={14} />
+                    </span>
+                  )}{' '}
+                  {formatIce(player.recent.toiPerGame)}
+                </td>
+                <td
+                  className={cx(
+                    'num change',
+                    (row.iceChange ?? 0) > 0 && 'up',
+                    (row.iceChange ?? 0) < 0 && 'down',
+                  )}
+                >
+                  {formatIceChange(row.iceChange)}
+                </td>
+                <td className={cx('num')}>
+                  {player.baseline?.ppToiPerGame != null && (
+                    <span className={cx('before')}>
+                      {formatIce(player.baseline.ppToiPerGame)}{' '}
+                      <Icon name="arrow-right" size={14} />
+                    </span>
+                  )}{' '}
+                  {formatIce(player.recent.ppToiPerGame)}
+                </td>
+                <td className={cx('num')}>
+                  {player.baseline?.ppShare != null && (
+                    <span className={cx('before')}>
+                      {formatShare(player.baseline.ppShare)} <Icon name="arrow-right" size={14} />
+                    </span>
+                  )}{' '}
+                  {formatShare(player.recent.ppShare)}
+                </td>
+                <td
+                  className={cx(
+                    'num change',
+                    (row.powerPlayShareChange ?? 0) > 0 && 'up',
+                    (row.powerPlayShareChange ?? 0) < 0 && 'down',
+                  )}
+                >
+                  {formatShareChange(row.powerPlayShareChange)}
+                </td>
+                <td className={cx('lineup')}>
+                  <LineupCell row={row} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Angular's lineup cell: the moves the lineup page made, or where it lists him now. */
+function LineupCell({ row }: { readonly row: RoleChangeRow }) {
+  const now = row.player.listedNow;
+  if (row.lineMove || row.powerPlayMove) {
+    const tone = cx(
+      'badge',
+      row.listedHigher === true && 'up',
+      row.listedHigher === false && 'down',
+    );
+    return (
+      <>
+        {row.lineMove && (
+          <span className={tone}>
+            {row.lineMove.from} <Icon name="arrow-right" size={14} /> {row.lineMove.to}
+          </span>
+        )}
+        {row.powerPlayMove && (
+          <span className={tone}>
+            {row.powerPlayMove.from} <Icon name="arrow-right" size={14} /> {row.powerPlayMove.to}
+          </span>
+        )}
+      </>
+    );
+  }
+  if (!now) {
+    return null;
+  }
+  return (
+    <span className={cx('listed')}>
+      {`${lineLabel(now) ?? (now.outOfLineup ? 'Out' : '')} ${
+        now.powerPlayUnit ? `PP${now.powerPlayUnit}` : ''
+      }`}
+    </span>
   );
 }

@@ -42,7 +42,7 @@ describe("Role Changes' loader", () => {
 
   it('sends a visitor to sign in without asking whether the page is served', async () => {
     const login = new Response(null, { status: 302, headers: { Location: '/login' } });
-    guards.authGuard.mockImplementation(() => Promise.reject(login));
+    guards.authGuard.mockRejectedValue(login);
 
     await expect(load()).rejects.toBe(login);
     expect(guards.roleChangesEnabledGuard).not.toHaveBeenCalled();
