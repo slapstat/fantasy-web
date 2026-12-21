@@ -109,7 +109,7 @@ export default function RoleChanges() {
             <div className={cx('segmented')} role="group" aria-label="Direction">
               <button
                 type="button"
-                className={cx(direction === 'rising' && 'active')}
+                className={cx(direction === 'rising' && 'active') || undefined}
                 aria-pressed={direction === 'rising'}
                 onClick={() => setDirection('rising')}
               >
@@ -117,7 +117,7 @@ export default function RoleChanges() {
               </button>
               <button
                 type="button"
-                className={cx(direction === 'falling' && 'active')}
+                className={cx(direction === 'falling' && 'active') || undefined}
                 aria-pressed={direction === 'falling'}
                 onClick={() => setDirection('falling')}
               >
@@ -128,7 +128,7 @@ export default function RoleChanges() {
             <div className={cx('segmented')} role="group" aria-label="Measure">
               <button
                 type="button"
-                className={cx(measure === 'ice' && 'active')}
+                className={cx(measure === 'ice' && 'active') || undefined}
                 aria-pressed={measure === 'ice'}
                 onClick={() => setMeasure('ice')}
               >
@@ -136,7 +136,7 @@ export default function RoleChanges() {
               </button>
               <button
                 type="button"
-                className={cx(measure === 'powerPlay' && 'active')}
+                className={cx(measure === 'powerPlay' && 'active') || undefined}
                 aria-pressed={measure === 'powerPlay'}
                 onClick={() => setMeasure('powerPlay')}
               >
@@ -149,7 +149,7 @@ export default function RoleChanges() {
                 <button
                   key={option}
                   type="button"
-                  className={cx(position === option && 'active')}
+                  className={cx(position === option && 'active') || undefined}
                   aria-pressed={position === option}
                   onClick={() => setPosition(option)}
                 >
@@ -241,7 +241,7 @@ function RoleChangesTable({
                     <div>
                       <div className={cx('name')}>{player.name}</div>
                       <div className={cx('meta')}>
-                        {`${player.teamAbbrev} · ${player.defence ? 'D' : 'F'} · vs ${
+                        {`${player.teamAbbrev ?? ''} · ${player.defence ? 'D' : 'F'} · vs ${
                           player.baselineSource === 'LAST_SEASON' ? 'last season' : 'season'
                         }`}
                       </div>

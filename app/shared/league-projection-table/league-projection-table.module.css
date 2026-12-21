@@ -1,4 +1,4 @@
-/* src/app/draft-mode/league-projection-table/league-projection-table.css, as it is, but for three
+/* src/app/draft-mode/league-projection-table/league-projection-table.css, as it is, but for four
    doubled rules, each of which says why. Angular put its attribute on every part of each selector
    here, so a rule of more parts gained more weight than one of fewer; a CSS Module adds none, and
    where that would hand a pair of rules matching the same element to the other one, the rule
@@ -51,6 +51,12 @@
   transition:
     color var(--transition),
     background var(--transition);
+}
+
+/* The corners again, the class twice: `.lp-mode[_ngcontent-…]` weighed two, and with one they
+   would lose to `button:focus-visible` in styles.css whenever a tab has the focus. */
+.lp-mode.lp-mode {
+  border-radius: var(--radius-pill);
 }
 
 .lp-mode.active {

@@ -1,5 +1,6 @@
-/* src/app/draft-analysis/draft-analysis.css, as it is: every rule there is a class's, so the
-   module scopes them as Angular's attribute did, and none needs the page's root to hang off. */
+/* src/app/draft-analysis/draft-analysis.css, as it is, but for one doubled rule: every rule there
+   is a class's, so the module scopes them as Angular's attribute did, and none needs the page's
+   root to hang off. `.segmented button`'s corners are doubled, below it, and say why. */
 
 /* As wide as Team Power Rankings, the page it was built beside. */
 .draft-analysis {
@@ -246,6 +247,13 @@
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
   cursor: pointer;
+}
+
+/* The corners again, the class twice: `.segmented[_ngcontent-…] button[_ngcontent-…]` weighed
+   more than `button:focus-visible` in styles.css, which this rule only ties with one class, and a
+   tie goes to whichever stylesheet the browser read last. */
+.segmented.segmented button {
+  border-radius: var(--radius-pill);
 }
 
 .segmented button[aria-pressed='true'] {

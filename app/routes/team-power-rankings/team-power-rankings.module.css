@@ -1,7 +1,7 @@
-/* src/app/team-power-rankings/team-power-rankings.css, as it is. Its element selectors all hang
-   off one of the page's own classes (`.rankings-head h1`, `.kind-empty a`,
-   `.league-controls > app-espn-league-sync`), so a module scopes them as Angular's attribute did,
-   and no global rule outweighs one here that did not there. */
+/* src/app/team-power-rankings/team-power-rankings.css, as it is, but for one doubled rule. Its
+   element selectors all hang off one of the page's own classes (`.rankings-head h1`,
+   `.kind-empty a`, `.league-controls > app-espn-league-sync`), so a module scopes them as
+   Angular's attribute did. `.kind`'s corners are doubled, below it, and say why. */
 
 /* As wide as the league table wants, like the draft summary it is a sibling of. */
 .power-rankings {
@@ -157,6 +157,13 @@
   transition:
     background var(--transition-fast),
     color var(--transition-fast);
+}
+
+/* The corners again, the class twice: Angular's `.kind[_ngcontent-…]` weighs two, and with one
+   they would lose to `button:focus-visible` in styles.css whenever a segment has the focus. On
+   their own, so the pressed and phone rules below still win the padding and line height. */
+.kind.kind {
+  border-radius: var(--radius-pill);
 }
 
 .kind:focus-visible {

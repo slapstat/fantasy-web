@@ -116,7 +116,13 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `services/avatar-image.ts` (the crop's canvas), `services/pending-projection.ts`,
   `services/player-responses.ts`, `services/projection-share-rows.ts` and the cores the four
   model services now subclass (`projection-calculation.ts`, `projection-ranking.ts`,
-  `projection-serializer-core.ts`, `stat-info.ts`).
+  `projection-serializer-core.ts`, `stat-info.ts`). Wave 6b added
+  `team-power-rankings/power-rankings-error-rules.ts` (Team Power Rankings' and Draft Analysis's
+  error messages, read by both apps' `power-rankings-error.ts`), `services/player-scout.ts`
+  (Player Scout's reading of the BFF's answers, which `player-scout.service.ts` re-exports), and
+  took Angular out of `streamer-planner/planner-schedule.ts` (its `PLANNER_TODAY` token is now
+  `planner-today.ts`) and out of the stat-name imports of `planner-free-agents.ts` and
+  `draft-mode/league-projection.ts`.
 - **Moving a route.** Set its owner in `route-owners.json` to `react`, put `servedByReact(path)`
   (`src/app/shared/served-by-react.ts`) in place of its Angular route, and add its page to
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
@@ -215,7 +221,11 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `/host`, so such a link cannot leave the site. `withQueryOf(path, location.search)`
   (`app/shared/link/preserve-query.ts`) is `queryParamsHandling="preserve"`.
 - **Guards** are client loaders in `app/session/guards.ts` (`adminGuard`, `authGuard`,
-  `demoRedemptionGuard`, run in Angular's order by the route's loader): they let a
+  `demoRedemptionGuard`, the pages' switches, run in Angular's order by the route's loader). A
+  page the BFF switches on and off (`roleChangesEnabledGuard`, `startBenchEnabledGuard`,
+  `draftAnalysisEnabledGuard`) asks `GET /api/v1/features` afresh on each navigation, as Angular's
+  guards do, and sends home where the flag is off or the read fails; `whosHotEnabledGuard` reads a
+  build flag. They let a
   navigation through by returning and turn it away by throwing a redirect, which replaces the
   history entry where Angular's router replaces it (the first page, Back and Forward, a replacing
   navigation; `replacesEntry()` in `app/coexistence/navigation-under-way.ts`). `authGuard` writes
@@ -284,6 +294,11 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   the typed one in the box, as in Angular; a controlled input would snap it back. A
   `linkedSignal`, or a `model` the component also sets itself, is `useLinkedState(value, source)`
   (`app/shared/linked-state.ts`): state that resets when its source changes.
+- **A league's table and a league's field.** `LeagueProjectionTable`
+  (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
+  draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
+  Streamer Planner's league field, a platform's tabs over its league picker, which Start/Bench
+  draws and Player Scout and the planner will.
 - **Tables.** Angular's `appTableScroll` and `appPinnedTableHeader` directives are
   `useTableScroll` and `usePinnedTableHeader` (`app/shared/table-scroll/`,
   `pinned-table-header/`), ref callbacks on the same wrapper, on cores both apps read
@@ -346,12 +361,12 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | done (#1304) |
-| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | in review (#1306) |
-| 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | in review (#1311) |
-| 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
+| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | done (#1306) |
+| 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
+| 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
 | 8 | Streamer Planner | `/streamer-planner` | |
-| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | in review (#1309) |
+| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
 | 11 | Draft (on React by June) | `/draft` `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
@@ -649,6 +664,36 @@ one is a PR of its own that updates this list.
 - When "Import league" turns into "Synced with …" under the focus, the next Tab starts after the
   new button (each branch of `@if … @else` is drawn before an anchor of its own).
 
+**The smaller tools** (wave 6b)
+
+- Role Changes: the empty line blames the stretch ("…enough over the last 5 games…") even where
+  the search, the position or Min GP emptied the list. Both lineup badges take one colour from
+  the line move, so a power-play drop beside a line promotion is drawn green. A skater the lineup
+  page lists on no line, not out and on no power-play unit gets an empty listing.
+- Team Power Rankings: a remembered Yahoo league is read before the league list says the account
+  still has it, and a fast failure shows "Couldn't read that league" until the list drops it. A
+  `?draft=` that is not one of the account's finished drafts is still ranked, by the default
+  projection, under "Select a league…" and an empty heading. The ESPN card handing over the league
+  it already shows reads it again. The season's status is read once for the whole app, a failure
+  included, as Angular's root `RestOfSeasonService` reads it.
+- The league table sorts and opens teams on a click only: no `tabindex`, no key, and its
+  `aria-expanded` sits on a row the keyboard cannot reach. Its tabs are `role="tab"` without a tab
+  panel or arrow keys. Open teams and "Show all" keep teams the data no longer holds, and "All
+  games" is kept across the two breakdowns. A column one team has no value in gives every chip in
+  it no colour (`NaN`); no league sends one.
+- Start/Bench: the remembered league is read in full (lineup, settings, rest of season, schedule)
+  before the league list confirms it. "Today" and the last day are fixed when the page opens. The
+  date box keeps a typed date out of range when the clamp lands on the day already shown, and an
+  emptied box stays empty under the day's name. A failed settings read hides the lineup on every
+  day until "Try again"; a failed rest-of-season read only drops a name from the activation line.
+  The schedule is read per day, not per league. The league field's label has the fixed id
+  `planner-league-label`.
+- Draft Analysis: "No picks match these filters." sits left, its `text-align: center` losing to
+  the table's cells. Neither table has a `.table-scroll` shell, so the scroll shadow is drawn down
+  the section, not the table. The filters reset only when a league is picked in the select, so
+  "Show picks" can land on the empty row; the league's heading is empty until the list lands, and
+  the Premium line shows for an auction draft too.
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -858,6 +903,29 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   board's name cell) or another rule of its own file (the board's cells under `:host`, the
   locked handle under `:active`), the module doubles the class.
 
+**Wave 6b: `/role-changes`, `/team-power-rankings`, `/start-bench`, `/draft-analysis`**
+
+- Angular starts a page's guards together and takes the first refusal; React runs them in order.
+  A signed-out visitor sends no features read, and a page load that restores the session from the
+  cookie reads the features after it, where Angular read both at once. Both land on the same page.
+- A page switched off goes to `/`, Angular's, whose guard sends a signed-in reader on to `/home`,
+  React's: two page loads where Angular navigated once. Characterization `switched-off.e2e.ts`
+  pins where each lands.
+- A link to the address already open (the header's, on its own page) runs the route's loader
+  again in React Router's SPA mode: the session check and, on these three pages, another features
+  read, which sends home a page switched off since. Angular's router ignores such a link. This
+  holds for every React page with a loader; no `shouldRevalidate` turns it off (a PR of its own).
+- Going back to a league, a choice or a day whose read has not answered yet joins that read, where
+  Angular's resource sends it again: one request fewer, the same answer.
+- `ErrorState` writes a title its page gives on `<app-error-state>`, as Angular's static `title="…"`
+  does, so the browser shows it over the box. The React pages before this wave drew no such
+  tooltip; they do now.
+- White space and text nodes as in wave 5b. Where Angular's attribute let a rule outweigh one of
+  `styles.css` or of its own file, the module doubles the class: Role Changes' `.num` and select
+  corners, the pill corners of Team Power Rankings' `.kind`, the league table's `.lp-mode` and
+  Draft Analysis's `.segmented button`, three of the league table's rules, and Start/Bench's
+  `.logo`.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -914,7 +982,7 @@ this table. The figures are fixed, not read from the build: what the two apps sh
 room for React. It also prints the size of React Router's manifest. Every React page loads the
 manifest, with each route's module, imports and stylesheets in it: with `ssr: false` there is no
 server to answer lazy route discovery's `/__manifest`, so it carries every route, about 0.5 to
-1.1 kB each. It was 5.55 kB after wave 5a and 11.60 kB with wave 4's six routes, which is what
+2.3 kB each, more for a page with more modules and stylesheets. It was 5.55 kB after wave 5a and 11.60 kB with wave 4's six routes, which is what
 took the SPA page opened on `/admin` from 502.64 to 509.81 kB, over a flat ceiling of 503.09 kB
 that waves 1 to 5a held every page to.
 
@@ -951,6 +1019,13 @@ load the SPA page, 436.92 kB, against the flat 503.09.
 **After wave 6a**, the same build: React Router's manifest went from 18.32 to 20.48 kB with the
 route. `/whos-hot` loads 621.77 kB before it shows, against Angular's 674.34 (its initial total
 and the page's 171.25 kB chunk).
+
+**After wave 6b**, the same build: React Router's manifest went from 20.48 to 28.30 kB with the
+four routes, whose entries are 1.4 to 2.1 kB each. Before each page shows, against Angular's page
+for the same route (its initial total and the page's chunk): `/role-changes` 523.71 kB (533.68),
+`/team-power-rankings` 575.01 kB (604.40), `/start-bench` 571.49 kB (606.49), `/draft-analysis`
+533.47 kB (537.94), and `/whos-hot` now 631.60 kB (674.34). Every page pays for every route in the
+manifest: `/draft-analysis` has 4.47 kB left, about three more routes' entries.
 
 **Who's Hot's re-sort (wave 6a).** `npm run e2e:perf` (`e2e/perf/whos-hot-sort.e2e.ts`): signed
 in with a synced league on the 1,000-skater fixture (700 measured skaters and 80 goalies on the

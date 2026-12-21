@@ -93,6 +93,19 @@ describe('RoleChangesComponent', () => {
     expect(names()).toEqual(['Ryan Nugent-Hopkins']);
   });
 
+  // Not in Angular's spec: the club is optional in the BFF's answer, and Angular draws none for a
+  // skater without one, where a template string would write "undefined".
+  it('writes no club for a skater the answer gives none', async () => {
+    const clubless = { ...ANSWER.players[0], teamAbbrev: undefined };
+    mocks.roleChanges.mockResolvedValue({ ...ANSWER, recentGames: 3, players: [clubless] });
+    fireEvent.change(view.container.querySelector('select')!, { target: { value: '3' } });
+    await flush();
+
+    expect(view.container.querySelector('tbody .meta')?.textContent).toEqual(
+      ' · F · vs last season',
+    );
+  });
+
   it('asks again for another stretch of games', async () => {
     const select = view.container.querySelector('select')!;
     fireEvent.change(select, { target: { value: '10' } });

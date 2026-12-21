@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { type ChangeEvent, useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { ProjectionSummaryResponse } from '../../../src/app/api/models/projection-summary-response';
 import type { Platform } from '../../../src/app/shared/platform-tabs/platform';
@@ -297,7 +297,12 @@ function PowerRankings() {
     return picker.leagues.find((league) => league.leagueKey === leagueKey)?.name ?? '';
   })();
 
-  const leagueProjection = rankingsData ? leagueProjectionFrom(rankingsData) : null;
+  // Angular's `leagueProjection` computed: worked out again only for a new answer, so the table is
+  // handed the same data while the picker or the kinds change around it.
+  const leagueProjection = useMemo(
+    () => (rankingsData ? leagueProjectionFrom(rankingsData) : null),
+    [rankingsData],
+  );
   const scoringType = rankingsData?.scoringType === 'category' ? 'category' : 'points';
   const scoreHeading = rankingsData ? scoreHeadingFor(rankingsData) : 'Total Points';
   /** How many of the teams' players the chosen board has no line for. Only a board's gap counts. */

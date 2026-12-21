@@ -1,8 +1,9 @@
 /* src/app/role-changes/role-changes.css, as it is, but for the bare `table`, `th`, `td` and
-   `tbody tr` rules and two doubled classes. Angular's bare rules matched this page's own cells
+   `tbody tr` rules and two doubled rules. Angular's bare rules matched this page's own cells
    only, by their `[_ngcontent-…]` attribute; here they hang off `.role-changes`, the page's root,
    which keeps them off every other table and gives them the weight that attribute did. `.num`
-   beat `th`'s `text-align: left` there with its attribute, and does so here doubled. */
+   beat `th`'s `text-align: left` there with its attribute, and does so here doubled; the selects'
+   corners are doubled below their rule, and say why. */
 
 .role-changes {
   max-width: var(--page-width-wide);
@@ -96,6 +97,13 @@
   font: inherit;
   font-size: var(--text-sm);
   padding: var(--space-1) var(--space-2);
+}
+
+/* The selects' corners again, the class twice: `.field[_ngcontent-…] select[_ngcontent-…]`
+   outweighed `select:focus-visible` in styles.css, which `.field select` only ties, and a tie
+   goes to whichever stylesheet the browser read last. */
+.field.field select {
+  border-radius: var(--radius-md);
 }
 
 .search {
