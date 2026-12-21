@@ -299,6 +299,39 @@ describe('ProjectionsTableHeaderComponent', () => {
       input.dispatchEvent(new Event('input'));
       expect(component.statWeights().goals).toEqual(5.5);
     });
+
+    it.each([
+      // Goals' 4.5: a "-" or "." typed first was a weight of 0, written back before the next key.
+      ['-2', -2],
+      ['-0.5', -0.5],
+      ['.5', 0.5],
+    ])('writes nothing for text that is no number yet: "%s" ends at %s', (text, weight) => {
+      const fixture = getFixture({
+        scoringType: 'points',
+        activeColumns: {
+          scoring: new Set<ScoringStatKey>(['goals']),
+          utility: new Set<SkaterUtilityStatKey>(['gp']),
+        },
+      });
+      const component = ngMocks.find(
+        fixture.debugElement,
+        ProjectionsTableHeaderComponent,
+      ).componentInstance;
+      const input = ngMocks.find('.weight-row input').nativeElement as HTMLInputElement;
+      const said: number[] = [];
+
+      // Typed over the selected weight, a key at a time, the page checked after each.
+      [...text].forEach((key, index) => {
+        input.value = index === 0 ? key : input.value + key;
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        said.push(component.statWeights().goals);
+      });
+
+      expect(said).not.toContain(0);
+      expect(said.at(-1)).toEqual(weight);
+      expect(input.value).toEqual(`${weight}`);
+    });
   });
 
   describe('utility / scoring split', () => {

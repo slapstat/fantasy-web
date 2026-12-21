@@ -6,7 +6,7 @@ import {
   type StatKey,
 } from '../../../src/app/models/stat-key.model';
 import { STAT_FULL_NAMES, STAT_LABELS } from '../../../src/app/pipes/stat-names';
-import { parseDecimalInput, steppedDecimalInput } from '../../../src/app/shared/decimal-input';
+import { steppedDecimalInput, typedNumber } from '../../../src/app/shared/decimal-input';
 import { useBoundValue } from '../bound-value';
 import { moduleClasses } from '../class-names';
 import { useLinkedState } from '../linked-state';
@@ -154,7 +154,13 @@ function WeightField({
       aria-label={'Points per ' + STAT_LABELS[col]}
       // A weight is replaced more often than it is amended, so the field arrives selected.
       onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
-      onInput={(event) => onWeight(parseDecimalInput(event.currentTarget.value))}
+      onInput={(event) => {
+        // Text that is no number yet stays as typed: a weight set for it would be written over it.
+        const typed = typedNumber(event.currentTarget.value);
+        if (typed !== null) {
+          onWeight(typed);
+        }
+      }}
       onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
         const stepped = steppedDecimalInput(input.value, event.key, WEIGHT_STEP);

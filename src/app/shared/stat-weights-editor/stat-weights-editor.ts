@@ -6,7 +6,7 @@ import {
 } from '../../models/stat-key.model';
 import { StatLabelPipe } from '../../pipes/stat-label.pipe';
 import { StatTooltipPipe } from '../../pipes/stat-tooltip.pipe';
-import { parseDecimalInput, steppedDecimalInput } from '../decimal-input';
+import { steppedDecimalInput, typedNumber } from '../decimal-input';
 import { TooltipDirective } from '../tooltip/tooltip.directive';
 
 /** The same step the editor's weight row takes on an arrow key. */
@@ -64,7 +64,11 @@ export class StatWeightsEditorComponent {
   }
 
   onInput(statKey: ScoringStatKey, event: Event): void {
-    this.setWeight(statKey, parseDecimalInput((event.target as HTMLInputElement).value));
+    // Text that is no number yet stays as typed: a weight set for it would be written over it.
+    const weight = typedNumber((event.target as HTMLInputElement).value);
+    if (weight !== null) {
+      this.setWeight(statKey, weight);
+    }
   }
 
   onKeydown(statKey: ScoringStatKey, event: KeyboardEvent): void {
