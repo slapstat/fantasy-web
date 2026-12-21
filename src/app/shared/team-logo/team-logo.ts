@@ -1,14 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { nhlTeamKey } from '../../models/nhl-team';
+import { teamLogoUrl } from './team-logo-url';
 
-/** Where the NHL publishes each club's crest, under the club's own abbreviation. */
-export const NHL_LOGO_BASE = 'https://assets.nhle.com/logos/nhl/svg/';
-
-/** The NHL's crest for a club in any source's spelling, or nothing for no club at all. */
-export function teamLogoUrl(team: string | null | undefined): string | undefined {
-  const key = nhlTeamKey(team);
-  return key ? `${NHL_LOGO_BASE}${key}_light.svg` : undefined;
-}
+export * from './team-logo-url';
 
 /**
  * A club's crest: the NHL's own drawing, read from its CDN rather than copied here, with the

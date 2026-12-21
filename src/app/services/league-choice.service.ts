@@ -1,18 +1,13 @@
 import { Injectable, signal } from '@angular/core';
+import {
+  ChosenLeague,
+  forgetStoredLeagueChoice,
+  LeaguePlatform,
+  readLeagueChoice,
+  storeLeagueChoice,
+} from './league-choice';
 
-/** Which platform a chosen league belongs to, in the BFF's own spelling. */
-export type LeaguePlatform = 'YAHOO' | 'ESPN';
-
-export interface ChosenLeague {
-  platform: LeaguePlatform;
-  /** Yahoo's league key, or the ESPN league id. */
-  leagueId: string;
-  name: string;
-}
-
-const STORAGE_KEY = 'slapstat.league';
-/** Where the Streamer Planner kept its league before every picker shared one. */
-const PLANNER_STORAGE_KEY = 'slapstat.streamerPlanner.league';
+export * from './league-choice';
 
 /**
  * The league the user last chose, on whichever page they chose it, remembered on this device.
@@ -28,50 +23,21 @@ const PLANNER_STORAGE_KEY = 'slapstat.streamerPlanner.league';
  */
 @Injectable({ providedIn: 'root' })
 export class LeagueChoiceService {
-  readonly league = signal<ChosenLeague | null>(read());
+  readonly league = signal<ChosenLeague | null>(readLeagueChoice());
 
   choose(league: ChosenLeague): void {
     this.league.set(league);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(league));
-      localStorage.removeItem(PLANNER_STORAGE_KEY);
-    } catch {
-      // A private window, or storage the browser refuses: the choice still holds for this visit.
-    }
+    storeLeagueChoice(league);
   }
 
   forget(): void {
     this.league.set(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(PLANNER_STORAGE_KEY);
-    } catch {
-      // Nothing to clean up if it was never written.
-    }
+    forgetStoredLeagueChoice();
   }
 
   /** The remembered league, where it is on the platform asked about. */
   on(platform: LeaguePlatform): ChosenLeague | null {
     const league = this.league();
     return league?.platform === platform ? league : null;
-  }
-}
-
-/** Last time's league, or the planner's from before there was one for every page. */
-function read(): ChosenLeague | null {
-  try {
-    const stored: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(PLANNER_STORAGE_KEY) ?? 'null',
-    );
-    if (!stored || typeof stored !== 'object') {
-      return null;
-    }
-    const league = stored as Partial<ChosenLeague>;
-    const platform = league.platform === 'ESPN' ? 'ESPN' : 'YAHOO';
-    return league.leagueId
-      ? { platform, leagueId: league.leagueId, name: league.name ?? league.leagueId }
-      : null;
-  } catch {
-    return null;
   }
 }

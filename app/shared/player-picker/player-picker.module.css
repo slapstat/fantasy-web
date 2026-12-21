@@ -1,0 +1,217 @@
+/* src/app/shared/player-picker/player-picker.css; `.host` is the `<app-player-picker>` element
+   (Angular's `:host`). Angular scopes its bare element selectors (`label`, `input`, `li`) to its
+   own template; here they hang off `.host`, which weighs what Angular's attribute did. The list
+   behind the count is drawn in a popover outside the host, so its rules keep to its own classes. */
+
+.host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.host label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-primary);
+}
+
+.box {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.host input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.host input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+/* Wider than the box where there is room: a name and a team read on one line, and the box itself
+   is sized for typing a few letters, not for the longest name in the league. */
+.options {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: var(--z-dropdown);
+  width: max(100%, 16rem);
+  max-width: calc(100vw - 2rem);
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.host li[role='option'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.host li.active {
+  background: var(--color-surface-hover);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+li[aria-selected='true'] .name {
+  font-weight: var(--weight-semibold);
+}
+
+.team {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* A box that is always drawn, ticked or not, so the list reads as a set of checkboxes before the
+   first one is ticked. */
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: 3px;
+  background: var(--color-surface);
+}
+
+li[aria-selected='true'] .check {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.none {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.picked {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-pill);
+}
+
+.picked button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Doubled: `button:focus-visible` in styles.css sets a radius too, and Angular's attribute made
+   this rule outweigh it. */
+.picked-count.picked-count {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.picked button.picked-clear {
+  border-left: 1px solid var(--color-accent);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.picked button:hover {
+  background: var(--color-surface-hover);
+}
+
+/* The half of the pill that throws the picks away says so before it is pressed, which also tells
+   it apart from the half beside it that only opens a list. */
+.picked button.picked-clear:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+}
+
+.picked-list {
+  width: 17rem;
+  max-width: calc(100vw - 2rem);
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+}
+
+.picked-heading {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.picked-list ul {
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  list-style: none;
+}
+
+.picked-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-1) 0 var(--space-3);
+}
+
+.picked-list li:hover {
+  background: var(--color-surface-hover);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-text-muted);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--color-danger);
+}

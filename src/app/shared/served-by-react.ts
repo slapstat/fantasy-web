@@ -1,6 +1,7 @@
 import { Component, DestroyRef, Injectable, InjectionToken, inject } from '@angular/core';
 import { CanActivateFn, CanMatchFn, Route, Router } from '@angular/router';
 import { NotificationService } from '../services/notification.service';
+import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
 import { leaveFor } from './leave-for';
 
 /**
@@ -106,7 +107,8 @@ export class BeforeLeavingForReact {
  * The page on screen finishes first (`BeforeLeavingForReact`), and a navigation the user has
  * taken elsewhere in the meantime leaves nothing behind. The toasts on screen go along, as a
  * navigation within the app keeps them: the editor that cannot find a board says so on its way
- * to the list.
+ * to the list. So does the page a Yahoo connect came back to, which opens its import dialog
+ * again (Who's Hot).
  */
 const leaveForReact: CanActivateFn = (_route, state) => {
   const router = inject(Router);
@@ -114,9 +116,11 @@ const leaveForReact: CanActivateFn = (_route, state) => {
   const replace = navigation?.extras.replaceUrl === true;
   const leave = inject(LEAVE_FOR_REACT);
   const notifications = inject(NotificationService);
+  const connectReturn = inject(YahooConnectReturnService);
   const go = (): false => {
     if (router.currentNavigation() === navigation) {
       notifications.carryOver();
+      connectReturn.carryOver();
       leave(state.url, replace);
     }
     return false;

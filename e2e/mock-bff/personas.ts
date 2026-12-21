@@ -81,9 +81,29 @@ export const REMEMBERED_LEAGUE = {
 } as const;
 
 /**
+ * Who's Hot as a visit that synced the remembered league leaves it (`WhosHotSettingsService`), so
+ * the page draws its board rather than asking for a league: the last 5, scored by the default
+ * columns, as a first sync of a points league sets them.
+ */
+const WHOS_HOT_SYNCED = {
+  version: 3,
+  season: null,
+  lastGames: 5,
+  seasonSpan: null,
+  activeScoringColumns: ['goals', 'assists', 'ppp', 'hits', 'blocks', 'w', 'sv', 'ga'],
+  activeUtilityColumns: ['gp'],
+  yahooSync: {
+    leagueName: REMEMBERED_LEAGUE.name,
+    leagueKey: REMEMBERED_LEAGUE.leagueId,
+    syncedAt: '2026-12-15T12:00:00.000Z',
+  },
+};
+
+/**
  * What the browser holds for a signed-in persona before the first page: the session keys the app
  * reads (`AuthService`), the analytics consent already declined, and, where `league` is set, a
- * league remembered on the device, so the league pages open on it rather than on their picker.
+ * league remembered on the device, and synced on Who's Hot, so the league pages open on it rather
+ * than on their picker.
  */
 export function localStorageFor(
   who: Persona,
@@ -97,6 +117,7 @@ export function localStorageFor(
   ];
   if (options.league) {
     entries.push({ name: 'slapstat.league', value: JSON.stringify(REMEMBERED_LEAGUE) });
+    entries.push({ name: 'slapstat.whosHot.settings', value: JSON.stringify(WHOS_HOT_SYNCED) });
   }
   return entries;
 }

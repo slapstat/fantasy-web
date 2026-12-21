@@ -1,0 +1,450 @@
+/* No card of its own any more: the page draws one card around the whole leaderboard and this
+   is its top row, separated from the toolbar under it by a hairline rather than by a gap
+   between two panels. Picking the games and reading the result were never two subjects.
+
+   Two columns now that the season has moved up to the page title: the whole range question
+   — pills and rail together — on the left, and how to count it on the right, over the table's
+   own filters. The range is the taller of the two and keeps both its lines to itself. */
+.range-bar {
+  align-items: start;
+  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-4);
+  grid-template-areas: 'range options';
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+/* The section the row is really about, and drawn as one group so the rail reads as part of
+   the same question as the pills above it rather than as a second row of the bar that happens
+   to follow. It sits at the bar's left edge now, so the rule that used to divide it from the
+   season is gone with it. */
+.range-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  grid-area: range;
+  min-width: 0;
+}
+
+/* The presets are a group rather than a single control, so their label needs a touch more
+   room than the season dropdown's before the first pill. */
+.range-field {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The name of what the row is asking, at the weight of a label rather than the muted micro-type
+   it used to be set in: it titles the controls beside it, and at --text-xs it read as another
+   piece of chrome instead. */
+.field-label {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.range-summary {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Doubled, as Angular's emulated rule weighs one attribute more than this one: the global
+   `button:focus-visible` in styles.css sets a small radius, and a single class would let a
+   focused pill lose its round ends (docs/REACT-MIGRATION.md). */
+.preset.preset {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  padding: var(--space-1) var(--space-3);
+}
+
+.preset:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+/* Doubled to keep outweighing the doubled `.preset` above, as Angular's equal-weight rule did by
+   coming after it. */
+.preset--active.preset--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+/* Faded rather than hidden. A range that is simply missing reads as a leaderboard that cannot do
+   it; one that is visible and flat says it exists and is not yours yet, which is the whole point
+   of showing it at all. */
+.preset:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The key beside the locked pills is the shared Premium badge (styles.css): the one live thing in
+   a row of flat ones, and the same gold as the badge on the AI projection and the pricing page.
+   It was a blue pill of its own once, which made the lock and the thing it unlocks look like two
+   different offers. */
+
+/* ── The range slider ──────────────────────────────────────────────────────────────────
+   One rail carrying both handles. The two range inputs are stacked on top of each other and
+   made transparent to the pointer, except for the handles themselves — so a press lands on a
+   handle, and the rail and band underneath are ours to draw. */
+/* Short on purpose, and left-aligned rather than stretched. The presets above already cover
+   every range anyone asks for by name and the boxes at either end take an exact game, so the
+   rail only has to be long enough to drag comfortably. Run the full width of the page and a
+   handle ends up hundreds of pixels from the number that describes it, and the drag stops
+   feeling connected to it. */
+.range-slider {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.track {
+  flex: 0 1 20rem;
+  min-width: 7rem;
+  --thumb-size: 1.25rem;
+  /* A thinner rail under a bigger handle. The old pairing had it the other way round, so the
+     band was the loudest thing on the card and the handles you actually grab sat on top of it
+     like specks. */
+  --rail-height: 0.25rem;
+  /* The halo the handle grows on hover, press and focus. Mixed from the accent rather than
+     written out as an rgba() literal, so re-theming the accent carries it along. */
+  --thumb-halo: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --thumb-halo-strong: color-mix(in srgb, var(--color-accent) 35%, transparent);
+
+  height: 1.5rem;
+  position: relative;
+}
+
+.track-rail,
+.track-fill {
+  border-radius: var(--radius-pill);
+  height: var(--rail-height);
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% - var(--rail-height) / 2);
+}
+
+.track-rail {
+  background: var(--color-border-strong);
+  left: 0;
+  right: 0;
+}
+
+/* Locked: the band and both handles fade with the pills above them, and the cursor stops
+   inviting a drag that will not move anything. The rail stays, so the row keeps its shape and
+   still reads back which stretch is being measured. */
+.track--locked {
+  opacity: 0.45;
+}
+
+/* Doubled to keep outweighing `.thumb:active` below, as Angular's attributes made this rule do. */
+.track--locked.track--locked .thumb::-webkit-slider-thumb {
+  cursor: not-allowed;
+}
+
+.track--locked.track--locked .thumb::-moz-range-thumb {
+  cursor: not-allowed;
+}
+
+/* Positioned by the component, which insets it to match where the handle centres actually
+   travel. */
+.track-fill {
+  background: var(--color-accent);
+}
+
+/* Chromium lays the handle against the *top* of the runnable track rather than centring it on
+   the track, so a track taller than the handle leaves the handle riding above the rail. Sizing
+   the track to the handle and centring the input instead keeps the two in step whatever either
+   height becomes — a margin fudge on the handle would have to be re-derived every time. */
+.thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  height: var(--thumb-size);
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% - var(--thumb-size) / 2);
+  width: 100%;
+}
+
+.thumb--on-top {
+  z-index: 1;
+}
+
+.thumb::-webkit-slider-runnable-track {
+  background: none;
+  border: none;
+  height: var(--thumb-size);
+}
+
+.thumb::-moz-range-track {
+  background: none;
+  border: none;
+  height: var(--thumb-size);
+}
+
+/* The input itself is transparent to the pointer, so the handle is what the browser hit-tests
+   — which is why :hover and :active on the input still track the handle under the cursor. */
+.thumb::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+  height: var(--thumb-size);
+  pointer-events: auto;
+  transition: box-shadow 120ms ease;
+  width: var(--thumb-size);
+}
+
+.thumb::-moz-range-thumb {
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: 50%;
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+  height: var(--thumb-size);
+  pointer-events: auto;
+  transition: box-shadow 120ms ease;
+  width: var(--thumb-size);
+}
+
+.thumb:hover::-webkit-slider-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.3rem var(--thumb-halo);
+}
+
+.thumb:hover::-moz-range-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.3rem var(--thumb-halo);
+}
+
+/* A halo rather than the filled-in handle this used to draw: inverting the handle mid-drag
+   swapped the thing under the cursor for a different-looking one at the moment it mattered. */
+.thumb:active::-webkit-slider-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.45rem var(--thumb-halo);
+  cursor: grabbing;
+}
+
+.thumb:active::-moz-range-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.45rem var(--thumb-halo);
+  cursor: grabbing;
+}
+
+/* The input is a transparent overlay, so the focus ring has to land on the handle to be seen
+   at all — which also keeps keyboard users told which of the two bounds they are moving. */
+.thumb:focus {
+  outline: none;
+}
+
+.thumb:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.3rem var(--thumb-halo-strong);
+}
+
+.thumb:focus-visible::-moz-range-thumb {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 0.3rem var(--thumb-halo-strong);
+}
+
+/* Filled and unoutlined until you go near them: they read the range back to you far more often
+   than they are typed into, and two bordered boxes bracketing the rail made the row look like a
+   form rather than a control. */
+.game-number {
+  flex: none;
+  width: 3.25rem;
+}
+
+.game-number,
+.min-games input {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+  padding: var(--space-1) var(--space-2);
+  text-align: center;
+}
+
+.game-number:hover,
+.min-games input:hover {
+  background: var(--color-surface-hover);
+}
+
+.game-number:focus,
+.min-games input:focus {
+  background: var(--color-surface);
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.game-number:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.game-number:disabled:hover {
+  background: var(--color-surface-alt);
+}
+
+/* The spinners are a poor second to the rail for changing these, and at 3.5rem they crowd the
+   digits they sit beside the moment the pointer is anywhere near. */
+.game-number {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.game-number::-webkit-inner-spin-button,
+.game-number::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* ── Scoring options ─────────────────────────────────────────────────────────────────
+   Held at the right end of the top row, where they line up over the table's own search and
+   filters: everything down that edge narrows or reframes what is shown, everything down the
+   left picks what is measured. */
+.range-options {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+  grid-area: options;
+  min-height: 1.75rem;
+}
+
+/* Each option is a control and the tip that explains it, side by side — the prose that used to
+   sit under them said the same thing at the cost of half this panel's height. */
+.option {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* A pill with a dot reads as a label with a bullet. A knob that slides reads as a thing you
+   can turn on, which is what this is. */
+.switch {
+  align-items: center;
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  gap: var(--space-2);
+  padding: 0;
+}
+
+.switch-track {
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  flex: none;
+  height: 1.15rem;
+  padding: 0.15rem;
+  transition: background 120ms ease;
+  width: 2.1rem;
+}
+
+.switch-knob {
+  background: var(--color-surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  display: block;
+  height: 0.85rem;
+  transition: transform 120ms ease;
+  width: 0.85rem;
+}
+
+.switch[aria-checked='true'] .switch-track {
+  background: var(--color-accent);
+}
+
+.switch[aria-checked='true'] .switch-knob {
+  transform: translateX(0.95rem);
+}
+
+.min-games {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.min-games label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.min-games input {
+  width: 4rem;
+}
+
+/* Room for two columns runs out before the window does — the options are wide, and squeezing
+   the range beside them turns the row of pills into a column of them. Past that point the
+   options drop under the range instead. Measured rather than guessed: the pills need 571px and
+   the options 311px, which the card runs out of room for a little under 1000. It used to break
+   at 1080, when the season field was still taking a column of its own. */
+@media (max-width: 1000px) {
+  .range-bar {
+    grid-template-areas:
+      'range'
+      'options';
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .range-bar {
+    gap: var(--space-3);
+  }
+
+  .range-options {
+    gap: var(--space-3);
+  }
+
+  .range-slider {
+    gap: var(--space-2);
+  }
+
+  .game-number {
+    width: 3rem;
+  }
+
+  /* Fingers are blunter than cursors, and the band follows the handle size on its own. */
+  .track {
+    --thumb-size: 1.5rem;
+  }
+}

@@ -9,24 +9,27 @@ import {
   untracked,
 } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { LeagueChoiceService, LeaguePlatform } from '../../../services/league-choice.service';
+import { LeagueChoiceService } from '../../../services/league-choice.service';
 import { YahooSync } from '../../../api/models/yahoo-sync';
 import { YahooLeagueSyncComponent, YahooSyncResult } from '../yahoo-league-sync/yahoo-league-sync';
 import { EspnLeagueSyncComponent, EspnSyncResult } from '../espn-league-sync/espn-league-sync';
 import { Platform, PlatformTabsComponent } from '../../../shared/platform-tabs/platform-tabs';
 import { SyncedLineComponent } from '../../../shared/synced-line/synced-line';
+import { PlatformSwitchDialogComponent } from './platform-switch-dialog/platform-switch-dialog';
 import {
+  DisconnectCause,
+  linkedLeagueNameOf,
+  linkedPlatformOf,
+  offeredPlatforms,
+  openingProvider,
+  PLATFORM_NAMES,
   PlatformName,
-  PlatformSwitchDialogComponent,
-} from './platform-switch-dialog/platform-switch-dialog';
+  Provider,
+  SyncAvailability,
+  syncHint,
+} from './league-sync-rules';
 
-type Provider = Platform | 'none';
-
-/**
- * Why the league was let go of: a Disconnect button, which is all the user came for, or a
- * confirmed move to the other platform's tab, where they are about to sync another league.
- */
-export type DisconnectCause = 'button' | 'platform-switch';
+export type { DisconnectCause } from './league-sync-rules';
 
 interface PendingSwitch {
   target: Platform;
@@ -34,11 +37,6 @@ interface PendingSwitch {
   linkedPlatform: PlatformName;
   leagueName: string;
 }
-
-const PLATFORM_NAMES: Record<Platform, PlatformName> = { yahoo: 'Yahoo', espn: 'ESPN' };
-
-/** The tab a league remembered from another page opens, by the platform it is on. */
-const REMEMBERED_TABS: Record<LeaguePlatform, Platform> = { YAHOO: 'yahoo', ESPN: 'espn' };
 
 /**
  * Wraps the per-provider league-sync UIs behind an optional platform picker. Syncing is a
@@ -93,33 +91,27 @@ export class LeagueSyncComponent {
    * does in the draft's own reading of the link. The ESPN stamp, not the remembered id, says an
    * ESPN league is linked: the id outlives a disconnect so the next import can start from it.
    */
-  protected readonly linkedPlatform = computed<Platform | null>(() => {
-    if (this.lastSync()) {
-      return 'yahoo';
-    }
-    return this.lastEspnSyncedAt() ? 'espn' : null;
-  });
+  protected readonly linkedPlatform = computed<Platform | null>(() =>
+    linkedPlatformOf(this.lastSync(), this.lastEspnSyncedAt()),
+  );
 
   /** The league the settings are held to, if any. */
-  readonly linkedLeagueName = computed<string | null>(() => {
-    switch (this.linkedPlatform()) {
-      case 'yahoo':
-        return this.lastSync()?.leagueName ?? null;
-      case 'espn':
-        return this.lastEspnLeagueName() ?? this.lastEspnLeagueId();
-      default:
-        return null;
-    }
-  });
+  readonly linkedLeagueName = computed<string | null>(() =>
+    linkedLeagueNameOf(
+      this.linkedPlatform(),
+      this.lastSync(),
+      this.lastEspnLeagueName(),
+      this.lastEspnLeagueId(),
+    ),
+  );
 
-  protected readonly yahooAvailable = !environment.yahooSyncDisabled;
-  protected readonly espnAvailable = environment.espnLeaguesEnabled;
-  protected readonly anyAvailable = this.yahooAvailable || this.espnAvailable;
-  protected readonly platforms: Platform[] = [
-    ...(this.yahooAvailable ? ['yahoo' as const] : []),
-    ...(this.espnAvailable ? ['espn' as const] : []),
-  ];
-  protected readonly hint = this.buildHint();
+  private readonly available: SyncAvailability = {
+    yahoo: !environment.yahooSyncDisabled,
+    espn: environment.espnLeaguesEnabled,
+  };
+  protected readonly anyAvailable = this.available.yahoo || this.available.espn;
+  protected readonly platforms: Platform[] = offeredPlatforms(this.available);
+  protected readonly hint = syncHint(this.available);
 
   // Already synced from somewhere? Open on that platform, so its status stays shown and
   // re-syncing is one click — unless that platform's sync is currently off. Otherwise the tabs
@@ -133,7 +125,9 @@ export class LeagueSyncComponent {
     computation: (source, previous) =>
       previous?.source.linked && !source.linked
         ? previous.value
-        : this.initialProvider(source.linked, source.openOnYahoo),
+        : openingProvider(source.linked, source.openOnYahoo, this.available, () =>
+            untracked(() => this.choice.league()?.platform),
+          ),
   });
 
   /**
@@ -180,30 +174,5 @@ export class LeagueSyncComponent {
     this.pendingTarget.set(null);
     this.provider.set(target);
     this.disconnected.emit('platform-switch');
-  }
-
-  private initialProvider(linked: Platform | null, openOnYahoo: boolean): Provider {
-    if ((openOnYahoo || linked === 'yahoo') && this.yahooAvailable) {
-      return 'yahoo';
-    }
-    if (linked === 'espn' && this.espnAvailable) {
-      return 'espn';
-    }
-    if (this.yahooAvailable && this.espnAvailable) {
-      const remembered = untracked(() => this.choice.league()?.platform);
-      return remembered ? REMEMBERED_TABS[remembered] : 'none';
-    }
-    if (this.yahooAvailable) {
-      return 'yahoo';
-    }
-    return this.espnAvailable ? 'espn' : 'none';
-  }
-
-  private buildHint(): string {
-    if (this.yahooAvailable && this.espnAvailable) {
-      return "Choose Yahoo or ESPN to import your league's scoring and roster settings.";
-    }
-    const platform = this.yahooAvailable ? 'Yahoo' : 'ESPN';
-    return `On ${platform}? Import your league's scoring and roster settings.`;
   }
 }

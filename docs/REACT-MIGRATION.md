@@ -243,11 +243,21 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   build and the branch's, comparing the focus after each.
 - **Pipes** are plain functions (`src/app/pipes/relative-time.ts`). Where a pure pipe's caching
   shows (`relativeTime` reads the clock once per input), memoise on the input (`useMemo`).
+  Angular's `| number` is `decimalNumber(value, digitsInfo)` (`src/app/pipes/decimal-number.ts`),
+  Angular's own en-US formatter ported, not `Intl.NumberFormat`, which writes a negative number
+  that rounds to nothing with its sign (`-0.04` at one place is `0.0` in Angular, `-0.0` in
+  `Intl`) and a number past 21 digits in full where Angular goes to `1.2E+23`.
 - **Reads a page makes afresh on each visit**, as Angular's components did in `ngOnInit`, are
   queries with `gcTime: 0` (`routes/admin/admin.tsx`), so a second visit shows the loading state
   as Angular's did instead of the last visit's answer. Angular's `resource().isLoading()` is true
   on a reload as well, which is TanStack's `isFetching`, not its `isLoading`
-  (`routes/projections/projections.tsx`).
+  (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
+  TanStack clears a query's error as soon as one with no data fetches again: a page whose error
+  state has a retry holds the error until the answer lands (`useHeldError`,
+  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. A query key
+  is compared by value where `rxResource` compares its params by identity: a computed that builds
+  a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
+  changed in the key (the sync's stamp).
 - **A callback that lands after the page has gone** (a request's answer) checks `useAlive()`
   (`app/shared/alive.ts`), Angular's `takeUntilDestroyed`. A mutation's own per-call callbacks
   are dropped by TanStack on unmount already.
@@ -262,6 +272,32 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `onChange` on every keystroke. Where Angular's `(wheel)` prevents the page's scroll, or its
   `(change)` reads a field once it is committed, attach the native listener in an effect
   (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row).
+- **Angular's component effects run before the template is checked**, so a port that sets state
+  from one sets it while rendering (compare what the effect read last time, then `setState`;
+  React draws again before it commits), not in `useEffect`, which paints a frame of the value
+  before the effect and sends its requests twice. Who's Hot's five range effects are one pure
+  function, `followRangeEffects`, applied that way.
+- **A `[value]` binding** is `useBoundValue(value)` or, for a `<select>` whose options are drawn
+  by a loop, `useBoundSelectValue(value)` (`app/shared/bound-value.ts`,
+  `bound-select-value.ts`): an uncontrolled field written only when the bound value changes, as
+  Angular's binding writes it. A number the page clamps back to the value it already held leaves
+  the typed one in the box, as in Angular; a controlled input would snap it back. A
+  `linkedSignal`, or a `model` the component also sets itself, is `useLinkedState(value, source)`
+  (`app/shared/linked-state.ts`): state that resets when its source changes.
+- **Tables.** Angular's `appTableScroll` and `appPinnedTableHeader` directives are
+  `useTableScroll` and `usePinnedTableHeader` (`app/shared/table-scroll/`,
+  `pinned-table-header/`), ref callbacks on the same wrapper, on cores both apps read
+  (`table-scroll.ts`, `pinned-table-header.ts`). `useRowWindow(list, bodyRef)` and `RowSpacer`
+  (`app/shared/row-window/`) are `rowWindow`, measured after the table's own renders where
+  Angular measured after the app's. jsdom has no `ResizeObserver` and no `matchMedia`:
+  `app/test-setup.ts` gives every spec an inert one of each, and a spec that needs a match spies
+  on `window.matchMedia`.
+- **A Yahoo connect's way back to a page React serves.** Angular's landing page claims the link
+  and hands the remembered page back in memory (`YahooConnectReturnService.take`); the move to
+  React's page is a page load, so `servedByReact` carries the page over in the tab's
+  `sessionStorage` (`carryOver`, dropped after 10 s), React takes it as it starts
+  (`claimHandBack` in `entry.client.tsx`) and the page asks `returnedTo(url)`
+  (`app/leagues/connect-return.ts`), once: Who's Hot reopens its import dialog.
 - **The account forms** use no library (wave 4). A field is `useField()` (`app/auth/form-field.ts`): its value
   and whether it is touched, by Signal Forms' rule (on blur; every field when the form is sent,
   which sends nothing while one is invalid). Its box is uncontrolled, `{...field.input}`: a
@@ -311,7 +347,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
 | 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | done (#1304) |
 | 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | in review (#1306) |
-| 6a | Overlay and table primitives; Who's Hot | `/whos-hot` | |
+| 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | in review (#1311) |
 | 6b | The smaller tools | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | |
 | 7 | Player Scout | `/player-scout` `/fa-scout` | |
 | 8 | Streamer Planner | `/streamer-planner` | |
@@ -342,7 +378,7 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 | `/projections/:board/draft` | 10a | redirect | | → `/draft/new/board/:board` |
 | `/projections/:id` | 10a | `DraftProjectionComponent` | `authGuard` | reads `slapstat.yahoo-connect-return` on the way back from Yahoo |
 | `/s/:token` | 10b | `SharedProjectionComponent` | none, on purpose | links to `/login` and `/register` with `?returnUrl=&reason=`; nginx serves crawlers the BFF's preview document instead |
-| `/whos-hot` | 6a | `WhosHotComponent` | `whosHotEnabledGuard`, `authGuard` | |
+| `/whos-hot` | 6a | `WhosHotComponent` | `whosHotEnabledGuard`, `authGuard` | reopens the import dialog on the way back from Yahoo (the landing page hands the page back) |
 | `/streamer-planner` | 8 | `StreamerPlannerComponent` | `authGuard` | |
 | `/player-scout` | 7 | `PlayerScoutComponent` | `authGuard`, `playerScoutEnabledGuard` | |
 | `/fa-scout` | 7 | redirect | | → `/player-scout` |
@@ -585,6 +621,34 @@ one is a PR of its own that updates this list.
   Escape never closes one; a `HelpTip` hovered and then clicked closes. Enter closes a popover
   only from a number, text or untyped field, not from a search box.
 
+**Who's Hot and the league import** (wave 6a)
+
+- A free account is put back on the last 5 each time the entitlement read settles again. While
+  the seasons load, or for a season the server lists and `SEASONS` does not, the dropdown shows
+  2025-26 whatever is measured. The pool is read with no league synced; a league named `""` gets
+  the "Sync your league" prompt while its splits are still asked for.
+- Hovering the lit preset pill turns its label white on the hover tint, about 1.2:1, the free
+  account's one live pill included: a bug in both apps.
+- A range box keeps a number out of range when the clamp lands on the value it already held, and
+  the end handle can stay drawn at 0 beside a box that says 1. A last game that is no finite
+  number (`1e400`) clamps to the first game.
+- The position and team filters show "All players" and "All teams" on a fresh draw whatever their
+  value is (`[value]` is written before the options are drawn), and their ids are fixed, so two
+  on one page would share one. The player picker's pill counts picked players the pool no longer
+  holds. "Available only"'s tip would read "…roster in null" without a league name; the switch
+  shows only with one.
+- The table's scroll region reads its `aria-label` once. The pinned header gives up for good on a
+  wrapper that has no `<thead>` when it attaches.
+- The import dialog has no initial focus, no trap, no focus return and no backdrop close. The
+  platform-switch question hears Escape only while the focus is in its card; elsewhere Escape
+  closes the dialog. The platform tabs are `role="tab"` without arrow keys or a tab panel, and
+  every synced line is a `role="status"` of its own.
+- The Yahoo card shows its placeholder for a league the account no longer lists and still offers
+  Re-sync, which syncs that league. While nothing is synced here, any change to the remembered
+  league, a Yahoo one chosen elsewhere included, empties the typed ESPN league id.
+- When "Import league" turns into "Synced with …" under the focus, the next Tab starts after the
+  new button (each branch of `@if … @else` is drawn before an anchor of its own).
+
 **Rendering**
 
 - `/premium` is prerendered but noindex, and carries the home page's title.
@@ -765,6 +829,35 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - White space and text nodes as in wave 5b; the module rules weigh one attribute less, and no
   global rule of `styles.css` sets a property they set on the same element.
 
+**Wave 6a: `/whos-hot`, the table and league import pieces**
+
+- *Visible, on a failed read only: the leaderboard says it could not load.* When the player pool
+  or the measured lines fail, Angular's page reads the failed resource's `value()`, which throws
+  (`ResourceValueError`) out of its template: the board stays on its spinner with no "Try
+  again", and the error goes to the error handler. React shows "Couldn't load the leaderboard"
+  with "Try again", as both apps do for a failed seasons or rosters read. Recommended: keep
+  React's.
+- The way back from Yahoo crosses a page load: the page Angular's landing page hands back is
+  carried for 10 s (Working on the app). A load slower than that between Angular's page and
+  React's start opens Who's Hot without its import dialog.
+- Angular starts `whosHotEnabledGuard` and `authGuard` together and takes the first refusal, so
+  with the page switched off it still starts the session restore; React runs them in order and
+  restores nothing for a page it turns away. Both land on `/`.
+- The 250 ms wait before a dragged range is asked for starts again on a new range, not on the
+  same range built again (a league renamed mid-drag).
+- A synced line whose stamp is no date leaves the time out where Angular's `date` pipe throws, and
+  compact ISO stamps (`20260814T171200Z`) show no time where Angular formats one; the app writes
+  extended ISO stamps only. The column menu reads a stat missing from the scale settings as
+  unscaled where Angular throws; no caller passes one.
+- The re-sort is faster: [Baselines](#baselines).
+- Under the e2e suite's fixed clock (`fixedClock`), Angular's 250 ms wait never ends, since RxJS's
+  `debounceTime` reads `Date.now`, and a new range is never asked for; React's timer runs. A spec
+  that changes the range runs on the real clock, in both apps.
+- White space and text nodes as in wave 5b. Where Angular's attribute let a rule outweigh a
+  global one of `styles.css` (`.season-select`, `.toggle-switch`, the range's `.preset`, the
+  board's name cell) or another rule of its own file (the board's cells under `:host`, the
+  locked handle under `:active`), the module doubles the class.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -854,6 +947,18 @@ modules beyond the shell come to 7 to 20 kB, where Angular's lazy chunks for the
 three routes. `/premium`, prerendered, loads 499.84 kB before it shows, against Angular's 522.07
 (its initial total and the page's 18.98 kB chunk); `/pricing` and `/account`, which only redirect,
 load the SPA page, 436.92 kB, against the flat 503.09.
+
+**After wave 6a**, the same build: React Router's manifest went from 18.32 to 20.48 kB with the
+route. `/whos-hot` loads 621.77 kB before it shows, against Angular's 674.34 (its initial total
+and the page's 171.25 kB chunk).
+
+**Who's Hot's re-sort (wave 6a).** `npm run e2e:perf` (`e2e/perf/whos-hot-sort.e2e.ts`): signed
+in with a synced league on the 1,000-skater fixture (700 measured skaters and 80 goalies on the
+board), from a press on a column's sort, Hits and Goals in turn, to the first row changed and
+painted. Three rounds of 40 (after 5 warm-up) per app, alternating the two builds on one machine:
+Angular's (master 145904b) median **38.2, 36.4 and 36.0 ms**, p95 **51.9, 41.3 and 43.7 ms**;
+React's median **27.9, 28.3 and 28.3 ms**, p95 **38.7, 38.8 and 36.0 ms**. Sorting by any column
+gives both apps the same row order.
 
 **Table performance (wave 10a).** `npm run e2e:perf`: on the projection editor with the
 1,000-skater and 100-goalie fixture, from a stat-weight change (Points per Hits, 8 and back to

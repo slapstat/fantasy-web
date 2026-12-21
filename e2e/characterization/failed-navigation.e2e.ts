@@ -58,15 +58,15 @@ test('Angular: a link to a page that fails says so and stays where it was', asyn
   context,
 }) => {
   // A page Angular serves, with a link to another of its pages.
-  await breakChunksBeyond(page, context, '/whos-hot');
-  const heading = page.getByRole('heading', { name: "Who's Hot", level: 1 });
+  await breakChunksBeyond(page, context, '/draft');
+  const heading = page.getByRole('heading', { name: 'Draft Mode', level: 1 });
   await expect(heading).toBeVisible();
   const loads = countLoads(page);
 
   await page.getByRole('link', { name: 'Power Rankings' }).first().click();
 
   await expect(page.getByText(FAILED)).toBeVisible();
-  await expect(page).toHaveURL('/whos-hot');
+  await expect(page).toHaveURL('/draft');
   await expect(heading).toBeVisible();
   expect(loads()).toBe(0);
 });

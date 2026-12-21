@@ -15,25 +15,18 @@ import {
   ActiveColumns,
   PositionFilter,
   Projection,
-  ScoredProjection,
   ScoringType,
   SortColumn,
   SortDirection,
 } from '../../models/projection.model';
-import { compareStatValues, defaultSortDirection, statValueOf } from '../../models/sorting';
-import {
-  GOALIE_SCORING_STAT_KEYS,
-  ScoringStatKey,
-  SKATER_SCORING_STAT_KEYS,
-  StatKey,
-} from '../../models/stat-key.model';
+import { defaultSortDirection } from '../../models/sorting';
+import { ScoringStatKey, StatKey } from '../../models/stat-key.model';
 import { ProjectionCalculationService } from '../../services/projection-calculation.service';
 import { PositionFilterService } from '../../services/position-filter.service';
 import { ActiveColumnsService } from '../../services/active-columns.service';
 import { StatInfoService } from '../../services/stat-info.service';
 import { HotPlayer } from '../../services/whos-hot.service';
 import { RosterSlots } from '../../api/models/roster-slots';
-import { skaterSlotCount } from '../../models/roster-slots';
 import {
   DecimalStatKey,
   DEFAULT_DECIMAL_SETTINGS,
@@ -52,11 +45,7 @@ import { ProjectionsTableHeaderComponent } from '../../draft-projection/player-p
 import { PositionFilterComponent } from '../../draft-projection/player-projections-table/position-filter/position-filter';
 import { TeamFilterComponent } from '../../draft-projection/player-projections-table/team-filter/team-filter';
 import { TooltipDirective } from '../../shared/tooltip/tooltip.directive';
-import {
-  PickablePlayer,
-  PlayerPickerComponent,
-  matchesPlayerFilter,
-} from '../../shared/player-picker/player-picker';
+import { PickablePlayer, PlayerPickerComponent } from '../../shared/player-picker/player-picker';
 import { PinnedTableHeaderDirective } from '../../shared/pinned-table-header/pinned-table-header.directive';
 import { TableScrollDirective } from '../../shared/table-scroll/table-scroll.directive';
 import { FormatToiPipe } from '../../pipes/format-toi.pipe';
@@ -64,12 +53,12 @@ import { DecimalPipe } from '@angular/common';
 import { shortNames } from '../../shared/short-name';
 import { ToggleSwitchComponent } from '../../draft-projection/projection-settings-section/toggle-switch/toggle-switch';
 import { TeamLogoComponent } from '../../shared/team-logo/team-logo';
-
-const PLAYERS_PER_PAGE = 100;
-
-interface RankedPlayer extends ScoredProjection {
-  hot: HotPlayer;
-}
+import {
+  HotPlayersRanking,
+  NOT_APPLICABLE,
+  PLAYERS_PER_PAGE,
+  RankedPlayer,
+} from './hot-players-ranking';
 
 /**
  * The Who's hot leaderboard: measured production over a game range, ranked the way the user's
@@ -101,10 +90,12 @@ interface RankedPlayer extends ScoredProjection {
   styleUrl: './hot-players-table.css',
 })
 export class HotPlayersTableComponent {
-  private readonly projectionCalculationService = inject(ProjectionCalculationService);
-  private readonly positionFilterService = inject(PositionFilterService);
   private readonly activeColumnsService = inject(ActiveColumnsService);
-  private readonly statInfoService = inject(StatInfoService);
+  private readonly ranking = new HotPlayersRanking(
+    inject(ProjectionCalculationService),
+    inject(PositionFilterService),
+    inject(StatInfoService),
+  );
 
   readonly hotPlayers = input.required<HotPlayer[]>();
   readonly players = input.required<Player[]>();
@@ -218,172 +209,63 @@ export class HotPlayersTableComponent {
     return this.shortNames().get(name) ?? null;
   }
 
-  readonly availableTeams = computed<string[]>(() => {
-    const teams = new Set<string>();
-    for (const hot of this.hotPlayers()) {
-      if (hot.teamAbbrev) {
-        teams.add(hot.teamAbbrev);
-      }
-    }
-    return [...teams].sort((a, b) => a.localeCompare(b));
-  });
+  readonly availableTeams = computed<string[]>(() =>
+    this.ranking.availableTeams(this.hotPlayers()),
+  );
 
-  /**
-   * Players with enough appearances to be worth ranking. Anyone below the threshold is dropped
-   * before the z-score pool is built, so a single-game call-up can't skew the baselines the
-   * rest of the league is measured against.
-   *
-   * The threshold only applies in per-game mode, which is where a tiny sample does damage: a
-   * rate off two games looks like a superstar. Totals already discount a player who barely
-   * played, so filtering them out there would only hide rows nobody was going to be misled by —
-   * and the input that sets the number is hidden with the mode, so an unapplied minimum is never
-   * left on screen looking as though it were in force.
-   */
-  private readonly qualifying = computed(() => {
-    if (!this.perGame()) {
-      return this.hotPlayers();
-    }
-    const minimum = this.minGames();
-    return this.hotPlayers().filter((hot) => hot.games >= minimum);
-  });
+  /** See {@link HotPlayersRanking.qualifying}. */
+  private readonly qualifying = computed(() =>
+    this.ranking.qualifying(this.hotPlayers(), this.perGame(), this.minGames()),
+  );
 
-  /**
-   * In per-game mode the counting stats are divided by the games the player actually dressed
-   * for. Rates are left alone: a shooting percentage is already a ratio, and dividing it by
-   * games would be meaningless.
-   */
-  private readonly scaledProjections = computed<Projection[]>(() => {
-    const players = this.qualifying();
-    if (!this.perGame()) {
-      return players.map((hot) => hot.projection);
-    }
-    return players.map((hot) => {
-      const games = hot.games;
-      if (games <= 0) {
-        return hot.projection;
-      }
-      const keys =
-        hot.projection.type === 'skater' ? SKATER_SCORING_STAT_KEYS : GOALIE_SCORING_STAT_KEYS;
-      const scoring = { ...(hot.projection.stats.scoring as Record<string, number>) };
-      for (const key of keys) {
-        if (!this.statInfoService.isRateStat(key)) {
-          scoring[key] = scoring[key] / games;
-        }
-      }
-      return {
-        ...hot.projection,
-        stats: { ...hot.projection.stats, scoring },
-      } as Projection;
-    });
-  });
+  /** See {@link HotPlayersRanking.scaledProjections}. */
+  private readonly scaledProjections = computed<Projection[]>(() =>
+    this.ranking.scaledProjections(this.qualifying(), this.perGame()),
+  );
 
-  readonly rankedPlayers = computed<RankedPlayer[]>(() => {
-    const players = this.qualifying();
-    const projections = this.scaledProjections();
-    const statWeights = this.statWeights();
-    const activeScoringColumns = this.activeColumns().scoring;
+  readonly rankedPlayers = computed<RankedPlayer[]>(() =>
+    this.ranking.rank(this.qualifying(), this.scaledProjections(), {
+      statWeights: this.statWeights(),
+      activeColumns: this.activeColumns(),
+      scoringType: this.scoringType(),
+      leagueSize: this.leagueSize(),
+      rosterSlots: this.rosterSlots(),
+      minGoalieGames: this.minGoalieGames(),
+    }),
+  );
 
-    const fantasyPoints = projections.map((projection) =>
-      projection.type === 'skater'
-        ? this.projectionCalculationService.computeSkaterTotalPoints(
-            projection.stats.scoring,
-            statWeights,
-            activeScoringColumns,
-          )
-        : this.projectionCalculationService.computeGoalieTotalPoints(
-            projection.stats.scoring,
-            statWeights,
-            activeScoringColumns,
-          ),
-    );
+  private readonly sortedPlayers = computed<RankedPlayer[]>(() =>
+    this.ranking.sort(
+      this.rankedPlayers(),
+      this.sortColumn(),
+      this.sortDirection(),
+      this.scoringType(),
+    ),
+  );
 
-    const roster = this.rosterSlots();
-    const skaterPoolSize = this.leagueSize() * skaterSlotCount(roster);
-    const goaliePoolSize = this.leagueSize() * roster.g;
-    const zScores = this.projectionCalculationService.computeZScores(
-      projections,
-      activeScoringColumns,
-      skaterPoolSize,
-      goaliePoolSize,
-    );
+  /** See {@link HotPlayersRanking.available}. */
+  private readonly availablePlayers = computed<readonly RankedPlayer[]>(() =>
+    this.ranking.available(this.sortedPlayers(), this.rosteredPlayerIds()),
+  );
 
-    const isCategory = this.scoringType() === 'category';
-    const goalieMinimum = this.minGoalieGames();
-
-    return projections.map((projection, index) => ({
-      projection,
-      hot: players[index],
-      score: { fantasyPoints: fantasyPoints[index], zScore: zScores[index] },
-      qualified:
-        !isCategory || projection.type !== 'goalie' || players[index].games >= goalieMinimum,
-    }));
-  });
-
-  private readonly sortedPlayers = computed<RankedPlayer[]>(() => {
-    const ranked = this.rankedPlayers();
-    const column = this.sortColumn();
-    const sign = this.sortDirection() === 'asc' ? 1 : -1;
-    const tieBreak = (a: RankedPlayer, b: RankedPlayer): number =>
-      this.summaryValue(b) - this.summaryValue(a);
-
-    if (column === 'name') {
-      return [...ranked].sort((a, b) => {
-        const primary = sign * a.hot.name.localeCompare(b.hot.name);
-        return primary !== 0 ? primary : tieBreak(a, b);
-      });
-    }
-
-    const valueOf = this.sortValueResolver(column);
-    const demoteUnqualified = column === 'summary';
-    return [...ranked].sort((a, b) => {
-      if (demoteUnqualified && a.qualified !== b.qualified) {
-        return a.qualified ? -1 : 1;
-      }
-      const primary = compareStatValues(valueOf(a), valueOf(b), sign);
-      return primary !== 0 ? primary : tieBreak(a, b);
-    });
-  });
-
-  /**
-   * The board less the league's rostered players, where it is narrowed to them. The search box
-   * offers from this too: ticking a player the board then cannot show would read as broken.
-   */
-  private readonly availablePlayers = computed<RankedPlayer[]>(() => {
-    const sorted = this.sortedPlayers();
-    const rostered = this.rosteredPlayerIds();
-    return rostered ? sorted.filter((ranked) => !rostered.has(ranked.projection.playerId)) : sorted;
-  });
-
-  private readonly filteredPlayers = computed<RankedPlayer[]>(() => {
-    const sorted = this.availablePlayers();
-    const filter = this.positionFilter();
-    const team = this.teamFilter();
-    const term = this.searchTerm();
-    const picked = new Set(this.pickedPlayerIds());
-    const players = this.playerMap();
-    return sorted.filter((ranked) => {
-      if (!this.positionFilterService.matches(ranked.projection, players, filter)) {
-        return false;
-      }
-      if (team !== 'ALL' && ranked.hot.teamAbbrev !== team) {
-        return false;
-      }
-      return matchesPlayerFilter(ranked.projection.playerId, ranked.hot.name, term, picked);
-    });
-  });
+  private readonly filteredPlayers = computed<RankedPlayer[]>(() =>
+    this.ranking.filter(this.availablePlayers(), {
+      position: this.positionFilter(),
+      team: this.teamFilter(),
+      term: this.searchTerm(),
+      picked: this.pickedPlayerIds(),
+      players: this.playerMap(),
+    }),
+  );
 
   /** A stat the player cannot have: the dash the editor, the planner and Draft Mode draw too. */
-  readonly notApplicable = '—';
+  readonly notApplicable = NOT_APPLICABLE;
 
   readonly matchingCount = computed(() => this.filteredPlayers().length);
 
   /** Everyone on the leaderboard, which is who the search box offers to tick. */
   readonly pickablePlayers = computed<PickablePlayer[]>(() =>
-    this.availablePlayers().map((ranked) => ({
-      id: ranked.projection.playerId,
-      name: ranked.hot.name,
-      teamAbbrev: ranked.hot.teamAbbrev,
-    })),
+    this.ranking.pickable(this.availablePlayers()),
   );
 
   readonly visibleCount = linkedSignal({
@@ -427,69 +309,31 @@ export class HotPlayersTableComponent {
     return this.playerMap().get(playerId)?.headshot;
   }
 
-  /** The positions drawn as chips; none for a skater the pool does not hold. */
+  /** See {@link HotPlayersRanking.positions}. */
   positions(ranked: RankedPlayer): readonly string[] {
-    if (ranked.projection.type === 'goalie') {
-      return ['G'];
-    }
-    const player = this.playerMap().get(ranked.projection.playerId);
-    return player?.type === 'skater' ? [...player.positions] : [];
+    return this.ranking.positions(ranked, this.playerMap().get(ranked.projection.playerId));
   }
 
-  /** Display only — `isApplicable` is what decides whether a dash is shown instead of this. */
+  /** See {@link HotPlayersRanking.statValue}. */
   statValue(ranked: RankedPlayer, key: StatKey): number {
-    return statValueOf(ranked.projection, key) ?? 0;
+    return this.ranking.statValue(ranked, key);
   }
 
   isToi(key: StatKey): boolean {
-    return this.statInfoService.isToiStat(key);
+    return this.ranking.isToi(key);
   }
 
-  /**
-   * A stat the player cannot have shows a dash rather than a zero. The split fills every key
-   * for every player because the ranking engine works on complete lines, so without this a
-   * skater's save percentage and a forward's defencemen points read as measured zeroes.
-   *
-   * A rate over no games is not one either: a goalie yet to play in the range has no save
-   * percentage, and 0.000 would read as the worst in the league. `statValueOf` already leaves
-   * it out of the sort for that reason, so the cell follows it.
-   */
+  /** See {@link HotPlayersRanking.isApplicable}. */
   isApplicable(ranked: RankedPlayer, key: StatKey): boolean {
-    if (statValueOf(ranked.projection, key) === null) {
-      return false;
-    }
-    const player = this.playerMap().get(ranked.projection.playerId);
-    // Without the player we don't know their positions, and showing the number beats hiding
-    // a defenceman's points behind a dash.
-    return !player || this.statInfoService.isStatApplicable(key, player);
+    return this.ranking.isApplicable(ranked, key, this.playerMap().get(ranked.projection.playerId));
   }
 
-  /**
-   * Per-game counting stats need decimals to say anything — a rounded 0 goals per game is
-   * indistinguishable from a rounded 0.4, which is a 33-goal pace. Games played is the divisor
-   * rather than a divided stat, so it stays the whole number it always is.
-   *
-   * The minimum matches the maximum so a column set to N decimals shows N of them: a whole
-   * number under a 3-decimal setting reads `272.000`, not `272`.
-   */
+  /** See {@link HotPlayersRanking.decimalsFor}. */
   decimalsFor(key: StatKey): string {
-    const configured = this.decimalSettings()[key as DecimalStatKey] ?? 0;
-    const isDividedByGames =
-      key !== 'gp' && !this.statInfoService.isRateStat(key) && !this.isToi(key);
-    const decimals = this.perGame() && isDividedByGames ? Math.max(configured, 2) : configured;
-    return `1.${decimals}-${decimals}`;
+    return this.ranking.decimalsFor(key, this.decimalSettings(), this.perGame());
   }
 
   summaryValue(ranked: RankedPlayer): number {
-    return this.scoringType() === 'category' ? ranked.score.zScore : ranked.score.fantasyPoints;
-  }
-
-  private sortValueResolver(
-    column: Exclude<SortColumn, 'name'>,
-  ): (ranked: RankedPlayer) => number | null {
-    if (column === 'summary') {
-      return (ranked) => this.summaryValue(ranked);
-    }
-    return (ranked) => statValueOf(ranked.projection, column);
+    return this.ranking.summaryValue(ranked, this.scoringType());
   }
 }

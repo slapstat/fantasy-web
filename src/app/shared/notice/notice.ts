@@ -1,21 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { IconComponent, IconName } from '../icon/icon';
+import { NoticeTone, NoticeVariant, TONE_ICONS } from './notice-tones';
 
-/** How loud a notice is, and which of the palette's token triples draws it. */
-export type NoticeTone = 'info' | 'warning' | 'error';
-
-/**
- * Whether the notice is a panel of its own (`boxed`) or a line in the flow of the page
- * (`inline`). The tone is the same either way; only the wash and the edge belong to the box.
- */
-export type NoticeVariant = 'boxed' | 'inline';
-
-/** What each tone reaches for when a caller names no icon. */
-const TONE_ICONS: Record<NoticeTone, IconName> = {
-  info: 'info',
-  warning: 'alert-triangle',
-  error: 'alert-triangle',
-};
+export type { NoticeTone, NoticeVariant } from './notice-tones';
 
 /**
  * The app's one notice: something the page has to say beside the thing the reader came for.
@@ -71,7 +58,7 @@ export class NoticeComponent {
 
   readonly role = input<'status' | 'alert' | 'note'>('status');
 
-  protected readonly shownIcon = computed(() => this.icon() ?? TONE_ICONS[this.tone()]);
+  protected readonly shownIcon = computed<IconName>(() => this.icon() ?? TONE_ICONS[this.tone()]);
 
   /** 16 in a box, where the icon sits beside a block; 14 on a line, where it sits in text. */
   protected readonly iconSize = computed(() => (this.variant() === 'boxed' ? 16 : 14));

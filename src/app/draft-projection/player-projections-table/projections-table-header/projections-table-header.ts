@@ -3,7 +3,6 @@ import {
   SCORING_STAT_KEYS,
   ScoringStatKey,
   StatKey,
-  UTILITY_STAT_KEYS,
   UtilityStatKey,
 } from '../../../models/stat-key.model';
 import {
@@ -23,16 +22,18 @@ import {
   ScaleConfig,
   scalableScoringStatsFor,
 } from '../../projection-settings-section/model';
-import {
-  MAX_DECIMAL_SETTING,
-  takesDecimals,
-} from '../../projection-settings-section/model-decimals';
+import { MAX_DECIMAL_SETTING } from '../../projection-settings-section/model-decimals';
 import { StatInfoService } from '../../../services/stat-info.service';
 import { parseDecimalInput, steppedDecimalInput } from '../../../shared/decimal-input';
 import { IconComponent, type IconName } from '../../../shared/icon/icon';
-
-/** What an arrow key moves a weight by, matching the two decimals a weight is written with. */
-const WEIGHT_STEP = 0.01;
+import {
+  WEIGHT_STEP,
+  decimalsFromInput,
+  isDecimalColumn,
+  isUtilityColumn,
+  sortIndicatorFor,
+  utilityTooltipFor,
+} from './projections-table-header-rules';
 
 @Component({
   selector: 'thead[app-projections-table-header]',
@@ -133,25 +134,9 @@ export class ProjectionsTableHeaderComponent {
   /** No utility columns, nothing to divide the header into — the rule would sit at its left edge. */
   readonly hasUtilityColumns = computed(() => this.activeColumns().utility.size > 0);
 
-  /**
-   * The one thing the header cannot say by itself: a utility column takes no weight and adds
-   * nothing to the summary. In points mode the empty cells in the weight row hint at it; in
-   * Z-Score mode there is no weight row at all, so the role is stated here rather than in
-   * permanent chrome the two-column group has no room for.
-   *
-   * Scaling is only half of that role, and only where there is a projection to scale. On a
-   * leaderboard of measured games the same column is a number that already happened, so
-   * promising it drives other stats would describe a control the page does not have.
-   *
-   * Such a surface also has to say what GP is counted over — see `gamesPlayedScope`.
-   */
+  /** What a utility column's heading says on hover; see `utilityTooltipFor`. */
   utilityTooltip(statKey: UtilityStatKey): string {
-    const name = STAT_FULL_NAMES[statKey];
-    const scope = this.gamesPlayedScope();
-    if (!this.scaleSettings() && scope && statKey === 'gp') {
-      return `${name}, games within ${scope}`;
-    }
-    return name;
+    return utilityTooltipFor(statKey, this.scaleSettings(), this.gamesPlayedScope());
   }
 
   /** Which column's "stats to scale" list is expanded; only one menu is open at a time. */
@@ -164,15 +149,11 @@ export class ProjectionsTableHeaderComponent {
   );
 
   sortIndicator(column: SortColumn): IconName | null {
-    if (this.sortColumn() !== column) {
-      return null;
-    }
-    return this.sortDirection() === 'asc' ? 'arrow-up' : 'arrow-down';
+    return sortIndicatorFor(column, this.sortColumn(), this.sortDirection());
   }
 
   onDecimalInput(statKey: DecimalStatKey, event: Event): void {
-    const raw = Number((event.target as HTMLInputElement).value);
-    const decimals = Math.max(0, Math.min(this.MAX_DECIMAL_SETTING, raw));
+    const decimals = decimalsFromInput((event.target as HTMLInputElement).value);
     this.decimalSettings.update((settings) => ({ ...settings, [statKey]: decimals }));
   }
 
@@ -206,15 +187,11 @@ export class ProjectionsTableHeaderComponent {
   }
 
   isUtilityColumn(statKey: StatKey): statKey is UtilityStatKey {
-    return (UTILITY_STAT_KEYS as readonly string[]).includes(statKey);
+    return isUtilityColumn(statKey);
   }
 
   isDecimalColumn(statKey: StatKey): statKey is DecimalStatKey {
-    // Checked against the key list rather than `in decimalSettings`, so this stays a decision
-    // about which stats have decimals rather than about the shape of a runtime object.
-    const hasSetting =
-      statKey === 'gp' || (SCORING_STAT_KEYS as readonly string[]).includes(statKey);
-    return hasSetting && takesDecimals(statKey as DecimalStatKey);
+    return isDecimalColumn(statKey);
   }
 
   /** The column menu's own heading — always the full name, even where it matches the label. */

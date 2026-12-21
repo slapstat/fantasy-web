@@ -41,6 +41,24 @@ test.describe('a signed-in account', () => {
     expect(await page.evaluate((key) => sessionStorage.getItem(key), RETURN_KEY)).toBeNull();
   });
 
+  test('confirm reopens the import dialog on the page it started from, once', async ({ page }) => {
+    // Who's Hot opens the dialog a Yahoo connect started from when the consent brings the reader
+    // back (`YahooConnectReturnService.returnedTo`). The landing page hands the page back in memory
+    // when both are Angular's; once Who's Hot is React's the hand-back crosses a page load.
+    await page.goto('/privacy');
+    await page.evaluate((key) => sessionStorage.setItem(key, '/whos-hot'), RETURN_KEY);
+    await page.goto('/?yahoo=confirm#link=mock-link-code');
+    await expect(page).toHaveURL('/whos-hot');
+    const dialog = page.getByRole('dialog', { name: 'Import league settings' });
+    await expect(dialog).toBeVisible();
+
+    // Only the return opens it: the same page loaded again starts closed.
+    await page.reload();
+    await expect(page.getByRole('heading', { name: "Who's Hot", level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sync league' })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('a link code the BFF no longer knows lands on /home with link_expired', async ({ page }) => {
     await page.goto('/?yahoo=confirm#link=stale-code');
     await expect(page).toHaveURL('/home?yahoo=error&reason=link_expired');

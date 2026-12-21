@@ -51,6 +51,7 @@ glyph_allowed=(
   "src/app/admin/admin.html" # coloured status dots in the internal admin page
   "app/routes/admin/admin.tsx" # the same dots, in React's admin page
   "src/app/shared/espn-cookie-help/espn-cookie-help.ts" # arrows between browser menu names in written steps
+  "app/shared/espn-cookie-help/espn-cookie-help.tsx" # the same arrows, in React's port
 )
 
 svg_offenders=()

@@ -1,0 +1,37 @@
+/* The inline `styles` of src/app/shared/espn-cookie-help/espn-cookie-help.ts; `.host` is the
+   `<app-espn-cookie-help>` element (Angular's `:host`). */
+
+.host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.espn-help-toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--text-xs);
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.espn-help {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.espn-help code {
+  font-size: var(--text-xs);
+}
+
+.espn-help a {
+  color: var(--color-primary);
+}
