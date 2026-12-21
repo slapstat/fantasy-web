@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'reac
 import { type Location, useLocation, useMatches, useNavigate } from 'react-router';
 import { buildFlags } from '../../features/build-flags';
 import { returnedTo } from '../../leagues/connect-return';
-import { analytics } from '../../reporting/reporting';
+import { analytics, reporter } from '../../reporting/reporting';
 import { routerUrl } from '../../shared/link/router-href';
 import { notifications } from '../../shared/toast/notifications';
 import { draftModeCalls } from './draft-mode-api';
@@ -41,6 +41,7 @@ export function useDraftMode(): DraftModePage {
       navigate: (url, options) => void navigate(url, { replace: options?.replace }),
       notifications,
       capture: (event) => analytics.capture(event),
+      report: (error) => reporter.report(error),
       returnedTo,
       tiersEnabled: buildFlags.tiersEnabled,
     }),

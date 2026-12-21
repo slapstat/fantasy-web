@@ -228,6 +228,7 @@ describe('DraftSnake at the edges of a snake draft', () => {
           navigate: () => undefined,
           notifications: { notice: () => undefined, error: () => undefined },
           capture: () => undefined,
+          report: () => undefined,
           returnedTo: () => false,
           tiersEnabled: false,
         });

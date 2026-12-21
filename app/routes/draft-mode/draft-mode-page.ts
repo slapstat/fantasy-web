@@ -89,6 +89,11 @@ export interface DraftModeDeps {
     error(message: string): void;
   };
   readonly capture: (event: 'draft_started' | 'draft_follow_started') => void;
+  /**
+   * Where a failure nothing on the page answers goes: Sentry, as an error RxJS rethrows from a
+   * subscription without an `error` callback reaches it from Angular's page.
+   */
+  readonly report: (error: unknown) => void;
   /** `YahooConnectReturnService.returnedTo`. */
   readonly returnedTo: (url: string) => boolean;
   /** `environment.tiersEnabled`. */
@@ -729,8 +734,9 @@ export function createDraftModePage(deps: DraftModeDeps) {
         const drafts = rows.filter((row) => row.kind === 'draft').map((row) => row.name);
         draftName.set(freeNameFrom(preferred, drafts));
       },
-      // The drafts are read for this and nothing else, so a failure leaves the plain name.
-      () => undefined,
+      // Angular subscribes with `next` alone: a failure leaves the plain name, and RxJS rethrows
+      // it, which reports it.
+      (failure) => deps.report(failure),
     );
   }
 

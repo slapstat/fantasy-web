@@ -32,7 +32,9 @@ export function clientLoader({ request }: Route.ClientLoaderArgs) {
  * routes are its children (`draft-mode-address.tsx`, which draw nothing), so React Router's
  * manifest lists this module's imports once. Angular makes a new component when a navigation
  * moves the page to another of the three addresses (a created draft moving to its own), and so
- * does this, by the address.
+ * does this, by the address. It also makes a new page between two addresses of one route (Back
+ * from one draft to another), where Angular keeps the component and goes on showing the first
+ * draft; nothing on the page links one draft to another, so only the history gets there.
  */
 export default function DraftMode() {
   const { pathname } = useLocation();
@@ -152,9 +154,10 @@ function FinishAction({ page }: { readonly page: DraftModePage }) {
 
 /** The league's draft being read, or what stopped following it. */
 function FollowStatus({ page }: { readonly page: DraftModePage }) {
+  // Keyed apart, as Angular's `@if`/`@else if` makes each line anew rather than rewriting one.
   if (page.followLoading()) {
     return (
-      <p className={cx('follow-status')} role="status">
+      <p key="loading" className={cx('follow-status')} role="status">
         <LoadingIndicator variant="inline" label="Loading the Yahoo draft" />
       </p>
     );
@@ -165,7 +168,7 @@ function FollowStatus({ page }: { readonly page: DraftModePage }) {
   }
   // Syncing is switched on in the settings, so what stopped it says where to go.
   return (
-    <p className={cx('follow-status follow-status--warn')} role="status">
+    <p key="notice" className={cx('follow-status follow-status--warn')} role="status">
       <Icon name="alert-triangle" size={14} />
       <span>{notice} Picks aren&apos;t syncing; turn it back on in Settings.</span>
     </p>

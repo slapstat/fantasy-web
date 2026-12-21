@@ -19,7 +19,7 @@ import type { Player } from '../../../src/app/models/player.model';
 import type { SkaterStats } from '../../../src/app/models/projection.model';
 import { buildFlags } from '../../features/build-flags';
 import { HttpError } from '../../http/http-error';
-import { analytics } from '../../reporting/reporting';
+import { analytics, reporter } from '../../reporting/reporting';
 import { notifications } from '../../shared/toast/notifications';
 import type { DraftModePage } from './draft-mode-page';
 import type { DraftSetupHandle, DraftSetupProps } from './draft-setup/draft-setup';
@@ -1438,6 +1438,19 @@ describe('Draft Mode — a draft against a board, not saved yet', () => {
 
     // The board of the same name is in the other namespace, so it takes nothing from the draft.
     expect(page.draftName()).toEqual('My league (2)');
+  });
+
+  // Angular subscribes to the drafts with `next` alone, so RxJS rethrows a failure to Sentry.
+  it('keeps the plain name and reports it when the drafts cannot be read', async () => {
+    const failure = new HttpError(500, '/api/v1/projections');
+    calls.listAll.mockRejectedValue(failure);
+    const report = vi.spyOn(reporter, 'report').mockImplementation(() => undefined);
+
+    const page = (await openBoard()).page();
+
+    expect(page.draftName()).toEqual('My league');
+    expect(report).toHaveBeenCalledWith(failure);
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
   it('sends the name on screen when the setup is confirmed', async () => {
