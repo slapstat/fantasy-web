@@ -325,7 +325,8 @@ export const ScoutTable = memo(function ScoutTable({
                     className={cx('sort')}
                     onClick={() => sortBy(keyOf('rank'))}
                   >
-                    {rankArrow && <Icon name={rankArrow} size={14} />}#
+                    {rankArrow && <Icon name={rankArrow} size={14} />}
+                    {' # '}
                   </button>
                 </Tooltip>
               </th>
@@ -335,7 +336,7 @@ export const ScoutTable = memo(function ScoutTable({
                 aria-sort={ariaSort('name') ?? undefined}
               >
                 <button type="button" className={cx('sort')} onClick={() => sortBy('name')}>
-                  Player
+                  {' Player '}
                   {nameArrow && <Icon name={nameArrow} size={14} />}
                 </button>
               </th>
@@ -351,7 +352,7 @@ export const ScoutTable = memo(function ScoutTable({
                     onClick={() => sortBy(keyOf('score'))}
                   >
                     {scoreArrow && <Icon name={scoreArrow} size={14} />}
-                    {scoreHeading}
+                    {` ${scoreHeading} `}
                   </button>
                 </Tooltip>
               </th>
@@ -364,7 +365,7 @@ export const ScoutTable = memo(function ScoutTable({
                   <Tooltip text={adjustedTip}>
                     <button type="button" className={cx('sort')} onClick={() => sortBy('adjusted')}>
                       {adjustedArrow && <Icon name={adjustedArrow} size={14} />}
-                      Adjusted
+                      {' Adjusted '}
                     </button>
                   </Tooltip>
                 </th>
@@ -381,7 +382,7 @@ export const ScoutTable = memo(function ScoutTable({
                     onClick={() => sortBy(keyOf('games'))}
                   >
                     {gamesArrow && <Icon name={gamesArrow} size={14} />}
-                    GP
+                    {' GP '}
                   </button>
                 </Tooltip>
               </th>
@@ -400,7 +401,7 @@ export const ScoutTable = memo(function ScoutTable({
                       onClick={() => sortBy(keyOf('toi'))}
                     >
                       {toiArrow && <Icon name={toiArrow} size={14} />}
-                      TOI
+                      {' TOI '}
                     </button>
                   </Tooltip>
                 </th>
@@ -421,7 +422,7 @@ export const ScoutTable = memo(function ScoutTable({
                         onClick={() => sortBy(keyOf(column.key))}
                       >
                         {columnArrow && <Icon name={columnArrow} size={14} />}
-                        {column.label}
+                        {` ${column.label} `}
                       </button>
                     </Tooltip>
                   </th>
@@ -441,7 +442,7 @@ export const ScoutTable = memo(function ScoutTable({
                       {sort.key === 'gain' && (
                         <Icon name={sort.descending ? 'arrow-down' : 'arrow-up'} size={14} />
                       )}
-                      Lineup gain
+                      {' Lineup gain '}
                     </button>
                   </Tooltip>
                 </th>

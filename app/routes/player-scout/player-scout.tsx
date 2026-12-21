@@ -636,7 +636,8 @@ function List({ page }: { readonly page: PlayerScoutModel }) {
         )}
         {shown && page.filtered.length > 0 && (
           <span className={cx('list-total')} aria-live="polite">
-            {page.filtered.length} {page.filtered.length === 1 ? 'player' : 'players'}
+            {/* One text node with Angular's edge spaces: the parity screenshots caught it otherwise. */}
+            {` ${page.filtered.length} ${page.filtered.length === 1 ? 'player' : 'players'} `}
           </span>
         )}
         {/* Offered only where the BFF's playerScoutPositionAdjusted says so. */}

@@ -186,6 +186,20 @@ describe('ScoutTable', () => {
     expect(text(one(root, 'td.score-col'))).toBe('85.0');
   });
 
+  // React's own: Angular's template writes each heading with a space at either end, which moved
+  // the headings a fraction of a pixel in the parity screenshots where React's had none.
+  it("writes each heading's words as Angular's template does, a space at either end", () => {
+    const root = draw([risen()]);
+
+    const words = all(root, 'thead th button.sort').map((button) =>
+      [...button.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join(''),
+    );
+    expect(words).toEqual([' # ', ' Player ', ' Points ', ' GP ', ' TOI ', ' G ', ' A ']);
+  });
+
   it('tags each player with where the lineup page lists him today', () => {
     const root = draw([
       row(1, 'Brandon Montour', 1, {
