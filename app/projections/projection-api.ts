@@ -3,6 +3,7 @@ import type { ProjectionResponse } from '../../src/app/api/models/projection-res
 import type { ProjectionSummaryResponse } from '../../src/app/api/models/projection-summary-response';
 import type { CreateProjectionRequest } from '../../src/app/api/models/create-projection-request';
 import type { ShareLinkResponse } from '../../src/app/api/models/share-link-response';
+import type { UpdateProjectionRequest } from '../../src/app/api/models/update-projection-request';
 import type { SharedPlayer } from '../../src/app/api/models/shared-player';
 import type { Player } from '../../src/app/models/player.model';
 import {
@@ -40,6 +41,11 @@ export async function listEditable(): Promise<ProjectionSummaryResponse[]> {
   return projections.filter((projection) => projection.kind !== 'draft');
 }
 
+/** Boards and drafts together: Angular's `ProjectionStorageService.listAll`. */
+export async function listAll(): Promise<ProjectionSummaryResponse[]> {
+  return await unwrap(api.GET('/api/v1/projections'));
+}
+
 export async function loadProjection(id: string): Promise<ProjectionResponse> {
   return await unwrap(api.GET('/api/v1/projections/{id}', { params: { path: { id } } }));
 }
@@ -50,6 +56,52 @@ export async function createProjection(
   return await unwrap(
     api.POST('/api/v1/projections', {
       body: request as unknown as { name: string; data: never },
+    }),
+  );
+}
+
+export async function updateProjection(
+  id: string,
+  request: UpdateProjectionRequest,
+): Promise<ProjectionResponse> {
+  return await unwrap(
+    api.PUT('/api/v1/projections/{id}', {
+      params: { path: { id } },
+      body: request as unknown as { name: string; data: never },
+    }),
+  );
+}
+
+/**
+ * Angular's `startDraft`, whose comment says why only the draft's own league and setup are sent:
+ * the server copies the board's rows, and without a `name` takes the board's.
+ */
+export async function startDraft(
+  boardId: string,
+  data: ProjectionData,
+  name?: string,
+): Promise<ProjectionResponse> {
+  return await unwrap(
+    api.POST('/api/v1/projections/{id}/drafts', {
+      params: { path: { id: boardId } },
+      body: { data, name } as unknown as { data: never },
+    }),
+  );
+}
+
+/**
+ * Angular's `renameProjection`: `derived` when the app worked the name out (a draft taking its
+ * league's name), which the server numbers on a clash and skips for a row its owner has named.
+ */
+export async function renameProjection(
+  id: string,
+  name: string,
+  derived = false,
+): Promise<ProjectionSummaryResponse> {
+  return await unwrap(
+    api.PUT('/api/v1/projections/{id}/name', {
+      params: { path: { id } },
+      body: { name, derived },
     }),
   );
 }

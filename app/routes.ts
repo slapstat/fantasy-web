@@ -28,6 +28,19 @@ export default [
     route('start-bench', 'routes/start-bench/start-bench.tsx'),
     route('player-scout', 'routes/player-scout/player-scout.tsx'),
     route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
+    // Draft Mode's three addresses share one page, as Angular's share one component: the page is
+    // the layout around them, so React Router's manifest lists its imports once, not three times.
+    layout('routes/draft-mode/draft-mode.tsx', [
+      route('draft/new/preset/:preset', 'routes/draft-mode/draft-mode-address.tsx', {
+        id: 'routes/draft-mode/preset',
+      }),
+      route('draft/new/board/:board', 'routes/draft-mode/draft-mode-address.tsx', {
+        id: 'routes/draft-mode/board',
+      }),
+      route('drafts/:id', 'routes/draft-mode/draft-mode-address.tsx', {
+        id: 'routes/draft-mode/draft',
+      }),
+    ]),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.
@@ -35,6 +48,8 @@ export default [
   route('account', 'routes/account/account.tsx'),
   // The page Player Scout replaced, which only sends the visitor on to it, query and all.
   route('fa-scout', 'routes/fa-scout/fa-scout.tsx'),
+  // A draft's old summary address, which only sends the visitor on to the draft, query and all.
+  route('drafts/:id/summary', 'routes/drafts-summary/drafts-summary.tsx'),
   // `/`, Angular's landing page, which the catch-all does not reach: React Router matches it to the
   // root route alone (an empty path outranks a splat), and a guard's redirect there drew nothing.
   index('routes/other-app.tsx', { id: 'routes/other-app-landing' }),
