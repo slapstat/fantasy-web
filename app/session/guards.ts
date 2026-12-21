@@ -81,14 +81,14 @@ function readFeatures(): Promise<Features> {
 
 /**
  * Angular's guards for the pages the BFF switches on and off (`roleChangesEnabledGuard`,
- * `startBenchEnabledGuard`, `draftAnalysisEnabledGuard`): the page opens where the BFF says it
+ * `startBenchEnabledGuard`, `draftAnalysisEnabledGuard`, `playerScoutEnabledGuard`): the page opens where the BFF says it
  * serves it, and its address leads home where it does not, or where the answer cannot be read.
  * Asked of the BFF on each navigation, as Angular's are, rather than read off the `features`
  * store, whose answer may not have landed yet on a first navigation and is read once per page
  * load: a failed read there would turn the page away until the next load.
  */
 async function servedByTheBff(
-  flag: 'roleChanges' | 'startBench' | 'draftAnalysis',
+  flag: 'roleChanges' | 'startBench' | 'draftAnalysis' | 'playerScout',
   read: () => Promise<Features>,
 ): Promise<null> {
   let served = false;
@@ -116,4 +116,12 @@ export function startBenchEnabledGuard(read = readFeatures): Promise<null> {
 /** Angular's `draftAnalysisEnabledGuard`: Draft Analysis, where DRAFT_ANALYSIS_ENABLED says. */
 export function draftAnalysisEnabledGuard(read = readFeatures): Promise<null> {
   return servedByTheBff('draftAnalysis', read);
+}
+
+/**
+ * Angular's `playerScoutEnabledGuard`: Player Scout, where the BFF says it serves it
+ * (PLAYER_SCOUT_ENABLED and the AI projection).
+ */
+export function playerScoutEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('playerScout', read);
 }

@@ -1,6 +1,11 @@
-/* src/app/streamer-planner/free-agents-table/free-agents-table.css, rule for rule, with two classes
-   doubled (each says why). It has no `:host` rule, so `<app-free-agents-table>` carries no class.
-   Player Scout's table draws with this stylesheet too, as Angular's does with that one. */
+/* src/app/streamer-planner/free-agents-table/free-agents-table.css, rule for rule: the free-agents
+   table's own stylesheet, which Angular's Player Scout table (scout-table.ts) takes as the first
+   of its two and the Streamer Planner's free-agents table as its only one. Both React tables read
+   this module. Angular's stylesheet has no `:host` rule.
+
+   Once more than one route imports it, the build gives this module a stylesheet of its own, which
+   React Router links after the page's: a rule of a table's own module that overrides one of these
+   doubles its class to win wherever it is linked (scout-table.module.css says which). */
 
 /* Only the table scrolls sideways, where a league scores more categories than the card is wide;
    the page itself never does. */
@@ -25,13 +30,18 @@
   white-space: nowrap;
 }
 
-/* The table's class twice: Angular's attribute on each part made this rule outweigh the column
-   rules below on a heading (`.rank-col`, `.stat-col--muted`, `.stat-col--focus`), so the # and a
-   stepped-back category were headed in this grey; with one class they won and set their own. */
-.free-agents-table.free-agents-table thead th {
-  color: var(--color-text-muted);
+.free-agents-table thead th {
   font-weight: var(--weight-semibold);
   vertical-align: bottom;
+}
+
+/* The headings' grey, with the table's class twice: Angular's attribute on each part made it
+   outweigh the column rules below on a heading (`.free-agents-table .rank-col`,
+   `.stat-col--muted`), so the # and a stepped-back category are headed in this grey; with one
+   class those won and set their own. Only the colour is doubled, so the scout table's
+   `vertical-align` still wins over the rule above. */
+.free-agents-table.free-agents-table thead th {
+  color: var(--color-text-muted);
 }
 
 .free-agents-table .num,

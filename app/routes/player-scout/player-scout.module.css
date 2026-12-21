@@ -1,0 +1,941 @@
+/* src/app/player-scout/player-scout.css, rule for rule. It has no `:host` rule, so
+   `<app-player-scout>` carries no class.
+
+   Angular's emulated rule weighs one attribute more than a module's (docs/REACT-MIGRATION.md), so
+   a class is doubled where a rule of its own weight would otherwise beat it: the global
+   `button:focus-visible` in styles.css, whose small radius a focused pill or mover would take for
+   its round ends; `.btn` and `.btn-sm`, whose padding the pager's buttons would tie with; and
+   the team logo's host rule, a shared module linked after this one. Every rule that overrides a
+   doubled one on the same element is doubled with it, so each still wins as Angular's
+   equal-weight rule did, by coming after. Each doubled rule says which of these it is. The
+   roster's two text buttons are left single: their own radius is the global's.
+
+   Angular's bare `select` matched the page's own three selects only, by its attribute; a bare
+   element selector stays global in a CSS Module and would restyle the league field's select
+   too, so here it hangs off `.field`, the label each of the three sits in, which weighs what
+   Angular's attribute did. Its radius ties with `select:focus-visible` in styles.css and wins by
+   coming after it, as Angular's did. */
+
+/* Laid out as the streamer planner is, its sibling: the same card, pills and menus, so the pages
+   read as one family. */
+.player-scout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 auto;
+  max-width: var(--page-width-wide);
+  padding: var(--space-5) var(--space-4);
+}
+
+.hero h1 {
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+.lede {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  margin: var(--space-1) 0 0;
+  max-width: 48rem;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-4) var(--space-5);
+}
+
+.card-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.card-title {
+  align-items: center;
+  color: var(--color-text);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.card-title app-icon {
+  color: var(--color-primary);
+}
+
+/* The league on the title line, inline (label, tabs, league), with the ESPN card under it. */
+.league {
+  display: block;
+  flex: 0 1 auto;
+}
+
+/* Which rows, as two lines that each answer one question: whose players, then which of them.
+   A line breaks where its question does, not where the width runs out; inside a line the gap
+   between controls is wide, so each control and its label read as one. */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.toolbar-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.field {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  font-size: var(--text-sm);
+  gap: var(--space-2);
+}
+
+.field-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* `.field select`: the page's three selects, each in a `.field` label (see the top of the file). */
+.field select,
+.search-input {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* One focus ring for every control the page draws itself. */
+.field select:focus-visible,
+.search-input:focus-visible,
+.pill:focus-visible,
+.mover:focus-visible,
+.roster-toggle:focus-visible,
+.drop-pick input:focus-visible,
+.roster-more:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.field select {
+  max-width: 16rem;
+}
+
+/* The quickest way to one player, so it leads the first line. */
+.search {
+  align-items: center;
+  color: var(--color-text-subtle);
+  display: inline-flex;
+  flex: 0 1 18rem;
+  min-width: 11rem;
+  position: relative;
+}
+
+.search app-icon {
+  left: var(--space-2);
+  pointer-events: none;
+  position: absolute;
+}
+
+.search-input {
+  padding-left: 1.75rem;
+  width: 100%;
+}
+
+/* A tick box, as the planner draws its own. */
+.tick {
+  align-items: center;
+  color: var(--color-text);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--text-sm);
+  gap: var(--space-2);
+}
+
+.tick input {
+  accent-color: var(--color-accent);
+  flex: none;
+  height: 1rem;
+  margin: 0;
+  width: 1rem;
+}
+
+/* The pool already shows the user's players: the tick is ticked and says so by stepping back. */
+.tick--moot {
+  color: var(--color-text-subtle);
+  cursor: default;
+}
+
+/* Doubled: a single class would let a focused pill take `button:focus-visible`'s small radius. */
+.pill.pill {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  padding: var(--space-1) var(--space-3);
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.pill:hover:not(.pill--active) {
+  background: var(--color-surface-hover);
+}
+
+/* The positions as one segmented control: a single track, the pressed answers filled, a thin
+   rule setting the skater positions apart from All and the goalies apart from them. */
+.segments {
+  align-items: center;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+}
+
+/* Doubled to keep outweighing the doubled `.pill` above, as Angular's equal-weight rule did by
+   coming after it. */
+.segment.segment {
+  background: transparent;
+  border-color: transparent;
+}
+
+.segment-rule {
+  background: var(--color-border-strong);
+  flex: none;
+  height: 0.875rem;
+  margin: 0 var(--space-1);
+  width: 1px;
+}
+
+/* The short label for a phone; a wide screen has room for the whole one. */
+.pill-narrow {
+  display: none;
+}
+
+/* Doubled to keep outweighing the doubled `.pill` and `.segment` above, as Angular's equal-weight
+   rule did by coming after them. */
+.pill--active.pill--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+/* The list as one piece: a band on top with the view and what the view asks for, the table
+   under it. The switch sits with the columns it changes, and its setting with the switch. */
+.list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-4);
+  /* Clip, not hidden: hidden would make the list a scroll box of its own, and the toolbar's
+     sticky would then hold to a box that never scrolls rather than to the page. */
+  overflow: clip;
+}
+
+/* The comparison on the table's own top line: the menu button, and, with a comparison on, the
+   two ways the projection moved beside it. White like the table, not a grey band: the band was
+   the one grey surface on the page, and it set the control apart without saying what it was. */
+.compare-line {
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* With a drop picked, the line is held to the top of the window while the list scrolls, since
+   every gain under it is set against him: white, as it is in rest, with the hairline under it
+   the only edge. */
+.compare-line--held {
+  background: var(--color-surface);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Risers and Fallers: two chips, either one pressed or neither, which is everyone. Each wears
+   its own colour as an outline, and fills with it when pressed: the page's signal for which way
+   a figure moved, so the chip and the column agree. */
+.movers {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+/* Doubled: a single class would let a focused chip take `button:focus-visible`'s small radius. */
+.mover.mover {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  gap: var(--space-1);
+  line-height: 1.2;
+  padding: 0.3rem 0.65rem 0.3rem 0.5rem;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.mover app-icon {
+  flex: none;
+}
+
+/* Doubled, with `.mover--fallers`, to keep outweighing the doubled `.mover` above, as Angular's
+   equal-weight rule did by coming after it. */
+.mover--risers.mover--risers {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.mover--risers:hover:not(.mover--on) {
+  background: var(--color-success-surface);
+}
+
+.mover--risers.mover--on {
+  background: var(--color-success);
+  color: var(--color-primary-contrast);
+}
+
+.mover--fallers.mover--fallers {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.mover--fallers:hover:not(.mover--on) {
+  background: var(--color-danger-surface);
+}
+
+.mover--fallers.mover--on {
+  background: var(--color-danger);
+  color: var(--color-primary-contrast);
+}
+
+/* How the list is ranked sits at the far end of the line: it changes the order, not the
+   comparison, so it stays when the comparison is off. */
+.adjust-toggle {
+  margin-left: auto;
+}
+
+/* The count at the line's right end, the ranking switch beside it when offered. */
+.list-total {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.list-total + .adjust-toggle {
+  margin-left: 0;
+}
+
+/* Nothing to compare with yet: a line of its own under the controls, the line's footnote. */
+.caption {
+  color: var(--color-text-muted);
+  flex: 1 1 100%;
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.list-state {
+  padding: var(--space-4) var(--space-3);
+}
+
+.list .empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+}
+
+.list .list-foot {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+/* What a pickup costs, in one line between the filters and the list: the room the roster has, or
+   the player whose going costs the lineup least. The roster itself unfolds under the line, so the
+   list stays the first thing on the page. White like the card, not a grey well: the drop chips
+   are themselves grey, and on a grey box only their border was left of them. */
+.room-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* The drop chosen here is a column of the list under it, so the two are one box with a rule
+   across it, not two boxes with a gap: as two, the "vs Hughes" column sat in a different frame
+   from the chip that put it there. */
+.room-box + .list {
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  margin-top: 0;
+}
+
+.room-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  min-height: 1.75rem;
+}
+
+.room-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.room-note {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Room without a drop: the better move, so it is the line when there is one. */
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.room {
+  align-items: flex-start;
+  display: flex;
+  font-size: var(--text-sm);
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Name, injury tag and the rest of the line apart: Angular drops the spaces between elements. */
+.room > span {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+}
+
+.room app-icon {
+  color: var(--color-success);
+  flex: none;
+  /* On the first line's middle when the line wraps on a phone. */
+  margin-top: 0.2rem;
+}
+
+/* A full roster: which player goes, asked once for the whole list. The lead runs into the chips,
+   which wrap under it on a phone. */
+.floor app-icon {
+  color: var(--color-text-subtle);
+}
+
+.floor-body {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.floor-lead {
+  white-space: nowrap;
+}
+
+/* The drops to choose from, drawn as the position pills are: one of them pressed. The name, his
+   positions and what his going costs, the cost quiet beside the name and the chosen chip's in the
+   pill's own contrast rather than a grey. */
+.drop-chips {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Doubled to keep outweighing the doubled `.pill`'s padding, as Angular's equal-weight rule did by
+   coming after it. */
+.pill--drop.pill--drop {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-2);
+  padding: 3px var(--space-3);
+}
+
+.pill--drop .pill-name {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.pill--drop .pill-cost {
+  font-variant-numeric: tabular-nums;
+}
+
+.pill--drop.pill--active .pill-name,
+.pill--drop.pill--active .pill-cost {
+  color: var(--color-primary-contrast);
+}
+
+/* A position chip on the navy pill keeps its letters and loses its wash, which read as a patch. */
+.pill--drop.pill--active app-position-chips {
+  --pos: var(--color-primary-contrast);
+  --pos-bg: rgba(255, 255, 255, 0.16);
+}
+
+.pill--drop.pill--active .drop-tag--out,
+.pill--drop.pill--active .drop-tag--streamer {
+  border-color: var(--color-primary-contrast);
+  color: var(--color-primary-contrast);
+}
+
+.roster-toggle {
+  align-items: center;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-1) 0;
+}
+
+.roster-toggle .chevron {
+  color: var(--color-text-subtle);
+  transition: transform var(--transition-fast);
+}
+
+.roster-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.roster {
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.roster-caption {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  gap: 0 var(--space-1);
+  margin: 0 0 var(--space-2);
+}
+
+/* The roster as a small table: who, where he sits, what he projects to, and what the lineup
+   would lose without him. A container, so the phone's cut of columns follows its own width. */
+.roster .table-scroll {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.roster-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  width: 100%;
+}
+
+.roster-table th,
+.roster-table td {
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.roster-table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.roster-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.roster-table .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Wide enough, the player takes the slack, as he does in the list above: shared out among the
+   three figures it set them a hand apart, and a cost read a long way from its name. */
+@container (width > 38rem) {
+  .roster-table th:first-child,
+  .roster-table td:first-child {
+    width: 100%;
+  }
+}
+
+/* The drop chosen: the row the eye should land on first, washed in the radio's own blue. */
+.roster-row--drop td {
+  background: var(--color-accent-surface);
+}
+
+/* The pick is the whole of the player cell, radio first, as the draft sources are picked. */
+.drop-pick {
+  cursor: pointer;
+}
+
+.drop-pick input {
+  accent-color: var(--color-accent);
+  flex: none;
+  height: 1rem;
+  margin: 2px 0 0;
+  width: 1rem;
+}
+
+.drop-pick:has(input:disabled) {
+  cursor: default;
+}
+
+/* The players on injured reserve under a line of their own: no spot of theirs can be freed. */
+.roster-divider td {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  padding-top: var(--space-2);
+}
+
+/* The rest of the roster, folded under the few a drop would be. */
+.roster-more {
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  margin-top: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+/* On a phone the roster keeps the player, his starts and his cost, with the player pinned while
+   the figures scroll, so a cost never loses its name. */
+@container (max-width: 38rem) {
+  .roster-col--wide {
+    display: none;
+  }
+
+  .roster-table th:first-child,
+  .roster-table td:first-child {
+    background: var(--color-surface-alt);
+    left: 0;
+    max-width: 11rem;
+    position: sticky;
+    z-index: 1;
+  }
+
+  .roster-row--drop td:first-child {
+    background: var(--color-surface);
+  }
+
+  .drop-name {
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+}
+
+/* The crest, then the name with his positions beside it. The crest never wraps: on a phone
+   the column is too narrow for the name beside it and the positions went under both, with the
+   crest on a line of its own; now only the positions drop under the name. */
+.drop-player {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.drop-identity {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+/* Doubled: with a single class this would tie with the team logo's own `.host` size, a shared
+   module linked after this one, where Angular's attribute made it win. */
+.drop-logo.drop-logo {
+  flex: none;
+  height: 1.25rem;
+  margin-top: 1px;
+  width: 1.25rem;
+}
+
+.drop-name,
+.drop-score {
+  font-weight: var(--weight-semibold);
+}
+
+.drop-tag {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  padding: 0 var(--space-2);
+}
+
+.drop-tag--out {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* A streamer is a spot rather than a player in the lineup: his tag says so beside his cost, which
+   is the spot's, and is no warning, so it wears the text's own grey and not the injury red. */
+.drop-tag--streamer {
+  color: var(--color-text-muted);
+}
+
+.roster-table .streamer-col {
+  text-align: center;
+}
+
+.drop-delta {
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.drop-delta--up {
+  color: var(--color-success);
+}
+
+.drop-delta--down {
+  color: var(--color-danger);
+}
+
+.drop-unknown {
+  color: var(--color-text-subtle);
+  cursor: help;
+}
+
+.list-foot {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  justify-content: space-between;
+  margin-top: var(--space-3);
+}
+
+.list-count,
+.list-total {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Which change the list is sorted by, after its count. */
+.list-order::before {
+  content: ' · ';
+}
+
+.pager {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+/* Doubled: with a single class the padding would tie with `.btn` and `.btn-sm` in styles.css. */
+.pager-button.pager-button {
+  min-height: 2rem;
+  min-width: 2rem;
+  padding: 0;
+}
+
+.prompt,
+.empty,
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  margin: var(--space-2) 0 0;
+}
+
+@media (max-width: 640px) {
+  .player-scout {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .hero h1 {
+    font-size: var(--text-lg);
+  }
+
+  .card {
+    padding: var(--space-3);
+  }
+
+  .card-title {
+    font-size: var(--text-base);
+  }
+
+  .league {
+    flex: 1 1 100%;
+  }
+
+  /* The lede says what the title already does; on a phone the list matters more than its line. */
+  .lede {
+    display: none;
+  }
+
+  .card-head {
+    margin-bottom: var(--space-3);
+  }
+
+  /* The same two questions, tighter: the search and whose players side by side with the user's
+     own under them; the positions across the width, the club and the role under them. */
+  .toolbar {
+    gap: var(--space-3);
+  }
+
+  .toolbar-row {
+    gap: var(--space-2);
+  }
+
+  .search {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+
+  .field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Whose players beside the search, its label left to the select's own name. */
+  .field--pool {
+    flex: 1 1 50%;
+  }
+
+  /* Out of the layout, still the select's and the button's name. */
+  .field--pool .field-label,
+  .pill-wide {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .field select {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .segments {
+    display: flex;
+    flex: 1 1 100%;
+  }
+
+  /* Doubled to keep outweighing the doubled `.pill`'s padding (see `.segment` above). */
+  .segment.segment {
+    flex: 1 1 auto;
+    padding: var(--space-1) var(--space-2);
+    position: relative;
+  }
+
+  .pill-narrow {
+    display: inline;
+  }
+
+  /* A full roster's drops: the lead and Show all on one line, the chips under it in one row that
+     scrolls sideways, rather than a line for each chip. */
+  .room-box:has(.floor) {
+    position: relative;
+  }
+
+  .room-box:has(.floor) .roster-toggle {
+    position: absolute;
+    right: var(--space-3);
+    top: var(--space-2);
+  }
+
+  .floor {
+    min-width: 0;
+  }
+
+  /* The lead wraps short of Show all, which sits on its line. */
+  .floor-lead {
+    padding-right: 7.5rem;
+    white-space: normal;
+  }
+
+  .floor-body {
+    align-items: stretch;
+    flex: 1 1 auto;
+    flex-direction: column;
+    /* One line: a wrapping column is as wide as its widest child, and the chips would push it. */
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .drop-chips {
+    flex-wrap: nowrap;
+    margin-right: calc(-1 * var(--space-3));
+    overflow-x: auto;
+    padding-bottom: 2px;
+    padding-right: var(--space-3);
+    scrollbar-width: none;
+  }
+
+  .drop-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill--drop {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .compare-line {
+    gap: var(--space-2);
+  }
+}

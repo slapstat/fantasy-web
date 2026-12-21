@@ -24,7 +24,7 @@ import { Icon } from '../../../shared/icon/icon';
 import { PositionChips } from '../../../shared/position-chips/position-chips';
 import { TeamLogo } from '../../../shared/team-logo/team-logo';
 import { Tooltip } from '../../../shared/tooltip/tooltip';
-import styles from './free-agents-table.module.css';
+import styles from '../../../shared/free-agents-table/free-agents-table.module.css';
 
 const cx = moduleClasses(styles);
 

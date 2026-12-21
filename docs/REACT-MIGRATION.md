@@ -265,7 +265,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
   TanStack clears a query's error as soon as one with no data fetches again: a page whose error
   state has a retry holds the error until the answer lands (`useHeldError`,
-  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. A query key
+  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. Player
+  Scout's copy (`routes/player-scout/held-error.ts`) also lets the error go as soon as other
+  params are asked, as a resource whose params change has none; the older copies keep it until
+  the read is over. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
   changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
@@ -288,7 +291,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/profile/avatar-crop-dialog.tsx`, the spreadsheet import's heading row), or in the
   ref callback of a field that comes and goes with its view (the Streamer Planner's dates and
   demo slider, `useBoundField`, which writes the `[value]` too). A date field sends `input` on
-  every digit of a typed year.
+  every digit of a typed year. React calls no `onMouseEnter` on a disabled button, select or
+  input, where the browser still fires one: the tooltip listens for the browser's own hover
+  (wave 7), as Angular's host listener did.
 - **Angular's component effects run before the template is checked**, so a port that sets state
   from one sets it while rendering (compare what the effect read last time, then `setState`;
   React draws again before it commits), not in `useEffect`, which paints a frame of the value
@@ -305,7 +310,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
   draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
   Streamer Planner's league field, a platform's tabs over its league picker, which Start/Bench
-  and the planner draw and Player Scout will.
+  and Player Scout draw, and the Streamer Planner too.
 - **A league's settings, set before a board exists.** `LeagueSettingsControls`
   (`app/shared/league-settings-controls/`), with the `LeagueSettingsMenu`, `RosterSlotsEditor`,
   `ColumnsMenu` and `StatWeightsEditor` it and its callers draw, each in `app/shared/` with its
@@ -316,6 +321,12 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   keeps them real in React and reads the drawn page, which also tests how the page wires them.
   Where a child draws a figure rounded, or not at all, wrap it to record its props and still
   draw the real one (`routes/streamer-planner/streamer-planner.spec.tsx`).
+- **A page's state as one hook.** Player Scout's component class is `usePlayerScout()`
+  (`routes/player-scout/use-player-scout.ts`): its signals, computeds, linked signals and methods
+  under their Angular names, returned as one model that `PlayerScoutView({ page })` draws, so the
+  page spec reads the state where Angular's read `componentInstance`. The scout table's shared
+  stylesheet is `app/shared/free-agents-table/free-agents-table.module.css`, and the planner's
+  phone query `usePlannerLayout()` (`app/shared/planner-layout.ts`).
 - **Tables.** Angular's `appTableScroll` and `appPinnedTableHeader` directives are
   `useTableScroll` and `usePinnedTableHeader` (`app/shared/table-scroll/`,
   `pinned-table-header/`), ref callbacks on the same wrapper, on cores both apps read
@@ -381,7 +392,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | done (#1306) |
 | 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
 | 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | in review (#1312) |
-| 7 | Player Scout | `/player-scout` `/fa-scout` | |
+| 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | in review (#1313) |
 | 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | in review (#PR) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
@@ -711,6 +722,28 @@ one is a PR of its own that updates this list.
   "Show picks" can land on the empty row; the league's heading is empty until the list lands, and
   the Premium line shows for an auction draft too.
 
+**Player Scout** (wave 7)
+
+- While the list reloads, the team and club options go and the pool or club select shows its
+  first option, the filter still applied: the select can say "Available players" over team X's
+  list. The pool, club, lineup role, positions, search, movers, depth, day and order carry over
+  to another league, so a team pool from one league reads "No player on X has a projection." in
+  the next. "All" pressed while already all sends the list back to its first page. A league
+  opened from memory before the list lands keeps its key for a name; nothing shows it.
+- The TOI column and a TOI category share a sort key. The IR divider spans six columns whatever
+  the table has. On a desktop, a dimmed trade row's lineup gain is grey, not green, and through
+  the change lens takes the small grey "today" style. Dead CSS kept: `.note`, `.scout-table
+  .rank-col .heading`, and the drop chip's `app-position-chips` colour override, which nothing
+  reaches; stale CSS comments kept as written.
+- The compare menu: Home and End find the weekday from 2024-01-01, so before 2024 they go the
+  wrong way; ArrowLeft from 1 November redraws a disabled day for a frame (cells reused by
+  index); the arrows stop at the first kept day, so a picked day older than that cannot be
+  reached by key; the pill's click starts the month over on closing too, and no other way of
+  closing does. The month's id (`compare-menu-month`) is fixed.
+- The depth field keeps a typed number past the clamp while the floor it clamps to holds still.
+- The league field keeps the planner's wording and ids on this page: `planner-league-label`,
+  "Fantasy platform to plan a league from", and the ESPN card's `purpose="planner"`.
+
 **The Streamer Planner and the league settings pieces** (wave 8)
 
 - Picking the nights on screen again (the lit preset pressed, a date typed that clamps to the
@@ -973,6 +1006,42 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Draft Analysis's `.segmented button`, three of the league table's rules, and Start/Bench's
   `.logo`.
 
+**Wave 7: `/player-scout`, `/fa-scout`**
+
+- *Visible, keyboard only: the compare menu reopened after a month was turned and the menu
+  closed with Escape (or a click outside, or Tab).* Angular's pill opens the panel on the month
+  left showing and only then starts over, so the day picked is not drawn when the focus is
+  placed: Preseason takes it, and the month's live name changes under it. React opens on the
+  picked day's month and focuses that day, as a first opening does in both. Recommended: keep
+  React's (`compare-menu.spec.tsx` pins it).
+- *Visible, on hover only: the tip of a disabled control.* React's tooltip showed none on a
+  disabled button, select or input before this wave (React calls no `onMouseEnter` there); it
+  listens for the browser's own hover now, as Angular's directive does, on every React page:
+  "Previous page" on a first page, the Lineup select's "No lineup page could be read today".
+- The guards run in order, a link to the page already open runs them again, and a page switched
+  off goes through Angular's `/`, as wave 6b's pages do.
+- `/fa-scout` is a React route that sends the reader on to `/player-scout` in its loader, the
+  query written as Angular's router writes it and the fragment kept, replacing the entry where
+  the document was opened there, as Angular's relative `redirectTo` does.
+- The page's Yahoo league picker starts after the first paint (an effect), where Angular's
+  constructor started it before the first check: the connection is asked a frame later.
+- Going back to a day or a league whose read has not answered yet joins that read, as on wave
+  6b's pages.
+- The league field is wave 6b's: a click on the tab already open tells the page, which sets the
+  platform it holds (Angular's `model` set to itself emits nothing), and the field has no state of
+  its own for a page that binds it one way; no page does.
+- The compare menu and the depth chip are Base UI popovers, with wave 5b's differences (Tab out of
+  the panel lands after the trigger, focus enters a frame later, the trigger's `aria-controls`).
+- `usePlannerLayout` adds a listener per component that reads it, where Angular's
+  `PLANNER_LAYOUT` had one for the app. A roster row that is not the drop carries `class=""`,
+  where Angular writes no attribute.
+- White space and text nodes as in wave 5b, except where the parity screenshots caught them: the
+  table's headings and the list's count are written with Angular's edge spaces. Where Angular's
+  attribute let a rule outweigh one of `styles.css` or the shared table's, the module doubles the
+  class: the page's `.pill`, `.segment`, `.mover`, `.pager-button` and `.drop-logo`, three of the
+  scout table's rules, the compare menu's and depth chip's pills and days, and the drop chip's
+  corners.
+
 **Wave 8: `/streamer-planner`, the league settings pieces**
 
 - The date fields and the demo's slider are read on the browser's `change`, as Angular's
@@ -989,8 +1058,11 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Angular's resource sends it again; nights picked again are read again (Quirks kept for parity).
 - White space and text nodes as in wave 5b. Where Angular's attribute let a rule outweigh one of
   `styles.css` or of its own file, the module doubles the class: the page's `.pill` (and
-  `.pill--active` after it), `.view` (and its phone rule), `.page-size-select`, the free agents'
-  `thead th`, `.drop-games`, the roster's `.night`, and the settings pieces' `.segmented button`.
+  `.pill--active` after it), `.view` (and its phone rule), `.page-size-select`, the roster's
+  `.night`, and the settings pieces' `.segmented button`. The free agents read wave 7's shared
+  table stylesheet (`app/shared/free-agents-table/`), which now doubles the headings' grey (only
+  the colour, so the scout table's `vertical-align` still wins) and `.drop-games`' focus ring:
+  Player Scout's `#` heading, grey like Angular's now, changes with it.
   The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
   icon in the team schedules' heading is the tip's, not the page's.
 - The free agents' re-sort: [Baselines](#baselines).
@@ -1100,6 +1172,21 @@ and the page's chunk): `/role-changes` 524.35 kB (533.68), `/team-power-rankings
 (604.40), `/start-bench` 572.09 kB (606.49), `/draft-analysis` 534.05 kB (537.94), and `/whos-hot`
 now 632.18 kB (674.34). Every page pays for every route in the manifest: `/draft-analysis` has
 3.89 kB left and `/admin` 4.19 kB, about two more routes' entries.
+
+**After wave 7**, the same build: React Router's manifest went from 28.86 to 31.66 kB with the
+two routes. `/player-scout` loads 669.83 kB before it shows, against Angular's 710.08 (its initial
+total and the page's 206.99 kB chunk); `/fa-scout`, which only redirects, loads the SPA page,
+451.58 kB, against the flat 503.09. `/draft-analysis` now has 1.04 kB left and `/admin` 1.34 kB:
+the next route's entry tips one of them over.
+
+**Player Scout's re-sort (wave 7).** `npm run e2e:perf` (`e2e/perf/player-scout-sort.e2e.ts`):
+signed in with a synced league, whose players set to all on the 1,000-skater fixture, from a
+press on the GP and Player sorts in turn to the first row changed and painted. Six rounds of 40
+(after 5 warm-up) per app, alternating the two builds on one machine, Angular's (master e7dc970)
+first in four: Angular's median **13.3, 14.0, 12.7, 13.1, 15.5 and 12.7 ms**, p95 **14.7, 18.9,
+15.0, 18.7, 23.1 and 18.0 ms**; React's median **13.9, 17.4, 14.5, 12.5, 13.3 and 12.2 ms**, p95
+**26.8, 32.4, 26.6, 13.6, 17.9 and 13.9 ms**. The same within the machine's noise: one frame,
+React's slow tail in the first three rounds and not after.
 
 **Who's Hot's re-sort (wave 6a).** `npm run e2e:perf` (`e2e/perf/whos-hot-sort.e2e.ts`): signed
 in with a synced league on the 1,000-skater fixture (700 measured skaters and 80 goalies on the

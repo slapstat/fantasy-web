@@ -26,12 +26,15 @@ export default [
     route('draft-analysis', 'routes/draft-analysis/draft-analysis.tsx'),
     route('role-changes', 'routes/role-changes/role-changes.tsx'),
     route('start-bench', 'routes/start-bench/start-bench.tsx'),
+    route('player-scout', 'routes/player-scout/player-scout.tsx'),
     route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.
   route('pricing', 'routes/pricing/pricing.tsx'),
   route('account', 'routes/account/account.tsx'),
+  // The page Player Scout replaced, which only sends the visitor on to it, query and all.
+  route('fa-scout', 'routes/fa-scout/fa-scout.tsx'),
   // `/`, Angular's landing page, which the catch-all does not reach: React Router matches it to the
   // root route alone (an empty path outranks a splat), and a guard's redirect there drew nothing.
   index('routes/other-app.tsx', { id: 'routes/other-app-landing' }),
