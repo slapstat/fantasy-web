@@ -313,7 +313,10 @@ export function ProjectionsTableHeader({
             <th key={col} className={cx(`col-${col}`)}></th>
           ))}
           {scoringColumns.map((col, index) => (
-            <th key={col} className={cx(index === 0 && hasUtilityColumns && 'group-start')}>
+            <th
+              key={col}
+              className={cx(index === 0 && hasUtilityColumns && 'group-start') || undefined}
+            >
               {!weightsEditable ? (
                 /* The same number in the same place, without the box that says it can be
                    changed. */

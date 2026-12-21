@@ -962,5 +962,76 @@ describe('WhosHotComponent', () => {
 
       expect(mocks.save).toHaveBeenLastCalledWith(expect.objectContaining({ availableOnly: true }));
     });
+
+    it('reads the rosters again when the same league is synced again', async () => {
+      stored = {
+        fromGame: 1,
+        toGame: 82,
+        yahooSync: YAHOO,
+        availableOnly: true,
+      } as WhosHotSettings;
+      await renderSettled();
+      expect(mocks.rosteredPlayerIds).toHaveBeenCalledTimes(1);
+
+      // Angular's resource is handed a new league with each sync, so a re-sync asks again.
+      await userEvent.click(screen.getByRole('button', { name: 'League' }));
+      act(() =>
+        mocks.sync.current?.onYahooSynced?.({
+          leagueName: YAHOO.leagueName,
+          leagueKey: YAHOO.leagueKey,
+          settings: {
+            scoringType: 'points',
+            activeScoringColumns: ['g', 'a'],
+            activeUtilityColumns: ['gp'],
+            rosterSlots: DEFAULT_ROSTER_SLOTS,
+            unsupportedRosterCodes: [],
+            unsupportedStats: [],
+          },
+        }),
+      );
+      await flush();
+
+      expect(mocks.rosteredPlayerIds).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // Not in Angular's spec: there a failed pool or measured read throws out of the template (an
+  // errored resource's `value()` throws), so the board sits on its spinner; the seasons and the
+  // rosters, read through `hasValue()`, show the error. See REACT-MIGRATION.md, "Where React differs".
+  describe('a failed load', () => {
+    it('says the leaderboard could not load, with a retry, when the measured lines fail', async () => {
+      mocks.splits.mockImplementation(() => Promise.reject(new Error('down')));
+      await renderSettled();
+
+      expect(screen.getByText("Couldn't load the leaderboard")).toBeTruthy();
+      expect(table().rowsPending).toBe(true);
+
+      mocks.splits.mockImplementation(() => Promise.resolve([]));
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await flush();
+
+      expect(screen.queryByText("Couldn't load the leaderboard")).toBeNull();
+    });
+
+    it('keeps the error up while a retry is under way, as a reloading resource keeps its failure', async () => {
+      mocks.seasons.mockImplementation(() => Promise.reject(new Error('down')));
+      await renderSettled();
+      expect(screen.getByText("Couldn't load the leaderboard")).toBeTruthy();
+
+      let answer: ((seasons: SplitSeasonListResponse) => void) | undefined;
+      mocks.seasons.mockImplementation(
+        () => new Promise<SplitSeasonListResponse>((resolve) => (answer = resolve)),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await flush();
+
+      expect(mocks.seasons).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Couldn't load the leaderboard")).toBeTruthy();
+
+      await act(async () => answer?.(SUMMER));
+      await flush();
+
+      expect(screen.queryByText("Couldn't load the leaderboard")).toBeNull();
+    });
   });
 });

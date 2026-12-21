@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationService } from '../services/notification.service';
+import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
 import {
   BeforeLeavingForReact,
   DOCUMENT_PATH,
@@ -188,6 +189,35 @@ describe('servedByReact', () => {
       await router.navigateByUrl('/premium');
 
       expect(leave).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  /** The landing page hands back the page a Yahoo connect started from, which React may serve. */
+  describe('with a page handed back from a Yahoo connect', () => {
+    afterEach(() => sessionStorage.clear());
+
+    it('takes it along to the page React serves', async () => {
+      await onAngularPage();
+      const connectReturn = TestBed.inject(YahooConnectReturnService);
+      connectReturn.remember('/premium');
+      connectReturn.take();
+      leave.mockImplementation(() =>
+        expect(sessionStorage.getItem('slapstat.yahoo-connect-handed-back')).toContain(
+          '"path":"/premium"',
+        ),
+      );
+
+      await router.navigateByUrl('/premium');
+
+      expect(leave).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries nothing when no page was handed back', async () => {
+      await onAngularPage();
+
+      await router.navigateByUrl('/premium');
+
+      expect(sessionStorage.getItem('slapstat.yahoo-connect-handed-back')).toBeNull();
     });
   });
 });

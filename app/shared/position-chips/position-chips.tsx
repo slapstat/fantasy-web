@@ -5,6 +5,8 @@ const cx = moduleClasses(styles);
 
 export interface PositionChipsProps {
   readonly positions: readonly string[];
+  /** Classes the page puts on the element, as Angular's templates put `class` on the host. */
+  readonly className?: string;
 }
 
 /**
@@ -15,10 +17,10 @@ export interface PositionChipsProps {
  * Yahoo lists the Util flex among every skater's eligible positions; a chip for it says nothing a
  * C/LW/RW/D chip has not already said, so it is never drawn.
  */
-export function PositionChips({ positions }: PositionChipsProps) {
+export function PositionChips({ positions, className }: PositionChipsProps) {
   const shown = positions.filter((position) => position.toLowerCase() !== 'util');
   return (
-    <app-position-chips className={styles['host']}>
+    <app-position-chips className={className ? `${styles['host']} ${className}` : styles['host']}>
       {shown.map((position) => (
         <span key={position} className={cx('pos-chip', 'pos--' + position.toLowerCase())}>
           {position}

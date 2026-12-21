@@ -152,11 +152,12 @@
   opacity: 0.45;
 }
 
-.track--locked .thumb::-webkit-slider-thumb {
+/* Doubled to keep outweighing `.thumb:active` below, as Angular's attributes made this rule do. */
+.track--locked.track--locked .thumb::-webkit-slider-thumb {
   cursor: not-allowed;
 }
 
-.track--locked .thumb::-moz-range-thumb {
+.track--locked.track--locked .thumb::-moz-range-thumb {
   cursor: not-allowed;
 }
 

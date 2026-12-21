@@ -33,4 +33,10 @@ describe('PositionChips', () => {
   it('colours a goalie as a goalie', () => {
     expect(chips(['G'])[0].classList).toContain('pos--g');
   });
+
+  it('carries a class the page puts on it, as a class on the Angular host did', () => {
+    const { container } = render(<PositionChips positions={['C']} className="lp-player-pos" />);
+
+    expect(container.querySelector('app-position-chips')?.classList).toContain('lp-player-pos');
+  });
 });

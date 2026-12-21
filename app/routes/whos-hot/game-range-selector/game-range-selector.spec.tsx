@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import {
   PRESETS,
   type SeasonSpan,
 } from '../../../../src/app/whos-hot/game-range-selector/game-range';
+import { renderAt } from '../../../testing/render-at';
 import { GameRangeSelector } from './game-range-selector';
 
 // Angular's game-range-selector.spec.ts, case for case. Angular's calls the component's methods
@@ -103,7 +104,8 @@ function renderSelector(
     perGame: false,
     minGames: 1,
   };
-  const view = render(
+  // Inside a router: the way out of the lock links to /premium, a page React serves.
+  const view = renderAt(
     <Harness
       initial={{ ...models }}
       scheduleLength={season.scheduleLength}
@@ -111,6 +113,7 @@ function renderSelector(
       locked={locked}
       record={(changed) => Object.assign(models, changed)}
     />,
+    '/whos-hot',
   );
   const container = view.container;
   const pill = (label: string) =>

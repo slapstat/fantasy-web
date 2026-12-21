@@ -1,4 +1,10 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import {
+  hashKey,
+  type QueryKey,
+  skipToken,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { EspnSync } from '../../../src/app/api/models/espn-sync';
@@ -221,6 +227,30 @@ function followRangeEffects(state: RangeState, inputs: RangeInputs): RangeState 
 }
 
 /**
+ * A query's error as Angular's resource reports one: kept while a retry of the same request is
+ * under way, as `reload()` keeps the failed answer until the new one lands, where TanStack clears
+ * it the moment a query with no data starts fetching again. Gone with an answer, or once something
+ * else is asked for, as a resource's is when its params change.
+ */
+function useHeldError(query: UseQueryResult<unknown>, queryKey: QueryKey): unknown {
+  const hash = hashKey(queryKey);
+  const [held, setHeld] = useState<{ readonly hash: string; readonly error: unknown } | null>(null);
+  if (query.error) {
+    if (held?.hash !== hash || held.error !== query.error) {
+      setHeld({ hash, error: query.error });
+    }
+    return query.error;
+  }
+  if (!query.isFetching) {
+    if (held) {
+      setHeld(null);
+    }
+    return null;
+  }
+  return held?.hash === hash ? held.error : null;
+}
+
+/**
  * Angular's `settledSpan`: the first span the page can ask about is taken the moment it appears,
  * and each one after it only once it has held still for {@link SPAN_SETTLE_MS}, compared by
  * value, so a drag spends one request on the range it lands on and none at all when it ends where
@@ -307,8 +337,15 @@ export default function WhosHot() {
   }
   const { lastGames, seasonSpan, fromGame, toGame } = followed.range;
   const rangeCheckedFor = followed.watched.checkedFor;
+  // A model set to the value it holds tells no one, in Angular: nor does this re-render.
   const setRange = (change: Partial<Range>) =>
-    setRangeState((now) => ({ ...now, range: { ...now.range, ...change } }));
+    setRangeState((now) =>
+      (Object.keys(change) as (keyof Range)[]).every((key) =>
+        Object.is(now.range[key], change[key]),
+      )
+        ? now
+        : { ...now, range: { ...now.range, ...change } },
+    );
 
   const [perGame, setPerGame] = useState(stored?.perGame ?? false);
   const [minGames, setMinGames] = useState(stored?.minGames ?? 1);
@@ -375,10 +412,17 @@ export default function WhosHot() {
   const canShowAvailableOnly = availableFilterServed && rosterLeague !== null;
   const filtersAvailable = canShowAvailableOnly && availableOnly;
 
-  /** Angular's `rosteredResource`: who the league's teams hold, asked only while the switch is on. */
+  /**
+   * Angular's `rosteredResource`: who the league's teams hold, asked only while the switch is on,
+   * and asked again on each sync, as Angular's resource is handed a new league each time one lands.
+   */
   const rosteredLeague = filtersAvailable ? rosterLeague : null;
+  const rosteredKey = whosHotKeys.rostered(
+    rosteredLeague,
+    yahooSync?.syncedAt ?? espnSync?.syncedAt ?? null,
+  );
   const rosteredQuery = useQuery({
-    queryKey: whosHotKeys.rostered(rosteredLeague),
+    queryKey: rosteredKey,
     queryFn: rosteredLeague ? ({ signal }) => rosteredPlayerIds(rosteredLeague, signal) : skipToken,
     gcTime: 0,
   });
@@ -428,8 +472,9 @@ export default function WhosHot() {
   });
 
   /** Angular's `splitsResource`: the settled span's measured lines, nothing while there is none. */
+  const splitsKey = whosHotKeys.splits(settledSpan);
   const splitsQuery = useQuery({
-    queryKey: whosHotKeys.splits(settledSpan),
+    queryKey: splitsKey,
     queryFn: settledSpan ? ({ signal }) => splits(settledSpan, signal) : skipToken,
     gcTime: 0,
   });
@@ -446,21 +491,24 @@ export default function WhosHot() {
     playersQuery.isFetching ||
     splitsQuery.isFetching ||
     rosteredQuery.isFetching;
-  const loadFailure: unknown =
-    seasonsQuery.error ?? playersQuery.error ?? splitsQuery.error ?? rosteredQuery.error;
+  const seasonsError = useHeldError(seasonsQuery, whosHotKeys.seasons);
+  const playersError = useHeldError(playersQuery, whosHotKeys.players);
+  const splitsError = useHeldError(splitsQuery, splitsKey);
+  const rosteredError = useHeldError(rosteredQuery, rosteredKey);
+  const loadFailure: unknown = seasonsError ?? playersError ?? splitsError ?? rosteredError;
   const hasError = !!loadFailure;
 
   const retry = () => {
-    if (seasonsQuery.error) {
+    if (seasonsError) {
       void seasonsQuery.refetch();
     }
-    if (playersQuery.error) {
+    if (playersError) {
       void playersQuery.refetch();
     }
-    if (splitsQuery.error) {
+    if (splitsError) {
       void splitsQuery.refetch();
     }
-    if (rosteredQuery.error) {
+    if (rosteredError) {
       void rosteredQuery.refetch();
     }
   };

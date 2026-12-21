@@ -78,8 +78,12 @@ export function PlayerPicker({
         .sort((first, second) => first.name.localeCompare(second.name))
         .slice(0, MAX_OPTIONS);
 
-  /** The option the arrow keys are on, back at the top whenever the list changes under it. */
-  const source: readonly unknown[] = typed ? [term, players] : [term, picked, players];
+  /**
+   * The option the arrow keys are on, back at the top whenever the list changes under it: on any
+   * keystroke while something is typed, and with nothing typed only when the picks or the pool
+   * do, as Angular's `options` hands back the same picked list for a box of spaces.
+   */
+  const source: readonly unknown[] = typed ? [term, players] : [UNTYPED, picked, players];
   const [highlight, setHighlight] = useState({ source, index: 0 });
   let active = highlight.index;
   if (!sameSource(highlight.source, source)) {
@@ -235,7 +239,8 @@ export function PlayerPicker({
                 role="option"
                 id={optionId(player)}
                 aria-selected={pickedIds.has(player.id)}
-                className={cx(index === active && 'active')}
+                // No class attribute at all when inactive, as Angular's `[class.active]` leaves it.
+                className={cx(index === active && 'active') || undefined}
                 onClick={() => toggle(player.id)}
                 onMouseEnter={() => setActive(index)}
               >
@@ -307,6 +312,9 @@ export function PlayerPicker({
 }
 
 /** Whether the list was worked out from the same values, as a computed signal would see it. */
+/** Marks the highlight's source while nothing is typed, apart from any typed term. */
+const UNTYPED = Symbol('untyped');
+
 function sameSource(previous: readonly unknown[], next: readonly unknown[]): boolean {
   return previous.length === next.length && previous.every((value, i) => Object.is(value, next[i]));
 }

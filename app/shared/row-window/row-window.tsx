@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ColumnFloors,
   ESTIMATED_ROW_PX,
@@ -93,7 +93,8 @@ export function useRowWindow<T>(
     schedule();
   });
 
-  useEffect(() => {
+  // Before the first paint, as Angular adds them in `afterNextRender`.
+  useLayoutEffect(() => {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     return () => {

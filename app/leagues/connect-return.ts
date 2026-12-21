@@ -12,7 +12,10 @@ import {
  * Only Angular's landing page hands a page back today (`take`, in `landingRedirectGuard`), and
  * the navigation from it to a page React serves is a page load, which drops what Angular held in
  * memory. Angular carries it over that load (`YahooConnectReturnService.carryOver`, from
- * `servedByReact`), and this reads it, once, the first time a page asks.
+ * `servedByReact`) for a few seconds, and this claims it as the page load starts
+ * (`claimHandBack`, from `entry.client.tsx`, as the carried toasts are taken), so the time
+ * a slow first render takes does not count against it: from then on it is held in memory, as
+ * Angular holds it, until the page it names asks.
  */
 
 /** The page handed back to this document, until that page claims it; undefined until read. */
@@ -26,14 +29,19 @@ export function forgetReturn(): void {
   forgetConnectReturn();
 }
 
+/** Takes over the page the app before carried over this page load, once; see the top. */
+export function claimHandBack(): void {
+  if (handedBack === undefined) {
+    handedBack = takeCarriedHandBack();
+  }
+}
+
 /**
  * Whether `url` is the page a connect has just come back to, answered true once, as Angular's
  * `returnedTo`: a reload later on does not reopen anything.
  */
 export function returnedTo(url: string): boolean {
-  if (handedBack === undefined) {
-    handedBack = takeCarriedHandBack();
-  }
+  claimHandBack();
   if (handedBack !== url) {
     return false;
   }

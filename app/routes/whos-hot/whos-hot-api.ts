@@ -25,8 +25,12 @@ export const whosHotKeys = {
   players: ['whos-hot', 'players'] as const,
   /** No span yet is a key of its own, which nothing is fetched under. */
   splits: (span: GameSpan | undefined) => ['whos-hot', 'splits', span ?? null] as const,
-  /** No league to ask is a key of its own, which nothing is fetched under. */
-  rostered: (league: RosterLeague | null) => ['whos-hot', 'rostered', league] as const,
+  /**
+   * No league to ask is a key of its own, which nothing is fetched under. `syncedAt` is the sync
+   * the league came from, so a re-sync reads the rosters again.
+   */
+  rostered: (league: RosterLeague | null, syncedAt: string | null) =>
+    ['whos-hot', 'rostered', league, syncedAt] as const,
 };
 
 /**
@@ -61,10 +65,29 @@ export async function splits(span: GameSpan, signal?: AbortSignal): Promise<HotP
     lastGames: span.lastGames,
     limit: MAX_PLAYERS,
   };
+  // Angular's `forkJoin` lets go of the other request when one fails, which aborts it.
+  const both = new AbortController();
+  if (signal?.aborted) {
+    both.abort(signal.reason);
+  }
+  signal?.addEventListener('abort', () => both.abort(signal.reason), { once: true });
   const [skaters, goalies] = await Promise.all([
-    unwrap(api.GET('/api/v1/projection-model/splits/skaters', { params: { query }, signal })),
-    unwrap(api.GET('/api/v1/projection-model/splits/goalies', { params: { query }, signal })),
-  ]);
+    unwrap(
+      api.GET('/api/v1/projection-model/splits/skaters', {
+        params: { query },
+        signal: both.signal,
+      }),
+    ),
+    unwrap(
+      api.GET('/api/v1/projection-model/splits/goalies', {
+        params: { query },
+        signal: both.signal,
+      }),
+    ),
+  ]).catch((failure: unknown) => {
+    both.abort();
+    throw failure;
+  });
   return [
     ...(skaters as unknown as PlayerSplitResponse[]).map(toSkater),
     ...(goalies as unknown as PlayerSplitResponse[]).map(toGoalie),

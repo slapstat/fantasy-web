@@ -24,13 +24,13 @@ test("a column's sort re-sorts and paints the leaderboard", async ({ page }, tes
 
   const timings: number[] = [];
   for (let run = 0; run < WARM_UP + RUNS; run++) {
-    // Goals, then Hits: the two orders put different players on top.
-    const column = run % 2 === 0 ? 3 : 0;
-    const duration = await page.evaluate(async (index) => {
+    // Hits, then Goals: the two orders put different players on top.
+    const column = run % 2 === 0 ? 'Hits' : 'Goals';
+    const duration = await page.evaluate(async (label) => {
       const table = document.querySelector('app-hot-players-table table');
       const sorts = table?.querySelectorAll<HTMLButtonElement>('thead th.col-stat button.th-sort');
       const body = table?.querySelector('tbody');
-      const button = sorts?.[index];
+      const button = [...(sorts ?? [])].find((sort) => sort.textContent?.trim() === label);
       if (!button || !body) {
         throw new Error('No sortable column or table on the page');
       }

@@ -1,5 +1,6 @@
 /* src/app/draft-projection/projection-settings-section/toggle-switch/toggle-switch.css; `.host`
-   is the `<app-toggle-switch>` element (Angular's `:host`). */
+   is the `<app-toggle-switch>` element (Angular's `:host`). `.toggle-switch` is doubled: with its
+   attribute it kept its pill against the global `[role='switch']:focus-visible` radius. */
 
 .host {
   --toggle-width: 44px;
@@ -10,7 +11,7 @@
   --toggle-thumb-translate: 20px;
 }
 
-.toggle-switch {
+.toggle-switch.toggle-switch {
   flex-shrink: 0;
   width: var(--toggle-width, 44px);
   height: var(--toggle-height, 24px);

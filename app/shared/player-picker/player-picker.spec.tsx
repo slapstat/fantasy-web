@@ -138,6 +138,18 @@ describe('PlayerPicker', () => {
     ]);
   });
 
+  it('keeps the highlight on the picked list while only spaces are typed', () => {
+    const { type, key, options, pick } = setup();
+    pick([1, 2]);
+    type('');
+    key('ArrowDown');
+    expect(options()[1].classList).toContain('active');
+
+    type(' ');
+
+    expect(options()[1].classList).toContain('active');
+  });
+
   it('says so when nobody matches', () => {
     const { type, root, options } = setup();
     type('zzz');

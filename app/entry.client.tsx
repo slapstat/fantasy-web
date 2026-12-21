@@ -2,6 +2,7 @@ import { StrictMode, startTransition } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { HydratedRouter } from 'react-router/dom';
 import { features, session } from './app-services';
+import { claimHandBack } from './leagues/connect-return';
 import { dataRouter } from './coexistence/navigation-under-way';
 import { guardRouteModules, type RouteModule } from './coexistence/stale-build-guard';
 import { reportRouteError } from './reporting/route-errors';
@@ -41,6 +42,9 @@ globals.__reactRouterRouteModules = guardRouteModules(globals.__reactRouterRoute
 void session.restoreSession();
 startReporting();
 void features.load();
+// A page Angular's landing page handed back on a return from Yahoo, carried over this page load
+// for a few seconds: held from here on, as the carried toasts are (`notifications.ts`).
+claimHandBack();
 
 startTransition(() => {
   hydrateRoot(
