@@ -44,7 +44,8 @@ test('a page whose chunk is gone reloads once, then says so', async ({ page, con
     }
   });
 
-  await page.goto('/team-power-rankings');
+  // A page Angular serves, whose chunk the not-found page did not load.
+  await page.goto('/projections/new');
   await expect(
     page.getByText("Couldn't load that page. Please refresh and try again."),
   ).toBeVisible();
@@ -54,7 +55,7 @@ test('a page whose chunk is gone reloads once, then says so', async ({ page, con
   // left on `/`, with nothing drawn under the header and the message above.
   await expect(page).toHaveURL('/');
   expect(await mark(page)).toBe('1');
-  await expect(page.getByRole('heading', { name: 'Team Power Rankings' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'New projection' })).toHaveCount(0);
 
   await page.waitForTimeout(1_500);
   expect(loads).toBe(2);
@@ -64,7 +65,8 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
   page,
   context,
 }) => {
-  // A page Angular serves, with a link to another of its pages.
+  // A page Angular serves, with a link to another of its pages (the projection editor; Power
+  // Rankings, the header's, is React's since wave 6b).
   await loseChunksBeyond(page, context, '/draft');
   const heading = page.getByRole('heading', { name: 'Draft Mode', level: 1 });
   await expect(heading).toBeVisible();
@@ -75,7 +77,7 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
     }
   });
 
-  await page.getByRole('link', { name: 'Power Rankings' }).first().click();
+  await page.getByRole('link', { name: 'Create a new projection' }).click();
   await expect.poll(() => loads).toBe(1);
   // The address never moved, so the reload is of /draft, which loads: its navigation
   // completes and clears the mark, and a second click reloads again rather than saying anything.
@@ -83,7 +85,7 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
   await expect(heading).toBeVisible();
   expect(await mark(page)).toBeNull();
 
-  await page.getByRole('link', { name: 'Power Rankings' }).first().click();
+  await page.getByRole('link', { name: 'Create a new projection' }).click();
   await expect.poll(() => loads).toBe(2);
   await expect(page).toHaveURL('/draft');
 });

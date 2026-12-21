@@ -2,7 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectionData } from '../../src/app/api/models/projection-data';
 import { session } from '../app-services';
 import { signIn } from '../testing/session';
-import { adminGuard, authGuard, demoRedemptionGuard, whosHotEnabledGuard } from './guards';
+import { NO_FEATURES } from '../features/features';
+import { HttpError } from '../http/http-error';
+import {
+  adminGuard,
+  authGuard,
+  demoRedemptionGuard,
+  draftAnalysisEnabledGuard,
+  roleChangesEnabledGuard,
+  startBenchEnabledGuard,
+  whosHotEnabledGuard,
+} from './guards';
 
 /** The router on `window`, part way through a navigation `historyAction`, or still starting. */
 function navigating(historyAction: 'PUSH' | 'POP' | 'REPLACE' | null, hash = '') {
@@ -148,5 +158,37 @@ describe('whosHotEnabledGuard', () => {
       to: '/',
       replaces: true,
     });
+  });
+});
+
+// Angular's start-bench-enabled.guard.spec.ts and draft-analysis-enabled.guard.spec.ts, case for
+// case, and the same three for Role Changes' guard, which has no spec of its own in Angular.
+describe.each([
+  { name: 'roleChangesEnabledGuard', guard: roleChangesEnabledGuard, flag: 'roleChanges' },
+  { name: 'startBenchEnabledGuard', guard: startBenchEnabledGuard, flag: 'startBench' },
+  { name: 'draftAnalysisEnabledGuard', guard: draftAnalysisEnabledGuard, flag: 'draftAnalysis' },
+] as const)('$name', ({ guard, flag }) => {
+  it('lets the page open where the BFF serves it', async () => {
+    expect(await guard(() => Promise.resolve({ ...NO_FEATURES, [flag]: true }))).toBeNull();
+  });
+
+  it('sends a direct hit home where it is off', async () => {
+    navigating(null);
+
+    const thrown = await guard(() => Promise.resolve({ ...NO_FEATURES, [flag]: false })).catch(
+      (error: unknown) => error,
+    );
+
+    expect(turnedTo(thrown)).toEqual({ to: '/', replaces: true });
+  });
+
+  it('sends home when the features cannot be read', async () => {
+    navigating('PUSH');
+
+    const thrown = await guard(() => Promise.reject(new HttpError(0, '/api/v1/features'))).catch(
+      (error: unknown) => error,
+    );
+
+    expect(turnedTo(thrown)).toEqual({ to: '/', replaces: false });
   });
 });

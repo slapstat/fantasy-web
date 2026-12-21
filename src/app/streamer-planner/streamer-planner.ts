@@ -115,7 +115,6 @@ import {
   latestEnd,
   leadingDays,
   PLANNER_PRESETS,
-  PLANNER_TODAY,
   PlannerDay,
   plannerDays,
   PlannerPreset,
@@ -126,6 +125,7 @@ import {
   weekdayName,
   weekOf,
 } from './planner-schedule';
+import { PLANNER_TODAY } from './planner-today';
 import { TeamSchedulesComponent } from './team-schedules/team-schedules';
 
 export type { Stretch } from './planner-schedule';

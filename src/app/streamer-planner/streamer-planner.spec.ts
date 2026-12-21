@@ -29,7 +29,7 @@ import { YahooLeaguePicker } from '../shared/yahoo-league-picker';
 import { FreeAgentsTableComponent } from './free-agents-table/free-agents-table';
 import { RosterTableComponent } from './roster-table/roster-table';
 import { PLANNER_LAYOUT, PlannerLayout } from './planner-page-size';
-import { PLANNER_TODAY } from './planner-schedule';
+import { PLANNER_TODAY } from './planner-today';
 import { StreamerPlannerComponent } from './streamer-planner';
 
 const WEEKS: PlannerWeeksResponse = {

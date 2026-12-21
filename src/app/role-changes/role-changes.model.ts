@@ -9,6 +9,9 @@ export type RoleMeasure = 'ice' | 'powerPlay';
 
 export type RolePosition = 'all' | 'F' | 'D';
 
+/** The recent stretches offered: a week, a fortnight, a month of hockey. */
+export const RECENT_GAME_OPTIONS = [3, 5, 10] as const;
+
 /**
  * The smallest change worth a row. Below these a skater's ice swings with one blowout or one
  * penalty-filled night, and a list of everyone who moved by ten seconds hides the few who moved.
