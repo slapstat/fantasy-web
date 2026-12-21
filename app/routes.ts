@@ -22,6 +22,10 @@ export default [
     route('profile', 'routes/profile/profile.tsx'),
     route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
     route('premium', 'routes/premium/premium.tsx'),
+    route('team-power-rankings', 'routes/team-power-rankings/team-power-rankings.tsx'),
+    route('draft-analysis', 'routes/draft-analysis/draft-analysis.tsx'),
+    route('role-changes', 'routes/role-changes/role-changes.tsx'),
+    route('start-bench', 'routes/start-bench/start-bench.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.

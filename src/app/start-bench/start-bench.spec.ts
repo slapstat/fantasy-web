@@ -13,7 +13,7 @@ import { ChosenLeague, LeagueChoiceService } from '../services/league-choice.ser
 import { YahooConnectReturnService } from '../services/yahoo-connect-return.service';
 import { YahooService } from '../services/yahoo.service';
 import { YahooLeaguePicker } from '../shared/yahoo-league-picker';
-import { PLANNER_TODAY } from '../streamer-planner/planner-schedule';
+import { PLANNER_TODAY } from '../streamer-planner/planner-today';
 import { START_BENCH_DAYS_AHEAD, StartBenchComponent } from './start-bench';
 
 const LEAGUE: ChosenLeague = { platform: 'YAHOO', leagueId: '465.l.9', name: 'The Gordie Howes' };

@@ -2,10 +2,7 @@ import { Routes } from '@angular/router';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
 import { authGuard } from './guards/auth.guard';
-import { draftAnalysisEnabledGuard } from './guards/draft-analysis-enabled.guard';
-import { startBenchEnabledGuard } from './guards/start-bench-enabled.guard';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
-import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
@@ -74,19 +71,11 @@ export const routes: Routes = [
   },
   // A league drafted somewhere else, read rather than played: nothing is saved for it, so it has
   // no id of its own and a reload reads the league again.
-  {
-    path: 'team-power-rankings',
-    loadComponent: () =>
-      import('./team-power-rankings/team-power-rankings').then((m) => m.TeamPowerRankingsComponent),
-    canActivate: [authGuard],
-  },
+  // Team Power Rankings is React's now (app/routes/team-power-rankings), signed in as it was here.
+  servedByReact('team-power-rankings'),
   // A league's draft graded pick by pick. Served only where the BFF's DRAFT_ANALYSIS_ENABLED says so.
-  {
-    path: 'draft-analysis',
-    loadComponent: () =>
-      import('./draft-analysis/draft-analysis').then((m) => m.DraftAnalysisComponent),
-    canActivate: [authGuard, draftAnalysisEnabledGuard],
-  },
+  // React's now (app/routes/draft-analysis), behind the same two guards, in this order.
+  servedByReact('draft-analysis'),
   // The projections list is React's now (app/routes/projections), signed in as it was here.
   servedByReact('projections'),
   {
@@ -142,17 +131,11 @@ export const routes: Routes = [
   // The page Player Scout replaced: a bookmark or a link to it lands on it.
   { path: 'fa-scout', redirectTo: 'player-scout', pathMatch: 'full' },
   // Served only where the BFF's ROLE_CHANGES_ENABLED says so, and signed in like Who's Hot.
-  {
-    path: 'role-changes',
-    loadComponent: () => import('./role-changes/role-changes').then((m) => m.RoleChangesComponent),
-    canActivate: [authGuard, roleChangesEnabledGuard],
-  },
+  // React's now (app/routes/role-changes), behind the same two guards, in this order.
+  servedByReact('role-changes'),
   // Served only where the BFF's START_BENCH_ENABLED says so, and signed in like the planner.
-  {
-    path: 'start-bench',
-    loadComponent: () => import('./start-bench/start-bench').then((m) => m.StartBenchComponent),
-    canActivate: [authGuard, startBenchEnabledGuard],
-  },
+  // React's now (app/routes/start-bench), behind the same two guards, in this order.
+  servedByReact('start-bench'),
   // The admin page is React's now (app/routes/admin), its guard with it.
   servedByReact('admin'),
   // The privacy policy, the terms and the old refund policy address are React's pages now

@@ -1,7 +1,9 @@
 import { redirect, replace } from 'react-router';
 import { buildFlags } from '../features/build-flags';
 import { peekPendingProjection } from '../../src/app/services/pending-projection';
-import { session } from '../app-services';
+import { api, session } from '../app-services';
+import type { Features } from '../features/features';
+import { unwrap } from '../http/http-error';
 import { pendingFragment, replacesEntry } from '../coexistence/navigation-under-way';
 import { routerHref, routerUrl } from '../shared/link/router-href';
 
@@ -70,4 +72,48 @@ export function whosHotEnabledGuard(enabled: boolean = buildFlags.whosHotEnabled
     turnAway('/');
   }
   return null;
+}
+
+/** What GET /api/v1/features answers, asked afresh. */
+function readFeatures(): Promise<Features> {
+  return unwrap(api.GET('/api/v1/features'));
+}
+
+/**
+ * Angular's guards for the pages the BFF switches on and off (`roleChangesEnabledGuard`,
+ * `startBenchEnabledGuard`, `draftAnalysisEnabledGuard`): the page opens where the BFF says it
+ * serves it, and its address leads home where it does not, or where the answer cannot be read.
+ * Asked of the BFF on each navigation, as Angular's are, rather than read off the `features`
+ * store, whose answer may not have landed yet on a first navigation and is read once per page
+ * load: a failed read there would turn the page away until the next load.
+ */
+async function servedByTheBff(
+  flag: 'roleChanges' | 'startBench' | 'draftAnalysis',
+  read: () => Promise<Features>,
+): Promise<null> {
+  let served = false;
+  try {
+    served = (await read())[flag];
+  } catch {
+    // A failed read sends home too, as Angular's `catchError` does.
+  }
+  if (!served) {
+    turnAway('/');
+  }
+  return null;
+}
+
+/** Angular's `roleChangesEnabledGuard`: Role Changes, where the BFF's ROLE_CHANGES_ENABLED says. */
+export function roleChangesEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('roleChanges', read);
+}
+
+/** Angular's `startBenchEnabledGuard`: Start/Bench, where the BFF's START_BENCH_ENABLED says. */
+export function startBenchEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('startBench', read);
+}
+
+/** Angular's `draftAnalysisEnabledGuard`: Draft Analysis, where DRAFT_ANALYSIS_ENABLED says. */
+export function draftAnalysisEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('draftAnalysis', read);
 }
