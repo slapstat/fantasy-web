@@ -66,38 +66,77 @@ describe('LeagueSettingsMenuComponent', () => {
     expect(headings).toEqual(['League setup', 'Roster slots']);
   });
 
-  it('clamps league size and the goalie games minimum to their allowed range', () => {
-    const component = getFixture().point.componentInstance;
-    const inputEvent = (value: string) => ({ target: { value } }) as unknown as Event;
-
-    component.onLeagueSizeInput(inputEvent('99'));
-    expect(component.leagueSize()).toEqual(30);
-
-    component.onMinGoalieGamesInput(inputEvent('-5'));
-    expect(component.minGoalieGames()).toEqual(0);
-  });
-
-  it('writes nothing while what is typed is no number yet, and clamps a number as it is typed', () => {
-    const fixture = getFixture({ leagueSize: 12, minGoalieGames: 20 });
-    const component = fixture.point.componentInstance;
-    const type = (selector: string, text: string) => {
-      const field = ngMocks.find(selector).nativeElement as HTMLInputElement;
-      field.value = text;
-      field.dispatchEvent(new Event('input'));
-      fixture.detectChanges();
-      return field;
+  describe('a number typed into the size or the goalie minimum', () => {
+    const typing = (overrides: object = {}) => {
+      const fixture = getFixture({ leagueSize: 12, minGoalieGames: 20, ...overrides });
+      const field = (selector: string) => ngMocks.find(selector).nativeElement as HTMLInputElement;
+      const type = (selector: string, text: string) => {
+        field(selector).value = text;
+        field(selector).dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        return field(selector);
+      };
+      const leave = (selector: string, how: 'blur' | 'enter' = 'blur') => {
+        field(selector).dispatchEvent(
+          how === 'blur' ? new Event('blur') : new KeyboardEvent('keydown', { key: 'Enter' }),
+        );
+        fixture.detectChanges();
+        return field(selector);
+      };
+      return { component: fixture.point.componentInstance, type, leave };
     };
 
-    // A number field reports a "-" or "." typed first as no value at all, which is no size: it
-    // was read as 0, clamped to 2 and written over what was being typed.
-    expect(type('#league-size-input', '').value).toEqual('');
-    expect(component.leagueSize()).toEqual(12);
-    expect(type('#min-goalie-games-input', '').value).toEqual('');
-    expect(component.minGoalieGames()).toEqual(20);
+    it('writes nothing while what is typed is no number yet', () => {
+      const { component, type } = typing();
 
-    // A number is still clamped as it is typed: the "1" of 14 is held to 2 before the "4".
-    expect(type('#league-size-input', '1').value).toEqual('2');
-    expect(component.leagueSize()).toEqual(2);
+      // A number field reports a "-" or "." typed first as no value at all, which is no size: it
+      // was read as 0, clamped to 2 and written over what was being typed.
+      expect(type('#league-size-input', '').value).toEqual('');
+      expect(component.leagueSize()).toEqual(12);
+      expect(type('#min-goalie-games-input', '').value).toEqual('');
+      expect(component.minGoalieGames()).toEqual(20);
+    });
+
+    it('sets a size in range as typed, and keeps a number on its way to one as typed', () => {
+      const { component, type } = typing();
+
+      // The "1" of 14 is below the smallest league: it was held to 2 and written over the text,
+      // so the "4" that followed made 24.
+      expect(type('#league-size-input', '1').value).toEqual('1');
+      expect(component.leagueSize()).toEqual(12);
+      expect(type('#league-size-input', '14').value).toEqual('14');
+      expect(component.leagueSize()).toEqual(14);
+
+      // The "1" and "10" of 100 games are set as typed; the 100, past the season, waits.
+      type('#min-goalie-games-input', '10');
+      expect(component.minGoalieGames()).toEqual(10);
+      expect(type('#min-goalie-games-input', '100').value).toEqual('100');
+      expect(component.minGoalieGames()).toEqual(10);
+    });
+
+    it('holds what was typed to the range once the box is left, in the box as well', () => {
+      const { component, type, leave } = typing();
+
+      type('#league-size-input', '99');
+      expect(leave('#league-size-input').value).toEqual('30');
+      expect(component.leagueSize()).toEqual(30);
+
+      type('#league-size-input', '1');
+      expect(leave('#league-size-input', 'enter').value).toEqual('2');
+      expect(component.leagueSize()).toEqual(2);
+
+      type('#min-goalie-games-input', '-5');
+      expect(leave('#min-goalie-games-input').value).toEqual('0');
+      expect(component.minGoalieGames()).toEqual(0);
+    });
+
+    it('shows the size it holds again when the box is left with no number in it', () => {
+      const { component, type, leave } = typing();
+
+      type('#league-size-input', '');
+      expect(leave('#league-size-input').value).toEqual('12');
+      expect(component.leagueSize()).toEqual(12);
+    });
   });
 
   it("holds the league's size and roster once it is imported, and leaves the goalie minimum", () => {

@@ -1714,6 +1714,38 @@ describe('StreamerPlannerComponent', () => {
       expect(errorState).toBeDefined();
       expect(agents(container)).toHaveLength(0);
     });
+
+    // React's own: Angular's resource has no error once its params change, so going back to a
+    // league whose read failed reads it again. TanStack's error is held through a retry
+    // (`useHeldError`), and let go once another league is asked for, not only once it answered.
+    it('reads a failed league again, rather than show its old failure, on a return while another league is out', async () => {
+      const user = userEvent.setup();
+      mocks.freeAgents.mockRejectedValue(new Error('offline'));
+      const { container } = await render();
+      const failed = () =>
+        all(container, 'app-error-state').some(
+          (element) => words(element.querySelector('.state-title')) === "Couldn't load free agents",
+        );
+      expect(failed()).toBe(true);
+
+      // Another league: a read that has not answered yet.
+      mocks.freeAgents.mockReset().mockReturnValue(new Promise(() => undefined));
+      const leagueSelect = one(container, 'select[aria-labelledby="planner-league-label"]');
+      await user.selectOptions(leagueSelect, '465.l.2');
+      await flush();
+      expect(failed()).toBe(false);
+
+      // Back while it is still out: the first league is read again, and nothing has failed yet.
+      mocks.freeAgents.mockClear();
+      await user.selectOptions(leagueSelect, LEAGUE.leagueId);
+      await flush();
+
+      expect(mocks.freeAgents).toHaveBeenCalledWith(
+        expect.objectContaining({ leagueId: LEAGUE.leagueId }),
+        expect.anything(),
+      );
+      expect(failed()).toBe(false);
+    });
   });
 
   /**

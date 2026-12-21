@@ -1,5 +1,8 @@
 import { Component, input, model } from '@angular/core';
 import { RosterSlots } from '../../api/models/roster-slots';
+import { settleWholeField, typedWhole, WholeRange } from '../whole-number-field';
+
+const SLOT_COUNT: WholeRange = { min: 0, max: 50 };
 
 /**
  * Editable grid of roster slot counts per position. Two-way bound via `rosterSlots`.
@@ -31,11 +34,27 @@ export class RosterSlotsEditorComponent {
     { key: 'g', label: 'G' },
   ];
 
+  /** A count as it is typed: set once it is one the box can keep, held to 0..50 when left. */
   onRosterSlotInput(position: keyof RosterSlots, event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
-      const clamped = Math.min(50, Math.max(0, Math.round(parsed)));
-      this.rosterSlots.update((slots) => ({ ...slots, [position]: clamped }));
+    const count = typedWhole((event.target as HTMLInputElement).value, SLOT_COUNT);
+    if (count !== null) {
+      this.setCount(position, count);
+    }
+  }
+
+  /** A count's box left, by a blur or by the Enter that closes the menu it may sit in. */
+  onRosterSlotLeave(position: keyof RosterSlots, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const count = settleWholeField(field, SLOT_COUNT, this.rosterSlots()[position]);
+    if (count !== null) {
+      this.setCount(position, count);
+    }
+  }
+
+  /** A new count, and only a new one: a box left as it was changes no roster. */
+  private setCount(position: keyof RosterSlots, count: number): void {
+    if (this.rosterSlots()[position] !== count) {
+      this.rosterSlots.update((slots) => ({ ...slots, [position]: count }));
     }
   }
 }

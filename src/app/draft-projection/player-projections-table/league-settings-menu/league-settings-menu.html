@@ -25,6 +25,8 @@
           [value]="leagueSize()"
           [disabled]="locked()"
           (input)="onLeagueSizeInput($event)"
+          (blur)="onLeagueSizeLeave($event)"
+          (keydown.enter)="onLeagueSizeLeave($event)"
         />
         <span class="field-unit">teams</span>
       </span>
@@ -46,6 +48,8 @@
       [max]="FULL_SEASON_GAMES"
       [value]="minGoalieGames()"
       (input)="onMinGoalieGamesInput($event)"
+      (blur)="onMinGoalieGamesLeave($event)"
+      (keydown.enter)="onMinGoalieGamesLeave($event)"
     />
   </div>
 
