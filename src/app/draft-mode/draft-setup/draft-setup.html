@@ -116,6 +116,7 @@
           [max]="FULL_SEASON_GAMES"
           [value]="editableLeague().minGoalieGames"
           (input)="onMinGoalieGamesInput($event)"
+          (blur)="onMinGoalieGamesLeave($event)"
         />
       </div>
     }

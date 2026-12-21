@@ -1,0 +1,7 @@
+/* The inline `styles` of src/app/draft-mode/player-position-chips/player-position-chips.ts; `.host`
+   is the `<app-player-position-chips>` element (Angular's `:host`). */
+
+.host {
+  display: inline-flex;
+  flex-shrink: 0;
+}

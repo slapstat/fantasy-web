@@ -100,18 +100,13 @@ import {
   unfollowableReason,
 } from './league-draft-follow';
 import { CdkScrollable } from '@angular/cdk/scrolling';
+import { TierStripEntry } from './tier-strip';
 
 const DEFAULT_PAGE_SIZE = 50;
 const FOLLOW_POLL_MS = 5000;
 
-/** One position's line in the tier strip: the best tier left there, and how much of it. */
-export interface TierStripEntry {
-  readonly position: TierPosition;
-  readonly tier: number;
-  readonly remaining: number;
-  /** Whether the roster still has a slot this position could fill. */
-  readonly needed: boolean;
-}
+// Free of Angular, so React's board reads the same shape (app/routes/draft-mode).
+export type { TierStripEntry } from './tier-strip';
 
 const UNFOLLOWABLE_NOTICE: Record<UnfollowableReason, string> = {
   auction: "Draft Mode can't follow an auction draft.",

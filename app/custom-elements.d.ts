@@ -110,6 +110,14 @@ declare module 'react' {
       'app-full-season-dialog': CustomElement;
       'app-offseason-data-notice': CustomElement;
       'app-player-pool-notice': CustomElement;
+      'app-draft-mode': CustomElement;
+      'app-draft-setup': CustomElement;
+      'app-draft-available-panel': CustomElement;
+      'app-draft-picks-panel': CustomElement;
+      'app-draft-roster-panel': CustomElement;
+      'app-player-avatar': CustomElement;
+      'app-player-position-chips': CustomElement;
+      'app-sync-warning-dialog': CustomElement;
     }
   }
 }

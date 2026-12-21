@@ -1,0 +1,467 @@
+/* src/app/draft-mode/draft-setup/draft-setup.css; `.host` is the `<app-draft-setup>` element
+   (Angular's `:host`). The drag classes at the end are CDK's names, which the drag code here puts
+   on the same elements CDK did: `cdk-drop-list-dragging` on the list while a team is dragged,
+   `cdk-drag-placeholder` on the team's own row (CDK's clone of it) and `cdk-drag-preview` on the
+   copy that follows the pointer. */
+
+/* The page's popup is the card; this fills it, so a phone's full-screen popup keeps the actions at
+   its foot. */
+.host {
+  display: flex;
+  flex-direction: column;
+}
+
+.draft-setup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+/* Angular's `.draft-setup h2`, which its encapsulation kept to this template's own heading. As a
+   module rule it would reach the headings of the dialogs drawn inside the settings too (the sync
+   warning, the league import's platform switch), so it names the one child it meant. */
+.draft-setup > h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 1.1rem;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.setup-hint {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* Three sections, each under its own heading with a hairline between them: the league, how it
+   scores, and the teams and roster the league may set itself. */
+.setup-section {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.setup-section--last {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.setup-section--last .setup-field:last-child {
+  margin-bottom: var(--space-4);
+}
+
+.setup-field {
+  margin-bottom: var(--space-4);
+}
+
+.setup-note {
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+/* Under the pair of fields it is about, and clear of the roster below it. */
+.setup-pair + .field-error {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+}
+
+/* A box of its own: the fields' own margin is the gap above it, where a line of text tucks in. */
+.setup-pair + .order-notice {
+  margin: 0 0 var(--space-4);
+}
+
+/* Syncing picks is a mode of the whole draft, so it gets a row of its own under the league it
+   follows rather than a place among the buttons. */
+.sync-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.sync-row--on {
+  border-color: var(--color-primary);
+  background: var(--color-surface-alt);
+}
+
+.sync-row app-toggle-switch {
+  --toggle-width: 34px;
+  --toggle-height: 20px;
+  --toggle-border-radius: 10px;
+  --toggle-thumb-size: 14px;
+  --toggle-thumb-translate: 14px;
+  display: inline-flex;
+  flex: none;
+}
+
+.sync-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sync-title {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+/* The switch is there to say the setting does not apply here, so it reads as greyed out. */
+.sync-row--unavailable .sync-title {
+  color: var(--color-text-muted);
+}
+
+.sync-unavailable {
+  margin-left: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.sync-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.sync-status app-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* A warning says so by its icon as much as its colour. */
+.sync-status--warn {
+  color: var(--color-warning-text);
+}
+
+/* Why the fields under it cannot be changed, said once for all three. */
+.locked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.locked-note app-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.setup-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.setup-weights {
+  margin-top: var(--space-3);
+}
+
+.setup-goalie-min {
+  margin-top: var(--space-4);
+}
+
+/* Drawn as the scoring weights it stands in for are: no wider than two digits and the stepper
+   need, with an edge that shows against the card and the same ring in focus. */
+.games-input {
+  box-sizing: border-box;
+  width: 4.5rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.games-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+.setup-sublabel {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.setup-label {
+  display: block;
+  margin-top: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-subtle);
+  margin-bottom: var(--space-2);
+}
+
+.setup-select {
+  min-width: 5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.name-input {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+/* One ring for every field in the form, in place of the outline a dropdown gets by default. A
+   dropdown marked invalid keeps its red edge inside the ring. */
+.setup-select:focus,
+.name-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+.setup-select:disabled {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+
+.setup-select.invalid {
+  border-color: var(--color-error);
+}
+
+.field-error {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+/* A sublabel with a tip beside it: the two on one line, the tip's icon centred on the text. */
+.setup-sublabel--tip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Every team in its draft order: its seat, its name, the user's marker and a handle to move it. */
+.team-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  background: var(--color-surface);
+}
+
+.team-pos {
+  flex: none;
+  width: 1.4rem;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.team-name {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.team-name:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+/* The user's own team stands out by its edge and weight, and says "You" in words beside it. */
+.team-row--mine .team-name {
+  font-weight: var(--weight-semibold);
+  border-color: var(--color-primary);
+}
+
+/* A league's team, shown while the league owns it: read as the locked dropdowns above it are. */
+.team-name--locked {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-color: var(--color-border);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+}
+
+.team-badge {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.team-badge--mine {
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  background: var(--color-surface-hover);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+}
+
+/* The user's seat is the team marked "You": every row offers it, faint until pressed, and the one
+   pressed reads as the badge the user's team carried. */
+.team-you {
+  flex: none;
+  min-height: 1.75rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px dashed var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.team-you:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.team-you--on,
+.team-you--on:hover {
+  border: 1px solid transparent;
+  background: var(--color-surface-hover);
+  color: var(--color-primary);
+  cursor: default;
+}
+
+/* Once a seat is pressed the other buttons step back: still there to move it, no longer asking. */
+.team-list--marked .team-you:not(.team-you--on) {
+  opacity: 0.5;
+}
+
+.team-list--marked .team-you:not(.team-you--on):hover,
+.team-list--marked .team-you:not(.team-you--on):focus-visible {
+  opacity: 1;
+}
+
+.order-hint {
+  margin: 0 0 var(--space-2);
+}
+
+/* A button, so it is reached by Tab and moves its team by the arrow keys; big enough for a thumb. */
+.drag-handle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:hover {
+  color: var(--color-primary);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+/* The ring is the site's own focus ring; the grip darkens with it. */
+.drag-handle:focus-visible {
+  color: var(--color-primary);
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+/* Angular's `.cdk-drag-animating` (the preview gliding into its place on a drop, 200ms on the same
+   curve) is the drop animation's own timing in draft-setup.tsx (`DROP_ANIMATION`): dnd-kit animates
+   the preview itself rather than reading a class's transition. */
+
+/* Angular's `.team-list.cdk-drop-list-dragging .team-row:not(.cdk-drag-placeholder)` (the other
+   rows sliding out of the dragged one's way, 200ms on the same curve) is written on each row beside
+   its offset (`SLIDE` in draft-setup.tsx). As a rule on the list it let a drop slide the rows back
+   out of place: React clears the offsets and the list's class in one commit, but moving the row
+   that holds the focused handle makes Chrome restyle the page between the two, while the rule
+   still applies. */
+
+/* CDK's own stylesheet, which Angular's page loads with the drag: neither copy of a dragged row
+   answers the pointer, so nothing in them hovers or takes a press while the team is moved. */
+.cdk-drag-placeholder *,
+.cdk-drag-preview * {
+  pointer-events: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The form is longer than a small screen, so Start stays in reach at the popup's foot. */
+.setup-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: auto calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}

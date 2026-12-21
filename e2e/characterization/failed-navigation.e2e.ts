@@ -1,5 +1,4 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { PROJECTION_IDS } from '../mock-bff/fixtures/projections.ts';
 import { expect, test } from '../support/mock.ts';
 
 /**
@@ -15,9 +14,6 @@ import { expect, test } from '../support/mock.ts';
 const FAILED = "Couldn't open that page. Please try again.";
 
 test.use({ signedInAs: 'user' });
-
-/** The projection editor, on a board of the reader's own. */
-const EDITOR = `/projections/${PROJECTION_IDS.own}`;
 
 /** Breaks every script `visit` did not load, from now on. */
 async function breakChunksBeyond(
@@ -57,24 +53,28 @@ function countLoads(page: Page): () => number {
   return () => loads;
 }
 
-test('Angular: a link to a page that fails says so and stays where it was', async ({
-  page,
-  context,
-}) => {
-  // A page Angular serves, with a link to another of its pages: the projection editor's to Draft
-  // Mode. (Power Rankings, the header's, is React's since wave 6b, and the draft picker, which
-  // linked to the new-projection page, since wave 11a.)
-  await breakChunksBeyond(page, context, EDITOR);
-  const draftMode = page.locator('a.draft-mode-link');
-  await expect(draftMode).toBeVisible();
-  const loads = countLoads(page);
+test.describe('signed out', () => {
+  // What stays Angular's once Draft Mode and the editor are React's: the landing page and the
+  // not-found page, whose one link goes to the other. Signed out, so `/` stays the landing page.
+  test.use({ signedInAs: null });
 
-  await draftMode.click();
+  test('Angular: a link to a page that fails says so and stays where it was', async ({
+    page,
+    context,
+  }) => {
+    await breakChunksBeyond(page, context, '/no-such-page');
+    const heading = page.getByRole('heading', { name: 'Page not found' });
+    const home = page.getByRole('link', { name: 'Go to the home page' });
+    await expect(home).toBeVisible();
+    const loads = countLoads(page);
 
-  await expect(page.getByText(FAILED)).toBeVisible();
-  await expect(page).toHaveURL(EDITOR);
-  await expect(draftMode).toBeVisible();
-  expect(loads()).toBe(0);
+    await home.click();
+
+    await expect(page.getByText(FAILED)).toBeVisible();
+    await expect(page).toHaveURL('/no-such-page');
+    await expect(heading).toBeVisible();
+    expect(loads()).toBe(0);
+  });
 });
 
 test('React: a link to a page that fails says so, stays where it was, and tries again', async ({

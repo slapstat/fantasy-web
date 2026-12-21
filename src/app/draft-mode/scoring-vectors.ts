@@ -1,7 +1,7 @@
 import { RosterSlots } from '../api/models/roster-slots';
 import { Projection, ScoringType, StatWeights } from '../models/projection.model';
 import { ScoringStatKey } from '../models/stat-key.model';
-import { ProjectionRankingService } from '../services/projection-ranking.service';
+import { ProjectionRanking } from '../services/projection-ranking';
 import { DEFAULT_DECIMAL_SETTINGS } from '../draft-projection/projection-settings-section/model';
 import { readableDecimalSettings } from '../draft-projection/projection-settings-section/model-decimals';
 import {
@@ -383,7 +383,7 @@ function toProjection(player: ScoringVectorPlayer): Projection {
 /** Scores a case exactly as the app scores a draft board. */
 export function runScoringVectorCase(
   testCase: ScoringVectorCase,
-  ranking: ProjectionRankingService,
+  ranking: ProjectionRanking,
 ): ScoringVectorExpectation {
   const projections = testCase.pool.map(toProjection);
   const input = {

@@ -75,6 +75,23 @@ export async function updateProjection(
 }
 
 /**
+ * Angular's `startDraft`, whose comment says why only the draft's own league and setup are sent:
+ * the server copies the board's rows, and without a `name` takes the board's.
+ */
+export async function startDraft(
+  boardId: string,
+  data: ProjectionData,
+  name?: string,
+): Promise<ProjectionResponse> {
+  return await unwrap(
+    api.POST('/api/v1/projections/{id}/drafts', {
+      params: { path: { id: boardId } },
+      body: { data, name } as unknown as { data: never },
+    }),
+  );
+}
+
+/**
  * Angular's `renameProjection`: renames a board or a draft without sending the board. `derived` is
  * false for a name the user typed, which the server refuses with 409 where another row holds it.
  */
