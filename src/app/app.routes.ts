@@ -84,12 +84,8 @@ export const routes: Routes = [
     redirectTo: 'draft/new/board/:board',
     pathMatch: 'full',
   },
-  {
-    path: 'projections/:id',
-    loadComponent: () =>
-      import('./draft-projection/draft-projection').then((m) => m.DraftProjectionComponent),
-    canActivate: [authGuard],
-  },
+  // The projection editor is React's now (app/routes/draft-projection), signed in as it was here.
+  servedByReact('projections/:id'),
   // Public and unguarded on purpose: a share link has to open for someone who has never signed
   // in — that is the whole point of it. nginx serves crawlers an Open Graph document for this
   // path instead, so a posted link unfurls as the projection rather than the site.

@@ -10,17 +10,32 @@ export { FINISH_BEFORE_LEAVING_MS };
  * Loads a path of this site as a page of its own, for nginx to hand to the app that owns it. The
  * origin in front keeps the address on this site whatever the path looks like. A token so a spec
  * can stand in for the browser.
+ *
+ * A navigation that carries a state for the page it opens (`router.navigate(…, { state })`, the
+ * editor's rename after a copy) has the entry added with that state on it, where React Router reads
+ * a location's state (`history.state.usr`), and the document reloaded there: a page load starts
+ * the entry afresh, with none.
  */
-export const LEAVE_FOR_REACT = new InjectionToken<(path: string, replace: boolean) => void>(
-  'LEAVE_FOR_REACT',
-  {
-    providedIn: 'root',
+export const LEAVE_FOR_REACT = new InjectionToken<
+  (path: string, replace: boolean, state?: Record<string, unknown>) => void
+>('LEAVE_FOR_REACT', {
+  providedIn: 'root',
+  factory: () => (path, replace, state) => {
+    if (state) {
+      const entry = { usr: state };
+      if (replace) {
+        history.replaceState(entry, '', location.origin + path);
+      } else {
+        history.pushState(entry, '', location.origin + path);
+      }
+      location.reload();
+      return;
+    }
     // Back to this page restores it as it was: the navigation that left was cancelled before it
     // changed anything, so there is nothing to put right.
-    factory: () => (path, replace) =>
-      leaveFor(location.origin + path, () => undefined, window, { replace }),
+    leaveFor(location.origin + path, () => undefined, window, { replace });
   },
-);
+});
 
 /**
  * A document's path as the router's segments spell it: without matrix parameters (`;x=1`), which
@@ -107,7 +122,7 @@ export class BeforeLeavingForReact {
  * taken elsewhere in the meantime leaves nothing behind. The toasts on screen go along, as a
  * navigation within the app keeps them: the editor that cannot find a board says so on its way
  * to the list. So does the page a Yahoo connect came back to, which opens its import dialog
- * again (Who's Hot).
+ * again (Who's Hot), and the state the navigation hands the page it opens.
  */
 const leaveForReact: CanActivateFn = (_route, state) => {
   const router = inject(Router);
@@ -120,7 +135,12 @@ const leaveForReact: CanActivateFn = (_route, state) => {
     if (router.currentNavigation() === navigation) {
       notifications.carryOver();
       connectReturn.carryOver();
-      leave(state.url, replace);
+      const carried = navigation?.extras.state;
+      if (carried && Object.keys(carried).length) {
+        leave(state.url, replace, carried);
+      } else {
+        leave(state.url, replace);
+      }
     }
     return false;
   };

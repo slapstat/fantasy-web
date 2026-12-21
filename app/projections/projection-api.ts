@@ -3,6 +3,7 @@ import type { ProjectionResponse } from '../../src/app/api/models/projection-res
 import type { ProjectionSummaryResponse } from '../../src/app/api/models/projection-summary-response';
 import type { CreateProjectionRequest } from '../../src/app/api/models/create-projection-request';
 import type { ShareLinkResponse } from '../../src/app/api/models/share-link-response';
+import type { UpdateProjectionRequest } from '../../src/app/api/models/update-projection-request';
 import type { SharedPlayer } from '../../src/app/api/models/shared-player';
 import type { Player } from '../../src/app/models/player.model';
 import {
@@ -56,6 +57,18 @@ export async function createProjection(
 ): Promise<ProjectionResponse> {
   return await unwrap(
     api.POST('/api/v1/projections', {
+      body: request as unknown as { name: string; data: never },
+    }),
+  );
+}
+
+export async function updateProjection(
+  id: string,
+  request: UpdateProjectionRequest,
+): Promise<ProjectionResponse> {
+  return await unwrap(
+    api.PUT('/api/v1/projections/{id}', {
+      params: { path: { id } },
       body: request as unknown as { name: string; data: never },
     }),
   );

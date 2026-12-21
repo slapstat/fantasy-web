@@ -1,0 +1,158 @@
+/* src/app/draft-projection/draft-projection.css, rule for rule. It has no `:host` rule, so
+   `<app-draft-projection>` carries no class. */
+
+.draft-projection {
+  max-width: var(--page-width-wide);
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #0f3460;
+  margin: 0 0 0.4rem;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.page-header-row h1 {
+  margin: 0;
+}
+
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* Under the title rather than beside it: it explains the two things missing from that row (the
+   rename and Share), and on a phone a second line there would push the buttons off the fold. */
+.follow-note {
+  margin: var(--space-2) 0 0;
+  max-width: 60ch;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.draft-mode-link {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: #7a8baa;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #0f3460;
+}
+
+.projection-title {
+  display: inline-block;
+}
+
+.rename-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+/* Always drawn, quietly. It used to appear on hover, which told a mouse the name could be
+   changed and told a phone nothing at all — there is no hover to reveal it with, so on a touch
+   screen the affordance did not exist. Muted enough not to compete with the heading it sits
+   beside, and it darkens on hover and focus. */
+.rename-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  color: #b8c2d6;
+  transition: color 0.2s;
+}
+
+.rename-trigger:hover .rename-icon,
+.rename-trigger:focus-visible .rename-icon {
+  color: var(--color-accent);
+}
+
+.rename-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+}
+
+.rename-input {
+  flex: 1;
+  max-width: 28rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #0f3460;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid #b8cbe8;
+  border-radius: 8px;
+  outline: none;
+}
+
+.rename-input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+.rename-error {
+  margin: 0 0 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--color-error);
+}
+
+@media (max-width: 640px) {
+  .draft-projection {
+    padding: 1rem;
+  }
+
+  .page-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .rename-input {
+    font-size: 1.2rem;
+  }
+
+  /* Three buttons do not fit a phone's width in one row, and a row that cannot shrink pushes the
+     last of them, Draft mode, off the screen. */
+  .page-header-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+}

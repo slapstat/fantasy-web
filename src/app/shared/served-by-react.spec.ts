@@ -68,6 +68,14 @@ describe('servedByReact', () => {
     expect(leave).toHaveBeenCalledWith('/drafts/abc-123', false);
   });
 
+  it('hands the page it opens the state the navigation carried', async () => {
+    await onAngularPage();
+
+    await router.navigate(['/drafts', 'abc-123'], { state: { renameOnOpen: true } });
+
+    expect(leave).toHaveBeenCalledWith('/drafts/abc-123', false, { renameOnOpen: true });
+  });
+
   it('replaces this page in the history when the navigation was to replace it', async () => {
     await onAngularPage();
 

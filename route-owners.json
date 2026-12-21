@@ -11,7 +11,7 @@
   "/projections": "react",
   "/projections/new": "react",
   "/projections/:board/draft": "angular",
-  "/projections/:id": "angular",
+  "/projections/:id": "react",
   "/s/:token": "angular",
   "/whos-hot": "react",
   "/streamer-planner": "react",
