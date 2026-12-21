@@ -123,7 +123,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (Player Scout's reading of the BFF's answers, which `player-scout.service.ts` re-exports), and
   took Angular out of `streamer-planner/planner-schedule.ts` (its `PLANNER_TODAY` token is now
   `planner-today.ts`) and out of the stat-name imports of `planner-free-agents.ts` and
-  `draft-mode/league-projection.ts`.
+  `draft-mode/league-projection.ts`. Wave 11a added `services/offered-presets.ts`, the presets a page may
+  offer (`FeatureService.offeredPresets` and `RestOfSeasonService.offeredPresets` wrap it; React's
+  `useRestOfSeason` in `app/projections/rest-of-season.ts` reads it over the runtime flags and the
+  season's status, under the key Team Power Rankings reads too).
 - **Moving a route.** Set its owner in `route-owners.json` to `react`, put `servedByReact(path)`
   (`src/app/shared/served-by-react.ts`) in place of its Angular route, and add its page to
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
@@ -265,10 +268,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
   TanStack clears a query's error as soon as one with no data fetches again: a page whose error
   state has a retry holds the error until the answer lands (`useHeldError`,
-  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. Player
-  Scout's copy (`routes/player-scout/held-error.ts`) also lets the error go as soon as other
-  params are asked, as a resource whose params change has none; the older copies keep it until
-  the read is over. A query key
+  `shared/held-error.ts`), or "Try again" swaps the message for a spinner. It lets the error go
+  as soon as other params are asked, as a resource whose params change has none, so going back
+  to failed params before the other read answers reads them again. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
   changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
@@ -306,6 +308,16 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   the typed one in the box, as in Angular; a controlled input would snap it back. A
   `linkedSignal`, or a `model` the component also sets itself, is `useLinkedState(value, source)`
   (`app/shared/linked-state.ts`): state that resets when its source changes.
+- **A linked value picked by hand in the press that moved its source.** `useLinkedState`'s setter
+  keeps the deps it held, so a press that sets the source and then the value (the draft picker's
+  follow sets the kind, then the board) has the value worked out again at the next render, and
+  the pick dropped; Angular's linked signal takes in the source's change before the set. The
+  draft picker's `selection` (`routes/draft-start/use-draft-start.ts`) holds `deps: null` after a
+  pick by hand and takes in the deps at the next render instead (wave 11a).
+- **A resource's `reload()`** does nothing while a read is still out, where TanStack's `refetch()`
+  drops that read for a new one: the draft picker reloads with `refetch({ cancelRefetch: false })`.
+  Its `update` is `cancelQueries` then `setQueryData`, which drops a read under way as Angular's
+  does (wave 11a).
 - **A league's table and a league's field.** `LeagueProjectionTable`
   (`app/shared/league-projection-table/`) is Draft Mode's league table, which Team Power Rankings
   draws (wave 6b) and the draft summary will; `LeagueField` (`app/shared/league-field/`) is the
@@ -397,7 +409,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
-| 11 | Draft (on React by June) | `/draft` `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
+| 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | in review (#1318) |
+| 11b | Draft Mode (on React by June) | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | |
 | 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
 | 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
 
@@ -409,7 +422,7 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 |---|---|---|---|---|
 | `/` | 12 | `LandingComponent` (`landing/landing.ts`) with `NEW_LANDING_ENABLED`, else `ClassicLandingComponent` (`landing/classic-landing/`) | `landingRedirectGuard` | `?yahoo=confirm#link=<code>` claims a Yahoo link, `&account=service` through the admin API; `?yahoo=error&reason=`; a signed-in reader goes to `/home`, an admin's Yahoo outcome to `/admin`, a remembered page back to it. Prerendered, indexable |
 | `/home` | 5b | `HomeComponent` | `authGuard`, `demoRedemptionGuard` (a landing-demo edit waiting → `/projections`) | `?yahoo=connected` or `?yahoo=error&reason=` from the landing guard, read by nothing |
-| `/draft` | 11 | `DraftStartComponent` | `authGuard` | `?start=` |
+| `/draft` | 11a | `DraftStartComponent` | `authGuard` | `?start=` (one value only: a repeated `start` names no preset) |
 | `/draft/new/preset/:preset` | 11 | `DraftModeComponent` | `authGuard` | |
 | `/draft/new/board/:board` | 11 | `DraftModeComponent` | `authGuard` | |
 | `/drafts/:id` | 11 | `DraftModeComponent` | `authGuard` | |
@@ -763,17 +776,39 @@ one is a PR of its own that updates this list.
 - A league the account no longer lists, remembered from an earlier visit, is read once
   (settings, free agents, the team) before the league list drops it, and can show "Couldn't load"
   for that moment (read from the code, not reproduced).
-- A weight is written back as soon as what is typed changes it. A first key that reads as no
-  number ("-", ".") is a weight of 0, written over the field before the next key: "-2" typed over
-  goals against's -1 ends at +2, ".5" over 4.5 at 5, and "4," put in at once (pasted) shows "4".
-  Typed a key at a time, "4,5" reads as 4.5. *Visible, in production today.* League size does the
-  same with its clamp: "14" typed over 12 is 24 (the "1" is held to 2 before the "4").
+- A weight is written back as soon as what is typed is a number that changes it: "4," put in at
+  once (pasted) shows "4"; typed a key at a time, "4,5" reads as 4.5. Text that is no number yet
+  ("-", ".", "-0", an emptied box) is held and writes nothing, in both apps (`typedNumber`,
+  `src/app/shared/decimal-input.ts`): until then it was read as 0 and written back, so "-2" typed
+  over goals against's -1 ended at +2. A weight left half-typed goes back to the stored one.
+  League setup's size and goalie minimum, the roster slots and a column's decimals set a whole
+  number in range as it is typed and keep anything else as typed (a number past either end, a
+  fraction) until the box is left, by a blur or by the Enter that closes its menu: then it is
+  rounded, held to the range and written into the box, and an emptied box shows the stored value
+  again, in both apps (`src/app/shared/whole-number-field.ts`). Until then each key was clamped:
+  "14" typed over a league size of 12 ended at 24, the "1" held to 2 before the "4".
 - Pressing the league type already pressed hands back a new settings object. The columns menu's
   tabs are `role="tab"` without arrow keys or a tab panel, and any tab pressed, the open one
   included, clears its search. The fields' ids are fixed (`league-size-input`, `weight-<stat>`),
   so two of one piece on a page would share them. A synced league named `""` locks the menu with
   no "Imported from" line and a note that reads "Set by .". The way back from Yahoo is spent by
   the settings controls even where they offer no import (the planner's demo).
+
+**The draft picker** (wave 11a)
+
+- A rename or a follow made while the list is still being read again reads nothing more: the read
+  under way stands (Angular's `reload()` does nothing while one is out), so a second rename shows
+  its old name until the next read, and a board just followed can be missing from the list, Start
+  then on the first followed board.
+- A discard that answers while the list is being read again keeps the list from before the read,
+  less its row: a name that read would have brought waits for the next one. One draft is
+  "Discarding" at a time: the first of two overlapping discards to answer clears the other row's
+  strip, and the kebab stays live on a row being discarded.
+- A rename strip hides a discard question asked for the same draft, which shows, and takes the
+  focus, once the strip goes. The rename error stays on screen while the name is typed again.
+- `DRAFT_LEAGUE_SYNC_ENABLED` is the BFF's switch alone: the page reads no flag of it. The
+  `restOfSeasonPreset` and `aiProjection` flags and the season's status decide the presets;
+  characterization `draft-start.e2e.ts` pins each off.
 
 **Rendering**
 
@@ -1070,10 +1105,31 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
   icon in the team schedules' heading is the tip's, not the page's.
 - The free agents' re-sort: [Baselines](#baselines).
-- The planner holds a failed read's error with Player Scout's `useHeldError`
-  (`routes/player-scout/held-error.ts`), which lets it go as soon as other params are asked for:
+- The planner holds a failed read's error with the shared `useHeldError`
+  (`shared/held-error.ts`), which lets it go as soon as other params are asked for:
   going back to a failed league or nights before the other read answers shows the new read, as
   Angular's resource does.
+
+**Wave 11a: `/draft`**
+
+- A discard that answers while the list is in its error state, or being tried again after one,
+  shows the last list read less the row. Angular's `update` reads the resource's value, which
+  throws in the error state (reported, the page left on the error) and is the empty default while
+  the retry runs (an empty page, the retry dropped). Only a rename whose re-read fails while a
+  delete is still out gets there.
+- A retry after a failed first load draws its spinner a timer tick after the press, where Angular
+  drew it in the same check: TanStack tells its observers on a timer.
+- The season's status is read once for the app under the key Team Power Rankings reads
+  (`app/projections/rest-of-season.ts`), a failure kept, as Angular's root `RestOfSeasonService`.
+- White space and text nodes as in wave 5b: the edge spaces are kept where they show (the draft's
+  and a board's meta line, "No projections yet. " before its link, "Create a new projection"),
+  dropped inside flex buttons and the Premium badge. The module doubles `.draft-open` and `.kind`
+  for their corners, which `button:focus-visible` in `styles.css` would otherwise round smaller
+  on focus.
+- The page's links to Draft Mode, the editor and the new-projection page are page loads into
+  Angular until waves 10a and 11b. Characterization `failed-navigation.e2e.ts` and
+  `stale-build.e2e.ts` needed an Angular page linking to another one and used this page's
+  "Create a new projection": they now use the editor's Draft Mode link, which 10a or 11b moves on.
 
 ## Baselines
 
@@ -1242,6 +1298,11 @@ it the list of the 42 chunks the page imports. `/streamer-planner` loads 670.09 
 shows, against Angular's 741.93 (its initial total and the page's chunk). `/draft-analysis` has
 21.71 kB left and `/admin` 22.02 kB. Counted on disk, as before #1314, both would have ended over,
 by 1.77 and 1.46 kB.
+
+**After wave 11a**, the same build: React Router's manifest went from 34.47 to 36.56 kB on disk,
+3.44 kB gzipped, counted as 11.55 kB. `/draft` loads 525.77 kB before it shows, against Angular's
+556.44 (its initial total and the page's 53.35 kB chunk). `/draft-analysis` has 21.16 kB left and
+`/admin` 21.46 kB.
 
 **The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
 (`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's

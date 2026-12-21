@@ -95,6 +95,40 @@ describe('StatWeightsEditor', () => {
     expect(weights()?.goals).toEqual(4.5);
   });
 
+  describe('text that is no number yet', () => {
+    it.each([
+      // Goals against's -1: the "-" alone was a weight of 0, and the "2" after it made +2.
+      ['ga', '-2', -2],
+      ['ga', '-0.5', -0.5],
+      // Goals' 4.5: the "." alone was 0, and the "5" after it made 5.
+      ['goals', '.5', 0.5],
+    ] as const)(
+      'writes nothing for it: %s typed as "%s" ends at %s',
+      async (stat, text, weight) => {
+        const { container, onStatWeightsChange } = draw([stat]);
+        const field = container.querySelector<HTMLInputElement>(`#weight-${stat}`)!;
+
+        // Focus selects the weight, so the typing replaces it.
+        await userEvent.type(field, text);
+
+        const said = onStatWeightsChange.mock.calls.map(([weights]) => weights[stat]);
+        expect(said).not.toContain(0);
+        expect(said.at(-1)).toEqual(weight);
+        expect(field.value).toEqual(`${weight}`);
+      },
+    );
+
+    it('holds a lone minus in the field and keeps the weight that is stored', async () => {
+      const { container, onStatWeightsChange } = draw(['ga']);
+      const field = container.querySelector<HTMLInputElement>('#weight-ga')!;
+
+      await userEvent.type(field, '-');
+
+      expect(field.value).toEqual('-');
+      expect(onStatWeightsChange).not.toHaveBeenCalled();
+    });
+  });
+
   it('steps a weight on the arrow keys', async () => {
     const { container, weights } = draw(['goals'], {
       statWeights: { ...DEFAULT_STAT_WEIGHTS, goals: 2 },

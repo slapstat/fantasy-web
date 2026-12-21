@@ -162,13 +162,25 @@ describe('ProjectionsTableHeaderComponent', () => {
       expect(component.decimalSettings().gp).toEqual(2);
     });
 
-    it('should cap the decimal value to MAX_DECIMAL_SETTING', () => {
+    it('keeps decimals past MAX_DECIMAL_SETTING as typed, and caps them once the box is left', () => {
       const component = getComponent({
         decimalSettings: { gp: 0 } as Record<DecimalStatKey, number>,
       });
       const event = { target: { value: '5' } } as unknown as Event;
       component.onDecimalInput('gp', event);
+      expect(component.decimalSettings().gp).toEqual(0);
+
+      component.onDecimalLeave('gp', event);
       expect(component.decimalSettings().gp).toEqual(3);
+      expect((event.target as HTMLInputElement).value).toEqual('3');
+    });
+
+    it('writes nothing for a "-" typed first, which a number field reports as no value', () => {
+      const component = getComponent({
+        decimalSettings: { gp: 2 } as Record<DecimalStatKey, number>,
+      });
+      component.onDecimalInput('gp', { target: { value: '' } } as unknown as Event);
+      expect(component.decimalSettings().gp).toEqual(2);
     });
   });
 
@@ -298,6 +310,39 @@ describe('ProjectionsTableHeaderComponent', () => {
       input.value = '5.5';
       input.dispatchEvent(new Event('input'));
       expect(component.statWeights().goals).toEqual(5.5);
+    });
+
+    it.each([
+      // Goals' 4.5: a "-" or "." typed first was a weight of 0, written back before the next key.
+      ['-2', -2],
+      ['-0.5', -0.5],
+      ['.5', 0.5],
+    ])('writes nothing for text that is no number yet: "%s" ends at %s', (text, weight) => {
+      const fixture = getFixture({
+        scoringType: 'points',
+        activeColumns: {
+          scoring: new Set<ScoringStatKey>(['goals']),
+          utility: new Set<SkaterUtilityStatKey>(['gp']),
+        },
+      });
+      const component = ngMocks.find(
+        fixture.debugElement,
+        ProjectionsTableHeaderComponent,
+      ).componentInstance;
+      const input = ngMocks.find('.weight-row input').nativeElement as HTMLInputElement;
+      const said: number[] = [];
+
+      // Typed over the selected weight, a key at a time, the page checked after each.
+      [...text].forEach((key, index) => {
+        input.value = index === 0 ? key : input.value + key;
+        input.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        said.push(component.statWeights().goals);
+      });
+
+      expect(said).not.toContain(0);
+      expect(said.at(-1)).toEqual(weight);
+      expect(input.value).toEqual(`${weight}`);
     });
   });
 
@@ -520,6 +565,30 @@ describe('ProjectionsTableHeaderComponent', () => {
         .querySelector('.cdk-overlay-container #menu-decimals-goals')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
+      expect(document.querySelector('.cdk-overlay-container .column-menu')).toBeNull();
+    });
+
+    it('sets decimals typed past the most a column shows to that most on the Enter that closes the menu', () => {
+      const fixture = getFixture({ columnControls: true });
+
+      const goalsMenu = ngMocks
+        .findAll('.th-menu')
+        .find((trigger) => trigger.nativeElement.getAttribute('aria-label')?.includes('Goals'))!;
+      goalsMenu.nativeElement.dispatchEvent(new Event('click', { bubbles: true }));
+      const field = document.querySelector<HTMLInputElement>(
+        '.cdk-overlay-container #menu-decimals-goals',
+      )!;
+      field.value = '5';
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      // Kept as typed: a 3 written over it would leave the box reading "3" before Enter.
+      expect(field.value).toEqual('5');
+
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(ngMocks.findInstance(ProjectionsTableHeaderComponent).decimalSettings().goals).toEqual(
+        3,
+      );
       expect(document.querySelector('.cdk-overlay-container .column-menu')).toBeNull();
     });
 

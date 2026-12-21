@@ -1,7 +1,7 @@
 {
   "/": "angular",
   "/home": "react",
-  "/draft": "angular",
+  "/draft": "react",
   "/draft/new/preset/:preset": "angular",
   "/draft/new/board/:board": "angular",
   "/drafts/:id": "angular",

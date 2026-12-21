@@ -11,6 +11,7 @@ import {
   MAX_DECIMAL_SETTING,
   takesDecimals,
 } from '../../projection-settings-section/model-decimals';
+import { WholeRange } from '../../../shared/whole-number-field';
 
 /**
  * What the projection tables' header decides, free of any framework: Angular's
@@ -67,7 +68,5 @@ export function isDecimalColumn(statKey: StatKey): statKey is DecimalStatKey {
   return hasSetting && takesDecimals(statKey as DecimalStatKey);
 }
 
-/** The decimals a column's field asks for, kept between none and the most a column may show. */
-export function decimalsFromInput(raw: string): number {
-  return Math.max(0, Math.min(MAX_DECIMAL_SETTING, Number(raw)));
-}
+/** The decimals a column's field takes: from none to the most a column may show. */
+export const DECIMALS_RANGE: WholeRange = { min: 0, max: MAX_DECIMAL_SETTING };

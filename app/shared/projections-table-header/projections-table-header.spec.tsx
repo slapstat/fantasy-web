@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -213,12 +214,26 @@ describe('ProjectionsTableHeader', () => {
       expect(props.onDecimalSettingsChange).toHaveBeenCalledWith({ gp: 2, goals: 0 });
     });
 
-    it('should cap the decimal value to MAX_DECIMAL_SETTING', async () => {
+    it('keeps decimals past MAX_DECIMAL_SETTING as typed, and caps them once the box is left', async () => {
       const decimalSettings = { gp: 0 } as Record<DecimalStatKey, number>;
       const { container, props } = draw({ columnControls: true, decimalSettings });
       await openMenu(container, 'GP');
-      fireEvent.input(document.querySelector('#menu-decimals-gp')!, { target: { value: '5' } });
+      const field = document.querySelector<HTMLInputElement>('#menu-decimals-gp')!;
+      fireEvent.input(field, { target: { value: '5' } });
+      expect(props.onDecimalSettingsChange).not.toHaveBeenCalled();
+      expect(field.value).toEqual('5');
+
+      fireEvent.blur(field);
       expect(props.onDecimalSettingsChange).toHaveBeenCalledWith({ gp: 3 });
+      expect(field.value).toEqual('3');
+    });
+
+    it('writes nothing for a "-" typed first, which a number field reports as no value', async () => {
+      const decimalSettings = { gp: 2 } as Record<DecimalStatKey, number>;
+      const { container, props } = draw({ columnControls: true, decimalSettings });
+      await openMenu(container, 'GP');
+      fireEvent.input(document.querySelector('#menu-decimals-gp')!, { target: { value: '' } });
+      expect(props.onDecimalSettingsChange).not.toHaveBeenCalled();
     });
   });
 
@@ -313,6 +328,56 @@ describe('ProjectionsTableHeader', () => {
       const input = container.querySelector<HTMLInputElement>('.weight-row input')!;
       fireEvent.input(input, { target: { value: '5.5' } });
       expect(props.onStatWeightsChange).toHaveBeenCalledWith({ ...mockStatWeights, goals: 5.5 });
+    });
+
+    /** The page's side of Angular's `[(statWeights)]`: it holds each weight said, and draws it. */
+    function WeightsHost({
+      props,
+      said,
+    }: {
+      readonly props: ProjectionsTableHeaderProps;
+      readonly said: number[];
+    }) {
+      const [statWeights, setStatWeights] = useState(props.statWeights);
+      return (
+        <table>
+          <ProjectionsTableHeader
+            {...props}
+            statWeights={statWeights}
+            onStatWeightsChange={(weights) => {
+              said.push(weights.goals);
+              setStatWeights(weights);
+            }}
+          />
+        </table>
+      );
+    }
+
+    it.each([
+      // Goals' 4.5: a "-" or "." typed first was a weight of 0, written back before the next key.
+      ['-2', -2],
+      ['-0.5', -0.5],
+      ['.5', 0.5],
+    ])('writes nothing for text that is no number yet: "%s" ends at %s', async (text, weight) => {
+      // Only for its props: the weights have to be held by a page for the field to be written.
+      const { props, unmount } = draw({
+        scoringType: 'points',
+        activeColumns: columns(['goals'], ['gp']),
+      });
+      unmount();
+      const said: number[] = [];
+      const { container } = render(<WeightsHost props={props} said={said} />);
+      const input = container.querySelector<HTMLInputElement>('.weight-row input')!;
+
+      // Typed over the weight, selected, a key at a time.
+      await userEvent.type(input, text, {
+        initialSelectionStart: 0,
+        initialSelectionEnd: input.value.length,
+      });
+
+      expect(said).not.toContain(0);
+      expect(said.at(-1)).toEqual(weight);
+      expect(input.value).toEqual(`${weight}`);
     });
   });
 
@@ -512,6 +577,24 @@ describe('ProjectionsTableHeader', () => {
         key: 'Enter',
       });
 
+      await waitFor(() => expect(document.querySelector('.column-menu')).toBeNull());
+    });
+
+    it('sets decimals typed past the most a column shows to that most on the Enter that closes the menu', async () => {
+      const decimalSettings = { ...DEFAULT_DECIMAL_SETTINGS, goals: 0 };
+      const { container, props } = draw({ columnControls: true, decimalSettings });
+
+      await openMenu(container, 'Goals');
+      const field = document.querySelector<HTMLInputElement>('.column-menu #menu-decimals-goals')!;
+      fireEvent.input(field, { target: { value: '5' } });
+      // Kept as typed: a 3 written over it would leave the box reading "3" before Enter.
+      expect(field.value).toEqual('5');
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      expect(props.onDecimalSettingsChange).toHaveBeenLastCalledWith({
+        ...decimalSettings,
+        goals: 3,
+      });
       await waitFor(() => expect(document.querySelector('.column-menu')).toBeNull());
     });
 

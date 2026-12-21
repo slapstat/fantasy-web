@@ -49,7 +49,7 @@ import { TeamLogo } from '../../shared/team-logo/team-logo';
 import { Tooltip } from '../../shared/tooltip/tooltip';
 import { useYahooLeaguePicker, YahooLeaguePickerProvider } from '../../shared/yahoo-league-picker';
 import type { Route } from './+types/start-bench';
-import { useHeldError } from './held-error';
+import { useHeldError } from '../../shared/held-error';
 import {
   startBenchKeys,
   startBenchMyTeam,

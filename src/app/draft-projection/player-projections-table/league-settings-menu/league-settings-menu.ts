@@ -4,12 +4,16 @@ import { RosterSlotsEditorComponent } from '../../../shared/roster-slots-editor/
 import { RosterSlots } from '../../../api/models/roster-slots';
 import { ScoringType } from '../../../models/projection.model';
 import { IconComponent } from '../../../shared/icon/icon';
+import { settleWholeField, typedWhole, WholeRange } from '../../../shared/whole-number-field';
 import {
   DEFAULT_LEAGUE_SIZE,
   DEFAULT_MIN_GOALIE_GAMES,
   DEFAULT_ROSTER_SLOTS,
   FULL_SEASON_GAMES,
 } from '../../projection-defaults';
+
+const LEAGUE_SIZE: WholeRange = { min: 2, max: 30 };
+const GOALIE_GAMES: WholeRange = { min: 0, max: FULL_SEASON_GAMES };
 
 /**
  * Facts about the league itself: how big it is, what it rosters, and where those answers were
@@ -46,20 +50,41 @@ export class LeagueSettingsMenuComponent {
   readonly rosterSlots = model<RosterSlots>(DEFAULT_ROSTER_SLOTS);
   readonly minGoalieGames = model<number>(DEFAULT_MIN_GOALIE_GAMES);
 
+  /** A size as it is typed: set once it is one the box can keep, held to the range when left. */
   onLeagueSizeInput(event: Event): void {
     if (this.locked()) {
       return;
     }
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
-      this.leagueSize.set(Math.min(30, Math.max(2, Math.round(parsed))));
+    const size = typedWhole((event.target as HTMLInputElement).value, LEAGUE_SIZE);
+    if (size !== null) {
+      this.leagueSize.set(size);
+    }
+  }
+
+  /** The size box left, by a blur or by the Enter that closes the menu. */
+  onLeagueSizeLeave(event: Event): void {
+    if (this.locked()) {
+      return;
+    }
+    const field = event.target as HTMLInputElement;
+    const size = settleWholeField(field, LEAGUE_SIZE, this.leagueSize());
+    if (size !== null) {
+      this.leagueSize.set(size);
     }
   }
 
   onMinGoalieGamesInput(event: Event): void {
-    const parsed = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(parsed)) {
-      this.minGoalieGames.set(Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed))));
+    const games = typedWhole((event.target as HTMLInputElement).value, GOALIE_GAMES);
+    if (games !== null) {
+      this.minGoalieGames.set(games);
+    }
+  }
+
+  onMinGoalieGamesLeave(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const games = settleWholeField(field, GOALIE_GAMES, this.minGoalieGames());
+    if (games !== null) {
+      this.minGoalieGames.set(games);
     }
   }
 

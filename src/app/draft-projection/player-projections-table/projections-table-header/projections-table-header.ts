@@ -24,11 +24,12 @@ import {
 } from '../../projection-settings-section/model';
 import { MAX_DECIMAL_SETTING } from '../../projection-settings-section/model-decimals';
 import { StatInfoService } from '../../../services/stat-info.service';
-import { parseDecimalInput, steppedDecimalInput } from '../../../shared/decimal-input';
+import { steppedDecimalInput, typedNumber } from '../../../shared/decimal-input';
+import { settleWholeField, typedWhole } from '../../../shared/whole-number-field';
 import { IconComponent, type IconName } from '../../../shared/icon/icon';
 import {
   WEIGHT_STEP,
-  decimalsFromInput,
+  DECIMALS_RANGE,
   isDecimalColumn,
   isUtilityColumn,
   sortIndicatorFor,
@@ -152,14 +153,36 @@ export class ProjectionsTableHeaderComponent {
     return sortIndicatorFor(column, this.sortColumn(), this.sortDirection());
   }
 
+  /** Decimals as they are typed: set once the box can keep them, held to the range when left. */
   onDecimalInput(statKey: DecimalStatKey, event: Event): void {
-    const decimals = decimalsFromInput((event.target as HTMLInputElement).value);
-    this.decimalSettings.update((settings) => ({ ...settings, [statKey]: decimals }));
+    const decimals = typedWhole((event.target as HTMLInputElement).value, DECIMALS_RANGE);
+    if (decimals !== null) {
+      this.setDecimals(statKey, decimals);
+    }
+  }
+
+  /** The decimals box left, by a blur or by the Enter that closes the column menu. */
+  onDecimalLeave(statKey: DecimalStatKey, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const decimals = settleWholeField(field, DECIMALS_RANGE, this.decimalSettings()[statKey]);
+    if (decimals !== null) {
+      this.setDecimals(statKey, decimals);
+    }
+  }
+
+  /** New decimals, and only new ones: a box left as it was changes no setting. */
+  private setDecimals(statKey: DecimalStatKey, decimals: number): void {
+    if (this.decimalSettings()[statKey] !== decimals) {
+      this.decimalSettings.update((settings) => ({ ...settings, [statKey]: decimals }));
+    }
   }
 
   onWeightInput(statKey: ScoringStatKey, event: Event): void {
-    const weight = parseDecimalInput((event.target as HTMLInputElement).value);
-    this.setWeight(statKey, weight);
+    // Text that is no number yet stays as typed: a weight set for it would be written over it.
+    const weight = typedNumber((event.target as HTMLInputElement).value);
+    if (weight !== null) {
+      this.setWeight(statKey, weight);
+    }
   }
 
   onWeightKeydown(statKey: ScoringStatKey, event: KeyboardEvent): void {

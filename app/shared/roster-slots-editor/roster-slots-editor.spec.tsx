@@ -31,17 +31,34 @@ describe('RosterSlotsEditor', () => {
   const typeInto = (field: HTMLInputElement, value: string) =>
     fireEvent.input(field, { target: { value } });
 
-  it('updates a single roster slot and clamps it to 0..50', () => {
+  it('updates a single roster slot as it is typed', () => {
     const { container, slots } = draw();
 
     typeInto(fieldOf(container, 'D'), '6');
     expect(slots().d).toEqual(6);
     expect(slots().c).toEqual(2);
+  });
 
-    typeInto(fieldOf(container, 'BN'), '99');
+  it('keeps a count past 50 as typed, and holds it to 0..50 once its box is left', () => {
+    const { container, slots } = draw();
+    const bench = fieldOf(container, 'BN');
+
+    // The "6" of 60 is set as typed; the 60 waits, where it was held to 50 over the text.
+    typeInto(bench, '6');
+    expect(slots().bn).toEqual(6);
+    typeInto(bench, '60');
+    expect(bench.value).toEqual('60');
+    expect(slots().bn).toEqual(6);
+
+    fireEvent.blur(bench);
     expect(slots().bn).toEqual(50);
-    // The clamp is written back into the field, as Angular's `[value]` writes the changed count.
-    expect(fieldOf(container, 'BN').value).toEqual('50');
+    // The count is written back into the field, as Angular's `[value]` writes the changed count.
+    expect(bench.value).toEqual('50');
+
+    typeInto(bench, '-3');
+    fireEvent.keyDown(bench, { key: 'Enter' });
+    expect(slots().bn).toEqual(0);
+    expect(bench.value).toEqual('0');
   });
 
   it('ignores non-numeric input', () => {
@@ -58,6 +75,14 @@ describe('RosterSlotsEditor', () => {
     expect(slots().c).toEqual(2);
   });
 
+  it('writes nothing for a "-" typed first, which a number field reports as no value', () => {
+    const { container, onRosterSlotsChange } = draw();
+
+    typeInto(fieldOf(container, 'C'), '');
+
+    expect(onRosterSlotsChange).not.toHaveBeenCalled();
+  });
+
   it('renders a slot input per position, the wing and forward flex after the named forwards', () => {
     const { container } = draw();
 
@@ -72,10 +97,10 @@ describe('RosterSlotsEditor', () => {
     const { container, slots } = draw();
 
     typeInto(fieldOf(container, 'F'), '9');
-    typeInto(fieldOf(container, 'W'), '-3');
+    typeInto(fieldOf(container, 'W'), '3');
 
     expect(slots().f).toEqual(9);
-    expect(slots().w).toEqual(0);
+    expect(slots().w).toEqual(3);
   });
 
   // Beyond Angular's spec: the `[value]` and `[disabled]` bindings the template carries.
