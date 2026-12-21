@@ -80,15 +80,20 @@ function readFeatures(): Promise<Features> {
 }
 
 /**
- * Angular's `playerScoutEnabledGuard`: Player Scout opens where the BFF says it serves it
- * (PLAYER_SCOUT_ENABLED and the AI projection), and its address leads home where it does not, or
- * where the answer cannot be read. Asked of the BFF on each navigation, as Angular's is, rather
- * than read off the `features` store, whose answer may not have landed yet on a first navigation.
+ * Angular's guards for the pages the BFF switches on and off (`roleChangesEnabledGuard`,
+ * `startBenchEnabledGuard`, `draftAnalysisEnabledGuard`, `playerScoutEnabledGuard`): the page opens where the BFF says it
+ * serves it, and its address leads home where it does not, or where the answer cannot be read.
+ * Asked of the BFF on each navigation, as Angular's are, rather than read off the `features`
+ * store, whose answer may not have landed yet on a first navigation and is read once per page
+ * load: a failed read there would turn the page away until the next load.
  */
-export async function playerScoutEnabledGuard(read = readFeatures): Promise<null> {
+async function servedByTheBff(
+  flag: 'roleChanges' | 'startBench' | 'draftAnalysis' | 'playerScout',
+  read: () => Promise<Features>,
+): Promise<null> {
   let served = false;
   try {
-    served = (await read()).playerScout;
+    served = (await read())[flag];
   } catch {
     // A failed read sends home too, as Angular's `catchError` does.
   }
@@ -96,4 +101,27 @@ export async function playerScoutEnabledGuard(read = readFeatures): Promise<null
     turnAway('/');
   }
   return null;
+}
+
+/** Angular's `roleChangesEnabledGuard`: Role Changes, where the BFF's ROLE_CHANGES_ENABLED says. */
+export function roleChangesEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('roleChanges', read);
+}
+
+/** Angular's `startBenchEnabledGuard`: Start/Bench, where the BFF's START_BENCH_ENABLED says. */
+export function startBenchEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('startBench', read);
+}
+
+/** Angular's `draftAnalysisEnabledGuard`: Draft Analysis, where DRAFT_ANALYSIS_ENABLED says. */
+export function draftAnalysisEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('draftAnalysis', read);
+}
+
+/**
+ * Angular's `playerScoutEnabledGuard`: Player Scout, where the BFF says it serves it
+ * (PLAYER_SCOUT_ENABLED and the AI projection).
+ */
+export function playerScoutEnabledGuard(read = readFeatures): Promise<null> {
+  return servedByTheBff('playerScout', read);
 }

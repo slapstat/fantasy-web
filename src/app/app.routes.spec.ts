@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Route } from '@angular/router';
 import { routes } from './app.routes';
-import { authGuard } from './guards/auth.guard';
 import { isServedByReact } from './shared/served-by-react';
-import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
 
 describe('routes', () => {
   const routeFor = (path: string): Route => routes.find((route) => route.path === path)!;
@@ -71,7 +69,9 @@ describe('routes', () => {
   });
 
   it('serves Role Changes signed in and only where the BFF switches it on', () => {
-    expect(routeFor('role-changes').canActivate).toEqual([authGuard, roleChangesEnabledGuard]);
+    // Role Changes is React's now, and its loader runs both guards in this order:
+    // app/routes/role-changes/role-changes-loader.spec.ts holds that.
+    expect(isServedByReact(routeFor('role-changes'))).toBe(true);
   });
 
   it('catches an unknown address instead of letting the router throw', () => {

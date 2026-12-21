@@ -1,9 +1,5 @@
 /* src/app/streamer-planner/league-field/league-field.css; `.host` is the `<app-league-field>`
-   element (Angular's `:host`, which that stylesheet styles only when inline), and
-   `:host(.league-field--inline)` is `.host.league-field--inline`. No class is doubled: the one
-   global rule on these elements, `select:focus-visible`, still loses its outline to
-   `.field-select:focus-visible`, and the `border-radius` it then outweighs `.field-select` with is
-   the same `--radius-sm`. */
+   element (Angular's `:host`), and `:host(.x)` is `.host.x`. */
 
 /* The same field as the others in the report settings: a small label over the control. The
    platform tabs sit between the two, as they sit over the league on Team Power Rankings. */

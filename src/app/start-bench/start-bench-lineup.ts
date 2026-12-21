@@ -7,6 +7,9 @@ import { nhlTeamKey } from '../models/nhl-team';
 import { TeamPlayer } from '../services/player-scout.service';
 import { labelledSeats, LabelledSeat } from '../streamer-planner/planner-lineup';
 
+/** How far ahead a day may be picked: a month, the BFF's longest stretch for the schedule. */
+export const START_BENCH_DAYS_AHEAD = 30;
+
 /**
  * The chance of dressing from which a skater the platform has cleared, but who still sits parked
  * on injured reserve, plays tonight: Bedard on 2026-10-13, back but still on IR+. Below it he is a

@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectionData } from '../../src/app/api/models/projection-data';
 import { session } from '../app-services';
-import { NO_FEATURES } from '../features/features';
 import { signIn } from '../testing/session';
+import { NO_FEATURES } from '../features/features';
+import { HttpError } from '../http/http-error';
 import {
   adminGuard,
   authGuard,
   demoRedemptionGuard,
+  draftAnalysisEnabledGuard,
   playerScoutEnabledGuard,
+  roleChangesEnabledGuard,
+  startBenchEnabledGuard,
   whosHotEnabledGuard,
 } from './guards';
 
@@ -158,43 +162,36 @@ describe('whosHotEnabledGuard', () => {
   });
 });
 
-/** What a guard that answers later threw, awaited. */
-async function rejectionOf(run: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await run();
-  } catch (thrown) {
-    return thrown;
-  }
-  throw new Error('nothing was thrown');
-}
-
-// Angular's player-scout-enabled.guard.spec.ts, case for case.
-describe('playerScoutEnabledGuard', () => {
-  const answering = (playerScout: boolean) => () =>
-    Promise.resolve({ ...NO_FEATURES, playerScout });
-
-  it('lets the page open where the BFF serves Player Scout', async () => {
-    expect(await playerScoutEnabledGuard(answering(true))).toBeNull();
+// Angular's start-bench-enabled.guard.spec.ts, draft-analysis-enabled.guard.spec.ts and
+// player-scout-enabled.guard.spec.ts, case for case, and the same three for Role Changes' guard,
+// which has no spec of its own in Angular.
+describe.each([
+  { name: 'roleChangesEnabledGuard', guard: roleChangesEnabledGuard, flag: 'roleChanges' },
+  { name: 'startBenchEnabledGuard', guard: startBenchEnabledGuard, flag: 'startBench' },
+  { name: 'draftAnalysisEnabledGuard', guard: draftAnalysisEnabledGuard, flag: 'draftAnalysis' },
+  { name: 'playerScoutEnabledGuard', guard: playerScoutEnabledGuard, flag: 'playerScout' },
+] as const)('$name', ({ guard, flag }) => {
+  it('lets the page open where the BFF serves it', async () => {
+    expect(await guard(() => Promise.resolve({ ...NO_FEATURES, [flag]: true }))).toBeNull();
   });
 
   it('sends a direct hit home where it is off', async () => {
     navigating(null);
 
-    expect(turnedTo(await rejectionOf(() => playerScoutEnabledGuard(answering(false))))).toEqual({
-      to: '/',
-      replaces: true,
-    });
+    const thrown = await guard(() => Promise.resolve({ ...NO_FEATURES, [flag]: false })).catch(
+      (error: unknown) => error,
+    );
+
+    expect(turnedTo(thrown)).toEqual({ to: '/', replaces: true });
   });
 
   it('sends home when the features cannot be read', async () => {
     navigating('PUSH');
 
-    expect(
-      turnedTo(
-        await rejectionOf(() =>
-          playerScoutEnabledGuard(() => Promise.reject(new Error('offline'))),
-        ),
-      ),
-    ).toEqual({ to: '/', replaces: false });
+    const thrown = await guard(() => Promise.reject(new HttpError(0, '/api/v1/features'))).catch(
+      (error: unknown) => error,
+    );
+
+    expect(turnedTo(thrown)).toEqual({ to: '/', replaces: false });
   });
 });

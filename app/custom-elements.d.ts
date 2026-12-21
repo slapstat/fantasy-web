@@ -54,6 +54,12 @@ declare module 'react' {
       'app-yahoo-mark': CustomElement;
       'app-admin': CustomElement;
       'app-admin-premium': CustomElement;
+      'app-role-changes': CustomElement;
+      'app-team-power-rankings': CustomElement;
+      'app-league-projection-table': CustomElement;
+      'app-start-bench': CustomElement;
+      'app-draft-analysis': CustomElement;
+      'app-league-field': CustomElement;
       'app-feedback': CustomElement;
       'app-whos-hot': CustomElement;
       'app-game-range-selector': CustomElement;
@@ -81,7 +87,6 @@ declare module 'react' {
       'app-rank-floor': CustomElement;
       'app-drop-chip': CustomElement;
       'app-lens-switch': CustomElement;
-      'app-league-field': CustomElement;
     }
   }
 }

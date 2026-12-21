@@ -15,13 +15,14 @@ import {
   formatShareChange,
   lineLabel,
   rankRoleChanges,
+  RECENT_GAME_OPTIONS,
   RoleDirection,
   RoleMeasure,
   RolePosition,
 } from './role-changes.model';
 
-/** The recent stretches offered: a week, a fortnight, a month of hockey. */
-export const RECENT_GAME_OPTIONS = [3, 5, 10] as const;
+// Kept in the model, which React's page imports too; re-exported here, where it was.
+export { RECENT_GAME_OPTIONS } from './role-changes.model';
 
 /**
  * Role Changes: skaters whose job at their club just changed, read off their ice. Each skater's

@@ -1039,7 +1039,7 @@ describe('PlayerScoutComponent', () => {
     expect(page().rosterAll).toBe(true);
 
     // Another league, then this one again: each is read afresh, nobody picked, the roster folded.
-    act(() => mocks.leagueField.current!.onPlatformChange('espn'));
+    act(() => mocks.leagueField.current!.onPlatformChange!('espn'));
     act(() =>
       mocks.leagueField.current!.onEspnLeagueChange!({
         platform: 'ESPN',
@@ -1049,7 +1049,7 @@ describe('PlayerScoutComponent', () => {
     );
     await flush();
     expect(page().league?.leagueId).toBe('77');
-    act(() => mocks.leagueField.current!.onPlatformChange('yahoo'));
+    act(() => mocks.leagueField.current!.onPlatformChange!('yahoo'));
     await flush();
 
     expect(page().league?.leagueId).toBe('465.l.9');

@@ -1,0 +1,618 @@
+/* src/app/draft-mode/league-projection-table/league-projection-table.css, as it is, but for four
+   doubled rules, each of which says why. Angular put its attribute on every part of each selector
+   here, so a rule of more parts gained more weight than one of fewer; a CSS Module adds none, and
+   where that would hand a pair of rules matching the same element to the other one, the rule
+   Angular let win is doubled. Every selector here already starts at one of this table's own
+   classes, so nothing needs hanging off the host. */
+
+.lp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.lp-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The help tip sits tight against the switch it explains, a wider gap away from the breakdown
+   switch, so it reads as Team share / All games' own and wraps with them on a phone. */
+.lp-basis {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lp-modes {
+  display: inline-flex;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+}
+
+.lp-mode {
+  appearance: none;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    background var(--transition);
+}
+
+/* The corners again, the class twice: `.lp-mode[_ngcontent-…]` weighed two, and with one they
+   would lose to `button:focus-visible` in styles.css whenever a tab has the focus. */
+.lp-mode.lp-mode {
+  border-radius: var(--radius-pill);
+}
+
+.lp-mode.active {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.lp-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  background: var(--color-surface);
+}
+
+.lp-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  font-size: var(--text-sm);
+}
+
+.lp-table th,
+.lp-table td {
+  padding: 0.5rem 0.65rem;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.lp-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Doubled: Angular's attribute on each of its three parts outweighed `.lp-table .col-rank`,
+   `.lp-table .col-team` and `.lp-table .col-total` below, so the pinned headers keep the header's
+   muted colour and weight. Bare, those two-class rules would win. */
+.lp-table.lp-table thead th {
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+
+.lp-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.lp-table th.sortable:hover {
+  color: var(--color-text);
+}
+
+/* Includes `thead` so it outranks `.lp-table thead th` (two type selectors) — otherwise the
+   default header colour/background wins the specificity tie and the sorted header looks unchanged.
+   Doubled: `.sorted` beat the hovered `th.sortable:hover` with Angular's attribute on `thead`, and
+   must still beat it, and the doubled header rule above, here. */
+.lp-table thead th.sorted.sorted {
+  color: var(--color-primary);
+  background: var(--color-surface-hover);
+}
+
+/* Every body cell is opaque: three of the columns are pinned, and the rest scroll beneath them. */
+.lp-table tbody td {
+  background: var(--color-surface);
+}
+
+/* The column the table is ordered by is a band of wash from the header down. It was a pair of
+   accent rails, which every row had to carry for the frame to hold: one row without the cell (the
+   show-all row, once) and the frame was visibly broken. A wash has no edge to break, and leaves
+   the heat as the only thing on the table drawn in a strong colour. */
+.lp-table tbody td.sorted {
+  background: var(--color-surface-alt);
+}
+
+/* Skater stats and goalie stats are different players' columns; one rule between them says where
+   a goalie's row starts counting. */
+.lp-table .group-start {
+  border-left: 1px solid var(--color-border);
+}
+
+.sort-arrow {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+/* Points-league scoring weight, under the column label — the multiplier behind every value in
+   that column. Opts out of the header's uppercase/letter-spacing so it reads as a value, not a
+   label. Absent in category/roto leagues and on the position columns. */
+.lp-weight {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.65rem;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-subtle);
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prefixed with .lp-table so these outrank the blanket `.lp-table th, td { text-align: right }`
+   above — a bare `.col-rank` loses to it on specificity, which silently right-aligned the
+   frozen columns (the team name only looked left because .lp-team-head is a flex container). */
+.lp-table .col-rank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  text-align: center;
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The expand/collapse affordance: a single chevron that rotates to point down and turns the
+   primary colour once its row is open, so expanded vs. collapsed reads at a glance. */
+.lp-chevron {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--color-text-muted);
+  margin-right: 3px;
+  transition:
+    transform var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.lp-chevron.expanded {
+  transform: rotate(90deg);
+  color: var(--color-primary);
+}
+
+.lp-table .col-team {
+  position: sticky;
+  left: 2.5rem;
+  z-index: 1;
+  text-align: left;
+  min-width: 9rem;
+  font-weight: var(--weight-semibold);
+  box-shadow: 6px 0 6px -5px rgba(15, 52, 96, 0.18);
+}
+
+/* With a chevron beside it the rank outgrows its 2.5rem, and the team column — pinned at the
+   width the rank was meant to have — slid over a two-digit rank once the table scrolled. So a
+   table that opens gets a rank column wide enough for both, and the team is pinned past it. */
+.lp-table:has(.lp-chevron) .col-rank {
+  width: 3.25rem;
+  min-width: 3.25rem;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.lp-table:has(.lp-chevron) .col-team {
+  left: 3.25rem;
+}
+
+.lp-team-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lp-table thead .col-rank,
+.lp-table thead .col-team {
+  z-index: 3;
+}
+
+.lp-table tbody tr.lp-row {
+  cursor: pointer;
+}
+
+/* A team's row is centred on its own height: where the name takes two lines the rank, the
+   figures and a one-line name all sit in the middle of the row rather than along its top. */
+.lp-table tbody tr.lp-row td {
+  vertical-align: middle;
+}
+
+.lp-table tbody tr.lp-row:not(.static, .expanded):hover td {
+  background: var(--color-surface-alt);
+}
+
+/* A table whose rows do not open says so by not inviting the press: no pointer, no hover. */
+.lp-table tbody tr.lp-row.static {
+  cursor: default;
+}
+
+/* An open team is a block of its own inside the table: its row turns into the block's heading,
+   tinted from edge to edge, and an accent rail runs down the left of it and of every player under
+   it, to where the block ends. The players sit on the card's own white. They were on the grey the
+   page behind the card is drawn in, and read as holes through the table rather than as part of it. */
+.lp-table tbody tr.lp-row.expanded td {
+  background: var(--color-surface-hover);
+  border-bottom-color: var(--color-border-strong);
+}
+
+.lp-table tbody tr.lp-row.expanded td.col-rank,
+.lp-table tbody tr.lp-player-row td.col-rank {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.lp-table tbody tr.lp-row.expanded .lp-team-name {
+  color: var(--color-primary);
+}
+
+/* My team is marked by the bold name + "You" badge alone — no cell tint or accent rail, so it
+   doesn't compete with the heat-shaded stat cells. */
+.lp-table tbody tr.mine .lp-team-name {
+  font-weight: var(--weight-bold);
+}
+
+/* Filled, so it holds on the white of a closed row and on the tint of an open one alike. */
+.you-badge {
+  font-size: 0.6875rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--color-primary-contrast);
+  background: var(--color-primary);
+  padding: 0.2rem 0.4rem;
+  border-radius: var(--radius-pill);
+}
+
+/* A team's cell is a chip of heat inside the cell rather than the cell itself: the white between
+   the chips is what lets ten columns of colour read as ten values and not as a quilt. The tint is
+   translucent, so it sits on whatever the row is drawn on.
+
+   The chip is as tall as the row, whatever made the row that tall. It was as tall as its own
+   figure, so beside a team name on two lines the colour filled the top half of the cell and left
+   the bottom half empty. The tint is therefore drawn by a box pinned to the cell's edges, behind
+   the figure, and the figure only has to stand in the middle of it. The cell is its own stacking
+   context so that box lands over the cell's background and under its text. */
+.lp-table tbody tr.lp-row td.lp-num,
+.lp-table tbody tr.lp-row td.col-total {
+  --chip-inset: 0.2rem 0.15rem;
+
+  padding: var(--chip-inset);
+}
+
+.lp-table tbody tr.lp-row td.lp-num {
+  position: relative;
+  z-index: 0;
+}
+
+.lp-heat {
+  display: block;
+  padding: 0.3rem 0.5rem;
+}
+
+.lp-heat::before {
+  content: '';
+  position: absolute;
+  inset: var(--chip-inset);
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  background: var(--heat, transparent);
+}
+
+/* On an open team's tinted heading the chips get a white of their own to sit on: laid straight
+   on the tint the oranges went grey-pink, and a middling value's chip was the tint itself. */
+.lp-table tbody tr.lp-row.expanded .lp-heat::before {
+  background:
+    linear-gradient(var(--heat, transparent), var(--heat, transparent)), var(--color-surface);
+}
+
+/* Expanding a team in the category breakdown drills down into its roster: one row per player,
+   aligned to the very same columns. The heat stays on the team rows; these are quieter all the
+   way through (smaller, lighter, closer together, ruled faintly) so the hierarchy of a team and
+   its players reads before any number does. */
+.lp-table tbody tr.lp-player-row td {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  border-bottom-color: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+  vertical-align: middle;
+  cursor: default;
+}
+
+/* Where the block ends, the table's own rule comes back, a shade firmer. */
+.lp-table tbody tr.lp-player-row.group-end td {
+  border-bottom-color: var(--color-border-strong);
+}
+
+/* The one figure in each column a roster is read for: who gives the team most of it. */
+.lp-table tbody tr.lp-player-row td.best {
+  color: var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+/* A stat that is not his kind (a goalie's goals) is a faint dash, not a figure among figures. */
+.lp-table tbody tr.lp-player-row td.not-his {
+  color: var(--color-border-strong);
+}
+
+.lp-player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.25rem;
+}
+
+.lp-player-logo {
+  --team-logo-size: 24px;
+}
+
+/* A player parked on injured reserve or not-active. Built as the projections table's injury
+   badge is, red as a warning, since it answers the same question about him. */
+.lp-reserve-badge {
+  flex: none;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-danger);
+  color: var(--color-text-on-dark);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.35;
+  cursor: help;
+}
+
+/* Not active is a prospect kept off the club, not an injury: grey rather than a warning. */
+.lp-reserve-badge.na {
+  background: var(--color-text-muted);
+}
+
+/* Outside the team's best, as many as its roster holds: listed so the roster is whole, but faded,
+   since none of his figures reach the team's. The pinned name and score fade their contents, not
+   the cell: a translucent pinned cell let the columns scrolling under it show through. */
+.lp-table tbody tr.not-counted td:not(.col-rank, .col-team, .col-total),
+.lp-table tbody tr.not-counted .lp-player,
+.lp-table tbody tr.not-counted .lp-player-total {
+  opacity: 0.55;
+}
+
+.lp-player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.lp-table tbody tr.lp-player-row td.col-total {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+/* The show-all toggle closes the player list, sitting in the team column under the names. */
+.lp-showall {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  background: none;
+  padding: 0.15rem 0 0.15rem 0.25rem;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.lp-showall:hover {
+  text-decoration: underline;
+}
+
+.lp-showall app-icon {
+  transition: transform var(--transition-fast);
+}
+
+.lp-showall.open app-icon {
+  transform: rotate(180deg);
+}
+
+/* Total sits last, detached from the stat columns by a divider, and carries the same diverging
+   heat as the rest so the leader/laggard read is consistent across every column. It is pinned to
+   the right edge like the frozen team column on the left, so a league with more categories than
+   the screen fits still shows each team's score beside its name. The divider is the cell's own
+   border (the table is border-collapse: separate), so it rides along with the pinned cell. */
+.lp-table .col-total {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--color-border);
+}
+
+/* The depth shadow shows only while columns actually sit under the pinned score; with every
+   column on screen the table reads as a plain table. */
+.lp-wrap.has-more .lp-table .col-total {
+  box-shadow: -6px 0 6px -5px rgba(15, 52, 96, 0.18);
+}
+
+.lp-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+/* An open team in the position breakdown: the same block as in the category breakdown, with one
+   row under the heading that holds the lineup. Each slot's players stand under the slot's own
+   column, on white, crest first. They were lists inside the team's own cells, so the whole
+   lineup sat on the heading's tint in the smallest type on the page. */
+.lp-table tbody tr.lp-lineup-row td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.55rem;
+  vertical-align: top;
+}
+
+.lp-table .lp-slot {
+  min-width: 8.5rem;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
+.lp-slot-players {
+  display: grid;
+  gap: 0.3rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.lp-slot-players li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+.lp-slot-logo {
+  --team-logo-size: 18px;
+}
+
+.lp-slot-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text);
+}
+
+.lp-slot-value {
+  flex-shrink: 0;
+  padding-right: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* A slot nobody fills is a faint dash, like a stat that is not a player's kind. */
+.lp-slot-players .lp-slot-empty {
+  justify-content: flex-end;
+  padding-right: 0.25rem;
+  color: var(--color-border-strong);
+}
+
+.lp-team-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  padding: var(--space-5) 0;
+}
+
+/* Marks a player the team does not count: his figure is what he would add, not what he does. */
+/* On a phone the two pinned edges are most of the screen, and the columns between them are what
+   the table is for. So the edges give way: the team's name wraps inside a narrower column rather
+   than holding its line, and the score's heading breaks in two. The name column's width has to
+   undo the `min-width` above, which a `max-width` alone loses to. */
+@media (max-width: 640px) {
+  .lp-table th,
+  .lp-table td {
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+  }
+
+  .lp-heat {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+
+  .lp-table td.col-team,
+  .lp-table th.col-team {
+    width: 6.5rem;
+    min-width: 6.5rem;
+    max-width: 6.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Every team's row is the same height, two lines of name, whether its name takes one line,
+     two, or one and the badge: rows of three different heights read as a table that had come
+     apart. A shorter name stands in the middle of that height. */
+  .lp-team-head {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0.15rem 0.4rem;
+    min-height: 2.5rem;
+  }
+
+  /* Two lines hold nearly every name; a longer one ends in an ellipsis rather than making its
+     row the tallest in the table. */
+  .lp-team-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.35;
+  }
+
+  /* The badge takes the second line on the reader's own team, so its name keeps to the first:
+     the one name on the table they do not need spelled out. */
+  .lp-table tbody tr.mine .lp-team-name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  /* The name is what the column is for; the crest keeps its place at a smaller size and the
+     positions give theirs up. */
+  .lp-player {
+    gap: 0.3rem;
+    padding-left: 0;
+  }
+
+  .lp-player-logo {
+    --team-logo-size: 16px;
+  }
+
+  /* Doubled: it beat `<app-position-chips>`'s own host rule with Angular's attribute. */
+  .lp-player-pos.lp-player-pos {
+    display: none;
+  }
+
+  .lp-showall {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .lp-table th.col-total {
+    white-space: normal;
+    min-width: 4rem;
+    max-width: 5rem;
+  }
+}

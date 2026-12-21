@@ -37,21 +37,22 @@ import {
   clampDate,
   formatDay,
   isIsoDate,
-  PLANNER_TODAY,
   weekdayName,
 } from '../streamer-planner/planner-schedule';
+import { PLANNER_TODAY } from '../streamer-planner/planner-today';
 import {
   byLineupNow,
   gameLabel,
   makeRoom,
   Room,
   StartBenchDay,
+  START_BENCH_DAYS_AHEAD,
   StartBenchRow,
   startBenchDay,
 } from './start-bench-lineup';
 
-/** How far ahead a day may be picked: a month, the BFF's longest stretch for the schedule. */
-export const START_BENCH_DAYS_AHEAD = 30;
+// Kept in the lineup module, which React's page imports too; re-exported here, where it was.
+export { START_BENCH_DAYS_AHEAD } from './start-bench-lineup';
 
 /**
  * Start/Bench: the user's lineup for one day and the one the model would set. On a night when

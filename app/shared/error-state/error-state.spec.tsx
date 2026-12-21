@@ -22,6 +22,25 @@ describe('ErrorState', () => {
     );
   });
 
+  // Angular writes a static `title="…"` on the element as well as into the input, and every page
+  // gives it one that way: the browser shows it as the box's tooltip.
+  it('writes a given title on its host, as Angular does with the attribute', () => {
+    const { container } = render(<ErrorState title="Could not load" />);
+
+    expect(container.querySelector('app-error-state')?.getAttribute('title')).toEqual(
+      'Could not load',
+    );
+  });
+
+  it('writes no title on its host when given none', () => {
+    const { container } = render(<ErrorState />);
+
+    expect(container.querySelector('app-error-state')?.hasAttribute('title')).toBe(false);
+    expect(container.querySelector('.state-title')?.textContent?.trim()).toEqual(
+      'Something went wrong',
+    );
+  });
+
   it.each([500, 502, 503, 504])('says the problem is ours for a %i', (status) => {
     expect(
       shownMessage({ message: 'Check your connection and try again.', error: failed(status) }),
