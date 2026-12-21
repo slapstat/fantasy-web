@@ -98,6 +98,14 @@ declare module 'react' {
       'app-roster-slots-editor': CustomElement;
       'app-stat-weights-editor': CustomElement;
       'app-draft-start': CustomElement;
+      'app-draft-mode': CustomElement;
+      'app-draft-setup': CustomElement;
+      'app-draft-available-panel': CustomElement;
+      'app-draft-picks-panel': CustomElement;
+      'app-draft-roster-panel': CustomElement;
+      'app-player-avatar': CustomElement;
+      'app-player-position-chips': CustomElement;
+      'app-sync-warning-dialog': CustomElement;
     }
   }
 }

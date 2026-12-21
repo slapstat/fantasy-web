@@ -1,5 +1,4 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { PROJECTION_IDS } from '../mock-bff/fixtures/projections.ts';
 import { expect, test } from '../support/mock.ts';
 
 /**
@@ -14,9 +13,6 @@ import { expect, test } from '../support/mock.ts';
 const RELOADED_KEY = 'slapstat_reloaded_for_stale_build';
 
 test.use({ signedInAs: 'user' });
-
-/** The projection editor, on a board of the reader's own. */
-const EDITOR = `/projections/${PROJECTION_IDS.own}`;
 
 /** Fails every script `visit` did not load, from now on. */
 async function loseChunksBeyond(page: Page, context: BrowserContext, visit: string): Promise<void> {
@@ -65,32 +61,36 @@ test('a page whose chunk is gone reloads once, then says so', async ({ page, con
   expect(loads).toBe(2);
 });
 
-test('a link to a page whose chunk is gone reloads the page it was clicked on', async ({
-  page,
-  context,
-}) => {
-  // A page Angular serves, with a link to another of its pages: the projection editor's to Draft
-  // Mode. (Power Rankings, the header's, is React's since wave 6b, and the draft picker, which
-  // linked to the new-projection page, since wave 11a.)
-  await loseChunksBeyond(page, context, EDITOR);
-  const draftMode = page.locator('a.draft-mode-link');
-  await expect(draftMode).toBeVisible();
-  let loads = 0;
-  page.on('request', (request) => {
-    if (request.resourceType() === 'document') {
-      loads++;
-    }
+test.describe('signed out', () => {
+  // What stays Angular's once Draft Mode and the editor are React's: the landing page and the
+  // not-found page, whose one link goes to the other. Signed out, so `/` stays the landing page.
+  test.use({ signedInAs: null });
+
+  test('a link to a page whose chunk is gone reloads the page it was clicked on', async ({
+    page,
+    context,
+  }) => {
+    await loseChunksBeyond(page, context, '/no-such-page');
+    const home = page.getByRole('link', { name: 'Go to the home page' });
+    await expect(home).toBeVisible();
+    let loads = 0;
+    page.on('request', (request) => {
+      if (request.resourceType() === 'document') {
+        loads++;
+      }
+    });
+
+    await home.click();
+    await expect.poll(() => loads).toBe(1);
+    // The address never moved, so the reload is of the not-found page, which loads: its
+    // navigation completes and clears the mark, and a second click reloads again rather than
+    // saying anything.
+    await expect(page).toHaveURL('/no-such-page');
+    await expect(home).toBeVisible();
+    expect(await mark(page)).toBeNull();
+
+    await home.click();
+    await expect.poll(() => loads).toBe(2);
+    await expect(page).toHaveURL('/no-such-page');
   });
-
-  await draftMode.click();
-  await expect.poll(() => loads).toBe(1);
-  // The address never moved, so the reload is of the editor, which loads: its navigation
-  // completes and clears the mark, and a second click reloads again rather than saying anything.
-  await expect(page).toHaveURL(EDITOR);
-  await expect(draftMode).toBeVisible();
-  expect(await mark(page)).toBeNull();
-
-  await draftMode.click();
-  await expect.poll(() => loads).toBe(2);
-  await expect(page).toHaveURL(EDITOR);
 });

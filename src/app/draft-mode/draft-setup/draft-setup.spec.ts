@@ -511,12 +511,47 @@ describe('DraftSetupComponent', () => {
 
       field().value = '99';
       field().dispatchEvent(new Event('input'));
+      field().dispatchEvent(new Event('blur'));
       const emitted = confirmedBy(component);
       component.setTeamCount(12);
       component.setMyPosition(1);
       component.submit();
 
       expect(emitted()?.league.minGoalieGames).toEqual(84);
+    });
+
+    it('keeps a goalie minimum as it is typed, and holds it to the season only once it is left', () => {
+      const fixture = MockRender(DraftSetupComponent, {
+        initial: null,
+        seedName: 'My Team',
+        league: leagueWith({ scoringType: 'category' }),
+      });
+      const component = fixture.point.componentInstance;
+      const field = (): HTMLInputElement =>
+        fixture.nativeElement.querySelector('#min-goalie-games-input');
+      const type = (value: string) => {
+        field().value = value;
+        field().dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+      };
+
+      // A number in range is set as it is typed; one past the season stays as typed.
+      type('8');
+      expect(component.editableLeague().minGoalieGames).toEqual(8);
+      type('85');
+      expect(field().value).toEqual('85');
+      expect(component.editableLeague().minGoalieGames).toEqual(8);
+      field().dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(field().value).toEqual('84');
+      expect(component.editableLeague().minGoalieGames).toEqual(84);
+
+      // Text that is no number yet sets nothing, and the box shows the minimum again when left.
+      type('');
+      expect(component.editableLeague().minGoalieGames).toEqual(84);
+      field().dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(field().value).toEqual('84');
     });
 
     it('takes the size of a league imported here', () => {
