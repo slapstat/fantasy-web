@@ -1196,11 +1196,13 @@ Angular's (master 145904b) median **38.2, 36.4 and 36.0 ms**, p95 **51.9, 41.3 a
 React's median **27.9, 28.3 and 28.3 ms**, p95 **38.7, 38.8 and 36.0 ms**. Sorting by any column
 gives both apps the same row order.
 
-**After wave 8**, the same build: React Router's manifest went from 28.86 to 31.46 kB. The
-planner's entry is 2.39 kB, most of it the list of the 40-odd chunks the page imports.
-`/streamer-planner` loads 690.10 kB before it shows, against Angular's 741.93 (its initial total
-and the page's 238.84 kB chunk). Every page pays for the manifest: `/draft-analysis` has 1.29 kB
-left and `/admin` 1.59 kB, less than one more route's entry.
+**After wave 8**, the same build: React Router's manifest went from 31.66 to 34.47 kB. The
+planner's entry is 2.48 kB, most of it the list of the 42 chunks the page imports.
+`/streamer-planner` loads 693.57 kB before it shows, against Angular's 741.93 (its initial total
+and the page's chunk). Every page pays for the manifest, and two now load more than Angular's did:
+`/draft-analysis` 539.71 kB of 537.94 and `/admin` 537.76 of 536.30, each grown by the manifest's
+2.81 kB and nothing else. `check:react-budget` fails on them; the budget is settled apart from
+this wave.
 
 **The Streamer Planner's re-sort (wave 8).** `npm run e2e:perf`
 (`e2e/perf/streamer-planner-sort.e2e.ts`): signed in with a league remembered, on the mock's
