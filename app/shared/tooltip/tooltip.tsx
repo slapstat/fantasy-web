@@ -4,14 +4,16 @@ import {
   type MouseEvent,
   type ReactElement,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react';
 import { deferredModule } from '../defer';
 import { followAnchor } from '../popover/follow-anchor';
-import { useDescription } from './description';
+import { describe } from './description';
 
 /** A tooltip's content: one sentence, or a list when it explains several things side by side. */
 export type TooltipText = string | readonly string[];
@@ -71,11 +73,15 @@ export interface TooltipProps {
  * above, and is nudged along the window's edge to stay in it; it follows a trigger that moves and
  * goes when the trigger leaves the window. Escape leaves it alone, as CDK's does. The trigger is
  * described by the text for a screen reader whether the bubble shows or not, by a hidden element
- * at the end of the page as CDK's `AriaDescriber` writes one, unless its own `aria-label` says the
- * same already.
+ * at the end of the page as CDK's `AriaDescriber` writes one, shared by every trigger with the
+ * same text, unless its own `aria-label` says the same already.
  *
  * Base UI arrives with the first tooltip drawn (`tooltip-parts.tsx`): a hover before it has is
  * answered once it is in.
+ *
+ * A tooltip at rest costs what the directive does: one render, the trigger's listeners and its
+ * description, no state set on the way in and nothing of the bubble's until it opens. A list of
+ * a thousand rows draws thousands of them.
  */
 export function Tooltip({
   text,
@@ -85,23 +91,16 @@ export function Tooltip({
   ref,
   ...passed
 }: TooltipProps) {
-  const parts = useParts();
   const plain = plainText(text);
   const [open, setOpen] = useState(false);
-  /** The trigger, which the bubble is placed by and follows. */
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  /**
+   * The trigger, which the bubble is placed by and follows: a ref, as the directive's host element
+   * is, so drawing a tooltip sets no state and a list of them is drawn once, not twice.
+   */
+  const anchor = useRef<HTMLElement | null>(null);
   const ownRef = children.props.ref;
   const given = handedOn(passed, children.props);
   const own: TriggerProps = { ...children.props, ...given };
-  // The trigger's own ref, and one handed to the tooltip, still get the element beside its own.
-  const triggerRef = useCallback(
-    (element: HTMLElement | null) => {
-      setAnchor(element);
-      assignRef(ownRef, element);
-      assignRef(ref, element);
-    },
-    [ownRef, ref],
-  );
 
   // A tip whose text is cleared hides, and stays hidden when text comes back, as the directive's.
   if (open && plain === null) {
@@ -123,35 +122,51 @@ export function Tooltip({
   }, [open, show]);
   useImperativeHandle(handle, () => ({ show, hide, toggle }), [show, hide, toggle]);
 
-  // The hover is the browser's own, as the directive's host listener is: React does not call an
-  // `onMouseEnter` on a disabled button, select or input, where the browser still fires one and
-  // Angular showed the tip ("Previous page" on a first page, a disabled select saying why).
-  useEffect(() => {
-    if (!anchor) {
-      return undefined;
-    }
-    anchor.addEventListener('mouseenter', show);
-    anchor.addEventListener('mouseleave', hide);
-    return () => {
-      anchor.removeEventListener('mouseenter', show);
-      anchor.removeEventListener('mouseleave', hide);
-    };
-  }, [anchor, show, hide]);
-
-  // A row that moves under a resting pointer fires no mouseleave: the bubble follows its trigger,
-  // and goes with it when the trigger leaves the screen.
-  useEffect(() => {
-    if (!open || !anchor) {
-      return undefined;
-    }
-    return followAnchor(anchor, hide);
-  }, [open, hide, anchor]);
-
   // As CDK's `AriaDescriber`: no description for a tip that says nothing, or that says only what
   // the trigger's own label does, which a screen reader would read twice.
   const label = own['aria-label']?.trim();
   const said = plain?.trim();
-  const description = useDescription(said && said !== label ? plain : null);
+  const described = said && said !== label ? plain : null;
+  // The trigger's own ids, which React writes: the description's goes after them, and is added
+  // again whenever React writes them anew.
+  const ownDescribedBy = own['aria-describedby'];
+
+  // What the directive does on its host, done as the trigger is attached rather than in a render or
+  // an effect of its own. The trigger's own ref, and one handed to the tooltip, still get the
+  // element beside it. The hover is the browser's own, as the directive's host listener is: React
+  // does not call an `onMouseEnter` on a disabled button, select or input, where the browser still
+  // fires one and Angular showed the tip ("Previous page" on a first page, a disabled select saying
+  // why). The description is written by `describe`, as CDK's `AriaDescriber` writes it. And Base
+  // UI's code is sent for with the first tooltip attached.
+  const triggerRef = useCallback(
+    (element: HTMLElement | null) => {
+      anchor.current = element;
+      assignRef(ownRef, element);
+      assignRef(ref, element);
+      if (!element) {
+        return undefined;
+      }
+      void loadTooltips();
+      element.addEventListener('mouseenter', show);
+      element.addEventListener('mouseleave', hide);
+      const undescribe = described === null ? null : describe(element, described);
+      return () => {
+        element.removeEventListener('mouseenter', show);
+        element.removeEventListener('mouseleave', hide);
+        undescribe?.();
+        if (anchor.current === element) {
+          anchor.current = null;
+        }
+        assignRef(ownRef, null);
+        assignRef(ref, null);
+      };
+    },
+    // `ownDescribedBy` is not read: when it changes, React writes the attribute anew, and the
+    // description's id has to be added to it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownRef, ref, show, hide, described, ownDescribedBy],
+  );
+
   // cloneElement only hands `triggerRef` to the element as its ref: nothing reads a ref in render.
   // eslint-disable-next-line react-hooks/refs
   const trigger = cloneElement(children, {
@@ -173,18 +188,39 @@ export function Tooltip({
         hide();
       }
     },
-    'aria-describedby': joinIds(own['aria-describedby'], description.id),
   });
 
   return (
     <>
       {trigger}
-      {description.element}
-      {open && plain !== null && parts && (
-        <parts.TooltipBubble anchor={anchor} text={text as TooltipText} />
+      {open && plain !== null && (
+        <OpenTooltip anchor={anchor} text={text as TooltipText} onGone={hide} />
       )}
     </>
   );
+}
+
+/**
+ * The bubble while the tip shows: Base UI's, once its code is in (a hover before then is answered
+ * when it lands), following the trigger, and gone with it when the trigger leaves the screen, since
+ * a row that moves under a resting pointer fires no mouseleave. Drawn only while the tip is open,
+ * so a tooltip at rest holds no subscription and no effect for it.
+ */
+function OpenTooltip({
+  anchor,
+  text,
+  onGone,
+}: {
+  readonly anchor: RefObject<HTMLElement | null>;
+  readonly text: TooltipText;
+  readonly onGone: () => void;
+}) {
+  const parts = useParts.useLoaded();
+  useEffect(() => {
+    const element = anchor.current;
+    return element ? followAnchor(element, onGone) : undefined;
+  }, [anchor, onGone]);
+  return parts && <parts.TooltipBubble anchor={anchor} text={text} />;
 }
 
 /** The tip as one line: what a screen reader announces, and empty when there is nothing to show. */
@@ -212,11 +248,6 @@ function handedOn(passed: Record<string, unknown>, own: TriggerProps): Record<st
     }
   }
   return handed;
-}
-
-function joinIds(...ids: readonly (string | undefined)[]): string | undefined {
-  const joined = ids.filter(Boolean).join(' ');
-  return joined || undefined;
 }
 
 /** Points `ref` at `node`, whichever kind of ref it is. */
