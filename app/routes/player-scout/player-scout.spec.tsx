@@ -1529,6 +1529,30 @@ describe('PlayerScoutComponent', () => {
     expect(page().teamStatus).toBe('ready');
   });
 
+  // React's own: Angular's resource has no error once its params change, so going back to a list
+  // whose read failed reads it again. The held failure is let go once another list is asked for,
+  // not only once that list has answered.
+  it('reads a failed list again, rather than show its old failure, on a return while another read is out', async () => {
+    players.mockImplementation(() => Promise.reject(new Error('502')));
+    const fixture = await render();
+    expect(page().failure).toBeTruthy();
+
+    // A comparison against a day: a read that has not answered yet.
+    players.mockImplementation(() => new Promise(() => undefined));
+    step((p) => p.pickSince('2026-10-05'));
+    await flush();
+    expect(page().failure).toBeNull();
+
+    // Off again while it is still out: today's list is read again, and nothing has failed yet.
+    players.mockClear();
+    step((p) => p.clearCompare());
+    await flush();
+
+    expect(players).toHaveBeenCalledWith('YAHOO', '465.l.9', { since: null });
+    expect(page().failure).toBeNull();
+    expect(text(fixture.container)).not.toContain("Couldn't load the players");
+  });
+
   it('hands the picker what answered the day, once a comparison is on', async () => {
     players.mockImplementation(() =>
       Promise.resolve({

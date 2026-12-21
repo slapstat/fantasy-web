@@ -268,10 +268,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`routes/projections/projections.tsx`). A resource keeps its error while it reloads, where
   TanStack clears a query's error as soon as one with no data fetches again: a page whose error
   state has a retry holds the error until the answer lands (`useHeldError`,
-  `routes/whos-hot/whos-hot.tsx`), or "Try again" swaps the message for a spinner. Player
-  Scout's copy (`routes/player-scout/held-error.ts`) also lets the error go as soon as other
-  params are asked, as a resource whose params change has none; the older copies keep it until
-  the read is over. A query key
+  `shared/held-error.ts`), or "Try again" swaps the message for a spinner. It lets the error go
+  as soon as other params are asked, as a resource whose params change has none, so going back
+  to failed params before the other read answers reads them again. A query key
   is compared by value where `rxResource` compares its params by identity: a computed that builds
   a new object on purpose (Who's Hot's league, so a re-sync reads the rosters again) needs what
   changed in the key (the sync's stamp). One that builds a new object on every pick, whatever
@@ -1098,8 +1097,8 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   The page's `.card-title app-icon` is `.card-title > app-icon`, Angular's reach: the help tip's
   icon in the team schedules' heading is the tip's, not the page's.
 - The free agents' re-sort: [Baselines](#baselines).
-- The planner holds a failed read's error with Player Scout's `useHeldError`
-  (`routes/player-scout/held-error.ts`), which lets it go as soon as other params are asked for:
+- The planner holds a failed read's error with the shared `useHeldError`
+  (`shared/held-error.ts`), which lets it go as soon as other params are asked for:
   going back to a failed league or nights before the other read answers shows the new read, as
   Angular's resource does.
 
