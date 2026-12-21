@@ -1,0 +1,354 @@
+/* The game-day strip: one cell a night, its tick, games, off-night mark and open positions. Its
+   own sheet because the planner's is past the per-file style budget. */
+
+/* One cell a night, seven to a row, so a row is a Monday-to-Sunday week. */
+.day-strip {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.day {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  position: relative;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.day:not(.day--dark):hover {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
+  box-shadow: var(--shadow-md);
+}
+
+.day:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Off-nights are the nights worth reading first: a tint of their own and a bar along the top,
+   drawn inside the border so the first line stays level with every other cell's. */
+.day--off-night {
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+  box-shadow:
+    inset 0 3px 0 var(--color-accent),
+    var(--shadow-sm);
+}
+
+.day--off-night:not(.day--dark):hover {
+  box-shadow:
+    inset 0 3px 0 var(--color-accent),
+    var(--shadow-md);
+}
+
+/* A night left out goes flat and grey, its figures with it, and stays legible: plainly not
+   counted, not gone. */
+.day--out {
+  background: var(--color-surface-alt);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+.day--out .day-count,
+.day--out .day-date {
+  color: var(--color-text-subtle);
+}
+
+.day--out .day-rooms {
+  opacity: 0.6;
+}
+
+.day--out.day--off-night {
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+}
+
+.day--dark {
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* A day of the week already behind the stretch: there, so the row reads as a week, and no more. */
+.day--past {
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.4;
+}
+
+/* The weekday and the date first, the tick at the far end, on one line: level in every cell
+   whatever follows below. */
+.day-head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The tick: a ring, filled with the accent and a check once the night counts. The real checkbox
+   lies over it unseen, and reaches past it, so a thumb has more to land on than the ring draws. */
+.day-tick {
+  align-items: center;
+  border: 1.5px solid var(--color-border-control);
+  border-radius: 50%;
+  color: var(--color-primary-contrast);
+  display: inline-flex;
+  flex: none;
+  height: 1.25rem;
+  justify-content: center;
+  margin-left: auto;
+  position: relative;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+  width: 1.25rem;
+}
+
+.day-tick input {
+  cursor: pointer;
+  inset: calc(-1 * var(--space-2));
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.day-tick input:disabled {
+  cursor: default;
+}
+
+.day-tick app-icon {
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.day-tick:has(input:checked) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.day-tick:has(input:checked) app-icon {
+  opacity: 1;
+}
+
+.day--dark .day-tick {
+  visibility: hidden;
+}
+
+/* Tapped, not hovered, on a phone: each says it opens something. Only the chips that carry a
+   tip: a green run and a full night have none, so a help cursor there promised nothing. */
+.day-mark,
+.day-room--drop {
+  cursor: help;
+}
+
+/* The weekday and the date at one size and one line height, so the row's centring puts them on
+   one baseline: at two sizes the smaller word floated above the date's baseline. */
+.day-name {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.day-date {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* The games and the off-night mark share the second line, so every cell is two lines tall. */
+.day-body {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--space-1);
+  justify-content: space-between;
+  min-height: 2.25rem;
+  min-width: 0;
+}
+
+/* The number is what a night is read for; its unit only names it, small and under it. */
+.day-games {
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.day-games--none {
+  align-self: center;
+}
+
+.day-count {
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* The off-night mark is the word, not a picture: no drawing says "off-night" on its own, and a
+   tooltip says nothing on a phone. */
+.day-mark {
+  align-items: center;
+  align-self: center;
+  background: var(--color-accent);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary-contrast);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  height: 1.25rem;
+  justify-content: center;
+  letter-spacing: 0.02em;
+  padding: 0 var(--space-2);
+}
+
+.day--out .day-mark {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+}
+
+/* The user's own lineup that night, a third line under the games: the open positions in lineup
+   order, green or yellow, on one line. Wraps rather than clips on a phone's third. */
+.day-rooms {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-1);
+}
+
+/* A run of open positions is one object: a green ticket for the seats the lineup has as it
+   stands, a yellow one for the seats a single drop would open. The positions sit on its surface
+   parted by hairlines, so "C LW" never reads as one position, and a long run wraps inside it on
+   a phone's third-width cell. "Full" is bare muted text, so a night with no seat never looks
+   like one with a seat. */
+.day-room {
+  display: inline-flex;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+}
+
+.day-room--full {
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.day-room--open,
+.day-room--drop {
+  align-items: stretch;
+  border: 1px solid var(--room-edge);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* Each position carries the hairline on its left; the wrapper sits one pixel under the ticket's
+   own edge, so the first hairline of every line, wrapped or not, is clipped beneath it. */
+.room-chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1px;
+  min-width: 0;
+}
+
+.room-chip {
+  border-left: 1px solid var(--room-edge);
+  padding: 0 var(--space-1);
+}
+
+/* Room as the lineup stands: the surest seat of the night, so drawn at least as boldly as the
+   yellow one a drop opens. */
+.day-room--open {
+  --room-edge: var(--color-success-border);
+
+  background: var(--color-success-surface);
+  color: var(--color-success);
+}
+
+/* Room only through a drop: yellow, so it never reads as the night's own; its tip says who. */
+.day-room--drop {
+  --room-edge: var(--color-warning-border);
+
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+}
+
+/* The stub on a yellow ticket: the one place that says the ticket opens a tip, drawn as part of
+   it in the ticket's own deeper tint, spanning every line the positions wrap to. */
+.room-hint {
+  align-items: center;
+  background: var(--room-edge);
+  display: flex;
+  flex: none;
+  padding: 0 3px;
+}
+
+/* Under a pointer the ticket answers before the tip does: the edge and the stub deepen to the
+   warning yellow and the surface warms a step. Hover only: a phone would hold the state after a
+   tap. */
+@media (hover: hover) {
+  .day-room--drop:hover {
+    --room-edge: var(--color-warning);
+
+    background: color-mix(in srgb, var(--color-warning) 18%, var(--color-warning-surface));
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@media (max-width: 640px) {
+  /* Three to a row on a phone, where seven would not hold a date; the week alignment is a
+     desktop courtesy, and the days that only served it go with it. */
+  .day-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .day--past {
+    display: none;
+  }
+
+  .day {
+    padding: var(--space-2);
+  }
+
+  /* A third of a phone holds the tick box, the weekday and a number, not the month as well; the
+     date pickers above already name it. */
+  .day-month {
+    display: none;
+  }
+
+  .day-mark {
+    padding: 0 var(--space-1);
+  }
+}
+
+/* The narrowest phones: a third of one cannot hold the games and the off-night mark on a line. */
+@media (max-width: 359px) {
+  .day-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
