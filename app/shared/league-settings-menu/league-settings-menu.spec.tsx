@@ -86,19 +86,23 @@ describe('LeagueSettingsMenu', () => {
     expect(headings).toEqual(['League setup', 'Roster slots']);
   });
 
-  it('clamps league size and the goalie games minimum to their allowed range', () => {
+  it('holds league size and the goalie games minimum to their allowed range once each is left', () => {
     const { container, props } = draw();
+    const size = field(container, '#league-size-input');
+    const minimum = field(container, '#min-goalie-games-input');
 
-    fireEvent.input(field(container, '#league-size-input'), { target: { value: '99' } });
+    fireEvent.input(size, { target: { value: '99' } });
+    fireEvent.blur(size);
     expect(props.onLeagueSizeChange).toHaveBeenLastCalledWith(30);
-    expect(field(container, '#league-size-input').value).toEqual('30');
+    expect(size.value).toEqual('30');
 
-    fireEvent.input(field(container, '#min-goalie-games-input'), { target: { value: '-5' } });
+    fireEvent.input(minimum, { target: { value: '-5' } });
+    fireEvent.keyDown(minimum, { key: 'Enter' });
     expect(props.onMinGoalieGamesChange).toHaveBeenLastCalledWith(0);
-    expect(field(container, '#min-goalie-games-input').value).toEqual('0');
+    expect(minimum.value).toEqual('0');
   });
 
-  it('writes nothing while what is typed is no number yet, and clamps a number as it is typed', () => {
+  it('writes nothing while what is typed is no number yet', () => {
     const { container, props } = draw({ leagueSize: 12, minGoalieGames: 20 });
     const size = field(container, '#league-size-input');
     const minimum = field(container, '#min-goalie-games-input');
@@ -113,10 +117,36 @@ describe('LeagueSettingsMenu', () => {
     expect(props.onMinGoalieGamesChange).not.toHaveBeenCalled();
     expect(minimum.value).toEqual('');
 
-    // A number is still clamped as it is typed: the "1" of 14 is held to 2 before the "4".
-    fireEvent.input(size, { target: { value: '1' } });
-    expect(props.onLeagueSizeChange).toHaveBeenLastCalledWith(2);
-    expect(size.value).toEqual('2');
+    // Left with nothing in it, the box shows the size it holds again.
+    fireEvent.blur(size);
+    expect(props.onLeagueSizeChange).not.toHaveBeenCalled();
+    expect(size.value).toEqual('12');
+  });
+
+  it('sets a size in range as typed, and keeps a number on its way to one as typed', async () => {
+    const user = userEvent.setup();
+    const { container, props } = draw({ leagueSize: 12, minGoalieGames: 20 });
+    const size = field(container, '#league-size-input');
+
+    // The "1" of 14 is below the smallest league: it was held to 2 and written over the text, so
+    // the "4" that followed made 24.
+    await user.tripleClick(size);
+    await user.keyboard('1');
+    expect(size.value).toEqual('1');
+    expect(props.onLeagueSizeChange).not.toHaveBeenCalled();
+    await user.keyboard('4');
+    expect(size.value).toEqual('14');
+    expect(props.onLeagueSizeChange).toHaveBeenLastCalledWith(14);
+
+    // The 100 is past the season: kept as typed until the box is left, then held to it.
+    const minimum = field(container, '#min-goalie-games-input');
+    await user.tripleClick(minimum);
+    await user.keyboard('100');
+    expect(minimum.value).toEqual('100');
+    expect(props.onMinGoalieGamesChange).toHaveBeenLastCalledWith(10);
+    await user.tab();
+    expect(minimum.value).toEqual('84');
+    expect(props.onMinGoalieGamesChange).toHaveBeenLastCalledWith(84);
   });
 
   it("holds the league's size and roster once it is imported, and leaves the goalie minimum", () => {

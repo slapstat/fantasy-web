@@ -214,12 +214,26 @@ describe('ProjectionsTableHeader', () => {
       expect(props.onDecimalSettingsChange).toHaveBeenCalledWith({ gp: 2, goals: 0 });
     });
 
-    it('should cap the decimal value to MAX_DECIMAL_SETTING', async () => {
+    it('keeps decimals past MAX_DECIMAL_SETTING as typed, and caps them once the box is left', async () => {
       const decimalSettings = { gp: 0 } as Record<DecimalStatKey, number>;
       const { container, props } = draw({ columnControls: true, decimalSettings });
       await openMenu(container, 'GP');
-      fireEvent.input(document.querySelector('#menu-decimals-gp')!, { target: { value: '5' } });
+      const field = document.querySelector<HTMLInputElement>('#menu-decimals-gp')!;
+      fireEvent.input(field, { target: { value: '5' } });
+      expect(props.onDecimalSettingsChange).not.toHaveBeenCalled();
+      expect(field.value).toEqual('5');
+
+      fireEvent.blur(field);
       expect(props.onDecimalSettingsChange).toHaveBeenCalledWith({ gp: 3 });
+      expect(field.value).toEqual('3');
+    });
+
+    it('writes nothing for a "-" typed first, which a number field reports as no value', async () => {
+      const decimalSettings = { gp: 2 } as Record<DecimalStatKey, number>;
+      const { container, props } = draw({ columnControls: true, decimalSettings });
+      await openMenu(container, 'GP');
+      fireEvent.input(document.querySelector('#menu-decimals-gp')!, { target: { value: '' } });
+      expect(props.onDecimalSettingsChange).not.toHaveBeenCalled();
     });
   });
 
@@ -563,6 +577,24 @@ describe('ProjectionsTableHeader', () => {
         key: 'Enter',
       });
 
+      await waitFor(() => expect(document.querySelector('.column-menu')).toBeNull());
+    });
+
+    it('sets decimals typed past the most a column shows to that most on the Enter that closes the menu', async () => {
+      const decimalSettings = { ...DEFAULT_DECIMAL_SETTINGS, goals: 0 };
+      const { container, props } = draw({ columnControls: true, decimalSettings });
+
+      await openMenu(container, 'Goals');
+      const field = document.querySelector<HTMLInputElement>('.column-menu #menu-decimals-goals')!;
+      fireEvent.input(field, { target: { value: '5' } });
+      // Kept as typed: a 3 written over it would leave the box reading "3" before Enter.
+      expect(field.value).toEqual('5');
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      expect(props.onDecimalSettingsChange).toHaveBeenLastCalledWith({
+        ...decimalSettings,
+        goals: 3,
+      });
       await waitFor(() => expect(document.querySelector('.column-menu')).toBeNull());
     });
 
