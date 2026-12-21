@@ -74,12 +74,9 @@ export const routes: Routes = [
   servedByReact('draft-analysis'),
   // The projections list is React's now (app/routes/projections), signed in as it was here.
   servedByReact('projections'),
-  {
-    path: 'projections/new',
-    loadComponent: () =>
-      import('./projection-create/projection-create').then((m) => m.ProjectionCreateComponent),
-    canActivate: [authGuard],
-  },
+  // The new-projection page is React's now (app/routes/projection-create), signed in as it was
+  // here.
+  servedByReact('projections/new'),
   // Where a board's one draft used to live. A board holds no draft any more, so an old link
   // opens the setup for a new draft against it — which saves nothing until it is confirmed.
   {

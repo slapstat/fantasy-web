@@ -9,7 +9,7 @@
   "/team-power-rankings": "react",
   "/draft-analysis": "react",
   "/projections": "react",
-  "/projections/new": "angular",
+  "/projections/new": "react",
   "/projections/:board/draft": "angular",
   "/projections/:id": "angular",
   "/s/:token": "angular",

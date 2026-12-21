@@ -19,6 +19,7 @@ export default [
     route('feedback', 'routes/feedback/feedback.tsx'),
     route('home', 'routes/home/home.tsx'),
     route('projections', 'routes/projections/projections.tsx'),
+    route('projections/new', 'routes/projection-create/projection-create.tsx'),
     route('profile', 'routes/profile/profile.tsx'),
     route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
     route('premium', 'routes/premium/premium.tsx'),
