@@ -510,7 +510,11 @@ its name; a baseline and its comparison are built with the same set.
 the time zone every run uses), animations and the caret are off, Chromium renders text without LCD
 antialiasing, and requests to any host but the two local ones are cut (club crests from the NHL's
 CDN get one stub image). The editor's flows run on the real clock: RxJS's `debounceTime` reads
-`Date.now()`, and with the date fixed the autosave never fires.
+`Date.now()`, and with the date fixed the autosave never fires. The two that say an edit was not
+saved (a reload inside the debounce, undo back to the start) install Playwright's clock and hold
+it (`pauseAt`), moving it on a step at a time with `runFor`: on the real clock a busy machine let
+the 1.2 s run out between two steps and saved the board half-way. Each test, and each repeat of
+one under `--repeat-each`, signs in with an account of its own.
 
 **The parity run is a diff, not a golden file.** Build and serve the code before a change, take the
 baselines, then build and serve the code after it and compare. Baselines (`e2e/__snapshots__/`)
