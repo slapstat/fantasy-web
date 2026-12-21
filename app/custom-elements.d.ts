@@ -97,6 +97,7 @@ declare module 'react' {
       'app-columns-menu': CustomElement;
       'app-roster-slots-editor': CustomElement;
       'app-stat-weights-editor': CustomElement;
+      'app-draft-start': CustomElement;
     }
   }
 }

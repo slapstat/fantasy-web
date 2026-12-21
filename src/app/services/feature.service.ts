@@ -4,7 +4,7 @@ import { from } from 'rxjs';
 import { Api } from '../api/api';
 import { getFeatures } from '../api/fn/features/get-features';
 import { CreateProjectionRequest } from '../api/models/create-projection-request';
-import { MODEL_SOURCES, REST_OF_SEASON_PRESET_SOURCE } from '../models/ai-projection';
+import { servedPresets } from './offered-presets';
 
 /**
  * What the BFF says this environment serves, read once per page load.
@@ -103,16 +103,10 @@ export class FeatureService {
   offeredPresets<T extends { readonly source: CreateProjectionRequest['source'] }>(
     presets: readonly T[],
   ): readonly T[] {
-    return presets.filter((preset) => this.serves(preset.source ?? ''));
-  }
-
-  private serves(source: string): boolean {
-    if (!MODEL_SOURCES.includes(source)) {
-      return true;
-    }
-    if (!this.aiProjection()) {
-      return false;
-    }
-    return source !== REST_OF_SEASON_PRESET_SOURCE || this.restOfSeasonPreset();
+    // The rule is `servedPresets`, which React's pages read too.
+    return servedPresets(presets, {
+      aiProjection: this.aiProjection(),
+      restOfSeasonPreset: this.restOfSeasonPreset(),
+    });
   }
 }

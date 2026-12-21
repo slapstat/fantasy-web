@@ -36,12 +36,9 @@ export const routes: Routes = [
   // page now (app/routes/home), with both its guards.
   servedByReact('home'),
   // Picking a draft source needs the user's own projections, so there is nothing to render
-  // for a signed-out visitor — send them to sign in rather than to a failed load.
-  {
-    path: 'draft',
-    loadComponent: () => import('./draft-start/draft-start').then((m) => m.DraftStartComponent),
-    canActivate: [authGuard],
-  },
+  // for a signed-out visitor — send them to sign in rather than to a failed load. React's page
+  // now (app/routes/draft-start), signed in as it was here.
+  servedByReact('draft'),
   // A draft being set up, before anything is saved for it: the row is created when the setup is
   // confirmed and the page then moves to `drafts/:id`. Two ways in, because a draft against a
   // preset is seeded by the server and one against a board is copied from that board.

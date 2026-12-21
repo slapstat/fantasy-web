@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
+import { PROJECTION_IDS } from '../mock-bff/fixtures/projections.ts';
 import { expect, test } from '../support/mock.ts';
 
 /**
@@ -13,6 +14,9 @@ import { expect, test } from '../support/mock.ts';
 const RELOADED_KEY = 'slapstat_reloaded_for_stale_build';
 
 test.use({ signedInAs: 'user' });
+
+/** The projection editor, on a board of the reader's own. */
+const EDITOR = `/projections/${PROJECTION_IDS.own}`;
 
 /** Fails every script `visit` did not load, from now on. */
 async function loseChunksBeyond(page: Page, context: BrowserContext, visit: string): Promise<void> {
@@ -65,11 +69,12 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
   page,
   context,
 }) => {
-  // A page Angular serves, with a link to another of its pages (the projection editor; Power
-  // Rankings, the header's, is React's since wave 6b).
-  await loseChunksBeyond(page, context, '/draft');
-  const heading = page.getByRole('heading', { name: 'Draft Mode', level: 1 });
-  await expect(heading).toBeVisible();
+  // A page Angular serves, with a link to another of its pages: the projection editor's to Draft
+  // Mode. (Power Rankings, the header's, is React's since wave 6b, and the draft picker, which
+  // linked to the new-projection page, since wave 11a.)
+  await loseChunksBeyond(page, context, EDITOR);
+  const draftMode = page.locator('a.draft-mode-link');
+  await expect(draftMode).toBeVisible();
   let loads = 0;
   page.on('request', (request) => {
     if (request.resourceType() === 'document') {
@@ -77,15 +82,15 @@ test('a link to a page whose chunk is gone reloads the page it was clicked on', 
     }
   });
 
-  await page.getByRole('link', { name: 'Create a new projection' }).click();
+  await draftMode.click();
   await expect.poll(() => loads).toBe(1);
-  // The address never moved, so the reload is of /draft, which loads: its navigation
+  // The address never moved, so the reload is of the editor, which loads: its navigation
   // completes and clears the mark, and a second click reloads again rather than saying anything.
-  await expect(page).toHaveURL('/draft');
-  await expect(heading).toBeVisible();
+  await expect(page).toHaveURL(EDITOR);
+  await expect(draftMode).toBeVisible();
   expect(await mark(page)).toBeNull();
 
-  await page.getByRole('link', { name: 'Create a new projection' }).click();
+  await draftMode.click();
   await expect.poll(() => loads).toBe(2);
-  await expect(page).toHaveURL('/draft');
+  await expect(page).toHaveURL(EDITOR);
 });
