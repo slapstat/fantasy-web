@@ -181,6 +181,8 @@
           step="1"
           [value]="decimalsFor(col)"
           (input)="onDecimalInput(col, $event)"
+          (blur)="onDecimalLeave(col, $event)"
+          (keydown.enter)="onDecimalLeave(col, $event)"
         />
       </div>
     }

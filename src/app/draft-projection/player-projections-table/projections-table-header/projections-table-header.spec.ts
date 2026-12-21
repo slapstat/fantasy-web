@@ -162,13 +162,25 @@ describe('ProjectionsTableHeaderComponent', () => {
       expect(component.decimalSettings().gp).toEqual(2);
     });
 
-    it('should cap the decimal value to MAX_DECIMAL_SETTING', () => {
+    it('keeps decimals past MAX_DECIMAL_SETTING as typed, and caps them once the box is left', () => {
       const component = getComponent({
         decimalSettings: { gp: 0 } as Record<DecimalStatKey, number>,
       });
       const event = { target: { value: '5' } } as unknown as Event;
       component.onDecimalInput('gp', event);
+      expect(component.decimalSettings().gp).toEqual(0);
+
+      component.onDecimalLeave('gp', event);
       expect(component.decimalSettings().gp).toEqual(3);
+      expect((event.target as HTMLInputElement).value).toEqual('3');
+    });
+
+    it('writes nothing for a "-" typed first, which a number field reports as no value', () => {
+      const component = getComponent({
+        decimalSettings: { gp: 2 } as Record<DecimalStatKey, number>,
+      });
+      component.onDecimalInput('gp', { target: { value: '' } } as unknown as Event);
+      expect(component.decimalSettings().gp).toEqual(2);
     });
   });
 
@@ -553,6 +565,30 @@ describe('ProjectionsTableHeaderComponent', () => {
         .querySelector('.cdk-overlay-container #menu-decimals-goals')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
+      expect(document.querySelector('.cdk-overlay-container .column-menu')).toBeNull();
+    });
+
+    it('sets decimals typed past the most a column shows to that most on the Enter that closes the menu', () => {
+      const fixture = getFixture({ columnControls: true });
+
+      const goalsMenu = ngMocks
+        .findAll('.th-menu')
+        .find((trigger) => trigger.nativeElement.getAttribute('aria-label')?.includes('Goals'))!;
+      goalsMenu.nativeElement.dispatchEvent(new Event('click', { bubbles: true }));
+      const field = document.querySelector<HTMLInputElement>(
+        '.cdk-overlay-container #menu-decimals-goals',
+      )!;
+      field.value = '5';
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      // Kept as typed: a 3 written over it would leave the box reading "3" before Enter.
+      expect(field.value).toEqual('5');
+
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(ngMocks.findInstance(ProjectionsTableHeaderComponent).decimalSettings().goals).toEqual(
+        3,
+      );
       expect(document.querySelector('.cdk-overlay-container .column-menu')).toBeNull();
     });
 

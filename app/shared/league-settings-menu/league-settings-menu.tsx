@@ -6,7 +6,11 @@ import {
   FULL_SEASON_GAMES,
 } from '../../../src/app/draft-projection/projection-defaults';
 import type { ScoringType } from '../../../src/app/models/projection.model';
-import { typedNumber } from '../../../src/app/shared/decimal-input';
+import {
+  settleWholeField,
+  typedWhole,
+  type WholeRange,
+} from '../../../src/app/shared/whole-number-field';
 import { useBoundValue } from '../bound-value';
 import { moduleClasses } from '../class-names';
 import { HelpTip } from '../help-tip/help-tip';
@@ -16,6 +20,9 @@ import { RosterSlotsEditor } from '../roster-slots-editor/roster-slots-editor';
 import styles from './league-settings-menu.module.css';
 
 const cx = moduleClasses(styles);
+
+const LEAGUE_SIZE: WholeRange = { min: 2, max: 30 };
+const GOALIE_GAMES: WholeRange = { min: 0, max: FULL_SEASON_GAMES };
 
 export interface LeagueSettingsMenuProps {
   readonly scoringType: ScoringType;
@@ -89,21 +96,39 @@ export function LeagueSettingsMenu({
     }
   }
 
+  /** A size as it is typed: set once it is one the box can keep, held to the range when left. */
   function onLeagueSizeInput(value: string): void {
     if (locked) {
       return;
     }
-    // A number field reports a "-" or "." typed first as an empty value, which is no size yet.
-    const parsed = typedNumber(value);
-    if (parsed !== null) {
-      setLeagueSize(Math.min(30, Math.max(2, Math.round(parsed))));
+    const size = typedWhole(value, LEAGUE_SIZE);
+    if (size !== null) {
+      setLeagueSize(size);
+    }
+  }
+
+  /** The size box left, by a blur or by the Enter that closes the menu. */
+  function onLeagueSizeLeave(field: HTMLInputElement): void {
+    if (locked) {
+      return;
+    }
+    const size = settleWholeField(field, LEAGUE_SIZE, leagueSize);
+    if (size !== null) {
+      setLeagueSize(size);
     }
   }
 
   function onMinGoalieGamesInput(value: string): void {
-    const parsed = typedNumber(value);
-    if (parsed !== null) {
-      setMinGoalieGames(Math.min(FULL_SEASON_GAMES, Math.max(0, Math.round(parsed))));
+    const games = typedWhole(value, GOALIE_GAMES);
+    if (games !== null) {
+      setMinGoalieGames(games);
+    }
+  }
+
+  function onMinGoalieGamesLeave(field: HTMLInputElement): void {
+    const games = settleWholeField(field, GOALIE_GAMES, minGoalieGames);
+    if (games !== null) {
+      setMinGoalieGames(games);
     }
   }
 
@@ -138,6 +163,7 @@ export function LeagueSettingsMenu({
                   value={leagueSize}
                   disabled={locked}
                   onInput={onLeagueSizeInput}
+                  onLeave={onLeagueSizeLeave}
                 />
                 <span className={cx('field-unit')}>teams</span>
               </span>
@@ -158,6 +184,7 @@ export function LeagueSettingsMenu({
               max={FULL_SEASON_GAMES}
               value={minGoalieGames}
               onInput={onMinGoalieGamesInput}
+              onLeave={onMinGoalieGamesLeave}
             />
           </div>
 
@@ -183,7 +210,10 @@ export function LeagueSettingsMenu({
   );
 }
 
-/** A number box, as Angular's `[value]` binding writes it: only when the value changes. */
+/**
+ * A number box, as Angular's `[value]` binding writes it: only when the value changes. Left by a
+ * blur or by the Enter that closes the menu, as Angular's `(blur)` and `(keydown.enter)`.
+ */
 function NumberField({
   id,
   min,
@@ -191,6 +221,7 @@ function NumberField({
   value,
   disabled,
   onInput,
+  onLeave,
 }: {
   readonly id: string;
   readonly min: string;
@@ -198,6 +229,7 @@ function NumberField({
   readonly value: number;
   readonly disabled?: boolean;
   readonly onInput: (value: string) => void;
+  readonly onLeave: (field: HTMLInputElement) => void;
 }) {
   const field = useBoundValue<HTMLInputElement>(value);
   return (
@@ -209,6 +241,12 @@ function NumberField({
       max={max}
       disabled={disabled}
       onInput={(event) => onInput(event.currentTarget.value)}
+      onBlur={(event) => onLeave(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          onLeave(event.currentTarget);
+        }
+      }}
     />
   );
 }

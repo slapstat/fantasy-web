@@ -76,8 +76,9 @@ interface Options {
 
 interface Fixtures {
   /**
-   * The account the browser is signed in as: one of its own per test and project
-   * (`e2e-<kind>-<project>-<test>`), whose writes and requests the mock forgets before the test,
+   * The account the browser is signed in as: one of its own per test, project and repeat
+   * (`e2e-<kind>-<project>-<test>[-repeat-<n>]`), whose writes and requests the mock forgets
+   * before the test,
    * so tests running side by side never see each other's, and every run starts from the
    * fixtures' boards.
    */
@@ -105,10 +106,13 @@ export const test = base.extend<Options & Fixtures>({
       await use(null);
       return;
     }
-    const who = persona(
-      signedInAs,
-      slug([testInfo.project.name, ...testInfo.titlePath.slice(1)].join(' ')),
-    );
+    // A repeat (`--repeat-each`) gets an account of its own too: repeats of one test run side by
+    // side, and on one account each would reset the other's boards and count the other's saves.
+    const parts = [testInfo.project.name, ...testInfo.titlePath.slice(1)];
+    if (testInfo.repeatEachIndex) {
+      parts.push(`repeat ${testInfo.repeatEachIndex}`);
+    }
+    const who = persona(signedInAs, slug(parts.join(' ')));
     await resetAccount(who);
     await use(who);
   },
@@ -124,6 +128,11 @@ export const test = base.extend<Options & Fixtures>({
       await page.clock.setFixedTime(FIXED_NOW);
     }
     await use(page);
+    // A request still out when the test ends is let go, with whatever its handler throws: a test
+    // that answers a read itself (`route.fetch()`, then the response read and changed) can end
+    // while the page, sent somewhere new, reads again, and the handler then reads a response the
+    // closing context has disposed ("Response has been disposed"), which failed the run.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   },
 });
 

@@ -342,6 +342,33 @@ describe('StartBenchComponent', () => {
     expect(textOf(view)).toContain('Confirmed starter');
   });
 
+  // React's own: Angular's resource has no error once its params change, so going back to a day
+  // that failed reads it again. TanStack's error is held through a retry (`useHeldError`), and let
+  // go once another day is asked for, not only once that day has answered.
+  it('reads a failed day again, rather than show its old failure, on a return while another day is out', async () => {
+    mocks.myTeam.mockImplementation(() => Promise.reject(new Error('502')));
+    const view = await render();
+    expect(textOf(view)).toContain("Couldn't load your lineup");
+
+    // The next day: a read that has not answered yet.
+    mocks.myTeam.mockImplementation(() => new Promise<PlannerMyTeamResponse>(() => undefined));
+    await userEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    await flush();
+    expect(textOf(view)).not.toContain("Couldn't load your lineup");
+
+    // Back to today while it is still out: today is read again, and nothing has failed yet.
+    mocks.myTeam.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+    await flush();
+
+    expect(mocks.myTeam).toHaveBeenCalledWith({
+      platform: 'YAHOO',
+      leagueId: '465.l.9',
+      date: TODAY,
+    });
+    expect(textOf(view)).not.toContain("Couldn't load your lineup");
+  });
+
   it('says so when the league holds no team of the user’s', async () => {
     myTeam = { found: false, players: [], lines: [] };
     const view = await render();
