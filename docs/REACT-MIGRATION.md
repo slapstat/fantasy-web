@@ -203,7 +203,11 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 - **Popovers** are `Popover` (`app/shared/popover/popover.tsx`, on Base UI), Angular's
   `[appPopover]`: its doc comment lists the behaviour. It hears its keys on `<body>`, where CDK's
   overlay hears them, and Escape stops there, so a dialog the popover sits in stays open.
-  `openPopovers.closeAll()` is what a dialog calls on its way in.
+  `openPopovers.closeAll()` is what a dialog calls on its way in. The Enter that closes it from a
+  value field is spent there (`preventDefault`), in both apps: the focus is back on the trigger
+  before the browser sends that Enter's keypress, which a focused button answers with a click, and
+  Angular's menus opened again (characterization `popovers.e2e.ts`; React's escaped only because
+  Base UI hands the focus back a frame later).
 - **Tooltips** are `Tooltip` and `HelpTip` (`app/shared/tooltip/`, `app/shared/help-tip/`),
   Angular's `[appTooltip]` and `<app-help-tip>`. The description goes into a hidden container at
   the end of `<body>`, as CDK's `AriaDescriber` writes it: one message per text, shared by every

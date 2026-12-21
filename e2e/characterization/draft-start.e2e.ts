@@ -45,7 +45,7 @@ test.describe('who is let in', () => {
   });
 });
 
-test("leads with the drafts, and opens on the reader's own boards", async ({ page }) => {
+test("leads with the drafts, and opens on the reader's own boards", async ({ page, who }) => {
   await open(page);
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Draft Mode');
@@ -77,7 +77,17 @@ test("leads with the drafts, and opens on the reader's own boards", async ({ pag
 
   await page.getByRole('button', { name: 'Start draft' }).click();
 
-  await expect(page).toHaveURL(`/draft/new/board/${PROJECTION_IDS.league}`);
+  // Start opens Draft Mode on the board picked. That board follows a Yahoo league, so Draft Mode
+  // starts the draft from the league at once and moves on to the new draft's address: the board's
+  // own address lasts only as long as Draft Mode's first calls to the BFF, too short to be read
+  // every time. The draft it ends on is the proof: one, started from that board.
+  await expect(page).toHaveURL(/\/drafts\/[^/]+$/);
+  const started = (await requestsOf(who!)).filter(
+    (request) => request.method === 'POST' && request.path.endsWith('/drafts'),
+  );
+  expect(started.map((request) => request.path)).toEqual([
+    `/api/v1/projections/${PROJECTION_IDS.league}/drafts`,
+  ]);
 });
 
 test('a card opens its draft', async ({ page }) => {

@@ -154,6 +154,10 @@ export class PopoverTriggerDirective {
         // Every field in a popover saves as it is typed, so nothing on screen says the value is in.
         // Enter is how a user says "done" — without it the only way out of a menu they just typed
         // into is to reach for the mouse and click somewhere else.
+        // The Enter is spent on closing: the close hands the focus to the trigger inside this
+        // keydown, and the keypress the browser sends after it would find the trigger focused,
+        // click it, and open the menu again.
+        event.preventDefault();
         this.close();
       }
     });
