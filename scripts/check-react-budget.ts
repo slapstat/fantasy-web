@@ -8,12 +8,14 @@
  * initial total alone. Angular's initial total in this build, counted the same way from its
  * index.csr.html, is printed beside it, and so is React Router's manifest, which every React page
  * loads and which grows with each route that moves. Bytes as written to disk, as `ng build`
- * reports its initial total.
+ * reports its initial total, except the manifest's: it is data, not code, and counts as much as
+ * code that downloads in as many bytes (`manifestWeight`).
  *
  *   node scripts/check-react-budget.ts [angular-browser-build] [react-client-build]
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 /** A route as React Router's build manifest (`window.__reactRouterManifest`) describes it. */
 interface ManifestRoute {
@@ -126,6 +128,25 @@ const kB = (bytes: number) => `${(bytes / 1000).toFixed(2)} kB`;
  * share, and that must not make room for React.
  */
 export const CEILING = 503_093;
+
+/**
+ * The same nine files gzipped one by one, as the proxy in front of nginx compresses them:
+ * 149.60 kB, so 3.36 bytes of Angular's code on disk download as one. Fixed, as the ceiling is.
+ */
+export const CEILING_GZIPPED = 149_602;
+
+/**
+ * What React Router's manifest counts for (docs/REACT-MIGRATION.md, Baselines): its gzipped size
+ * scaled to the code that downloads in as many bytes, CEILING bytes for every CEILING_GZIPPED.
+ * Every other file counts its bytes on disk, which stand for two costs code has before a page
+ * shows: the download, and the parse and compile. The manifest is one object literal, with no
+ * function to compile, and the same chunk addresses written once per route, so it gzips about
+ * 10 to 1 where code gzips about 3.4 to 1: on disk it counted three times what it costs to
+ * download. Counted this way, every byte it downloads still weighs as code's does.
+ */
+export function manifestWeight(manifest: Buffer | string): number {
+  return Math.round((gzipSync(manifest).length * CEILING) / CEILING_GZIPPED);
+}
 
 /**
  * What each route of Angular's loaded beyond its initial total before the page showed, measured
@@ -244,7 +265,12 @@ export function reactPages(clientDir: string): PageLoad[] {
   return pages.flatMap(({ file, own, routes, leaves, prerenderedFor }) => {
     const opensOn =
       prerenderedFor.length > 0 ? prerenderedFor : leaves.filter((id) => !prerendered.has(id));
-    const ownBytes = sizeOf(clientDir, own);
+    const manifest = manifestAddressOf(file, own);
+    const ownBytes =
+      sizeOf(
+        clientDir,
+        [...own].filter((address) => address !== manifest),
+      ) + manifestWeight(readFileSync(join(clientDir, manifest)));
     return opensOn.map((id) => {
       const route = routePath(routes, id);
       const beyond = [...routeFiles(routes, id)].filter((address) => !own.has(address));
@@ -258,13 +284,25 @@ export function reactPages(clientDir: string): PageLoad[] {
   });
 }
 
-/** React Router's manifests by address, each with its size: every React page loads one. */
-export function manifestSizes(clientDir: string): Record<string, number> {
-  const sizes: Record<string, number> = {};
+/** A manifest's size on disk and gzipped, and what a page's count takes it for. */
+export interface ManifestSize {
+  readonly bytes: number;
+  readonly gzipped: number;
+  readonly counted: number;
+}
+
+/** React Router's manifests by address, each with its sizes: every React page loads one. */
+export function manifestSizes(clientDir: string): Record<string, ManifestSize> {
+  const sizes: Record<string, ManifestSize> = {};
   for (const file of pagesOf(clientDir)) {
     const own = new Set(filesOf(readFileSync(join(clientDir, file), 'utf8')));
     const address = manifestAddressOf(file, own);
-    sizes[address] = sizeOf(clientDir, [address]);
+    const content = readFileSync(join(clientDir, address));
+    sizes[address] = {
+      bytes: content.length,
+      gzipped: gzipSync(content).length,
+      counted: manifestWeight(content),
+    };
   }
   return sizes;
 }
@@ -274,8 +312,11 @@ if (import.meta.main) {
     process.argv.slice(2);
   console.log(`The ceiling, Angular's initial total before the move: ${kB(CEILING)}`);
   console.log(`Angular's initial total in this build: ${kB(angularInitial(angularDir))}`);
-  for (const [address, size] of Object.entries(manifestSizes(reactDir))) {
-    console.log(`React Router's manifest, which every React page loads: ${kB(size)} (${address})`);
+  for (const [address, { bytes, gzipped, counted }] of Object.entries(manifestSizes(reactDir))) {
+    console.log(
+      `React Router's manifest, which every React page loads: ${kB(bytes)}, ${kB(gzipped)} ` +
+        `gzipped, counted as ${kB(counted)} (${address})`,
+    );
   }
   const over = reactPages(reactDir).filter(({ page, route, bytes, budget }) => {
     const verdict = bytes > budget ? 'OVER' : 'ok  ';

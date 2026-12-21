@@ -1,14 +1,18 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ANGULAR_ROUTE_CHUNKS,
   CEILING,
+  CEILING_GZIPPED,
   angularInitial,
   budgetOf,
   filesOf,
   manifestSizes,
+  manifestWeight,
   reactPages,
   routeFiles,
   routePath,
@@ -165,7 +169,7 @@ describe('reactPages', () => {
     file('react-assets/admin.js', 40);
     file('react-assets/refunds.js', 5);
 
-    const own = routes.length + 100 + 10;
+    const own = manifestWeight(routes) + 100 + 10;
     expect(reactPages(build)).toEqual([
       { page: 'index.html', route: '/admin', bytes: own + 40, budget: CEILING + 33_210 },
       { page: 'index.html', route: '/refunds', bytes: own + 5, budget: CEILING },
@@ -197,7 +201,7 @@ describe('reactPages', () => {
       {
         page: 'index.html',
         route: '/login',
-        bytes: routes.length + 100 + 10 + 20 + 3 + 7 + 4,
+        bytes: manifestWeight(routes) + 100 + 10 + 20 + 3 + 7 + 4,
         budget: CEILING + 82_560,
       },
     ]);
@@ -232,16 +236,36 @@ describe('reactPages', () => {
       {
         page: 'index.html',
         route: '/admin',
-        bytes: routes.length + 100 + 10 + 40,
+        bytes: manifestWeight(routes) + 100 + 10 + 40,
         budget: CEILING + 33_210,
       },
       {
         page: 'privacy/index.html',
         route: '/privacy',
-        bytes: routes.length + 10 + 5 + 1,
+        bytes: manifestWeight(routes) + 10 + 5 + 1,
         budget: CEILING + 9_840,
       },
     ]);
+  });
+
+  it('counts the manifest by its weight, every other file by its bytes on disk', () => {
+    file('index.html', spaPage);
+    const shared = Array.from({ length: 20 }, (_, i) => `/react-assets/chunk-${i}-a1B2c3D4.js`);
+    const pages = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [
+        `page-${i}`,
+        { parentId: 'root', path: `page-${i}`, module: '/react-assets/root.js', imports: shared },
+      ]),
+    );
+    const routes = manifest({ root: { module: '/react-assets/root.js' }, ...pages });
+    file('react-assets/manifest-1.js', routes);
+    file('react-assets/entry.js', 100);
+    file('react-assets/root.js', 10);
+    for (const chunk of shared) file(chunk.slice(1), 1);
+
+    const [page] = reactPages(build);
+    expect(page.bytes).toBe(manifestWeight(routes) + 100 + 10 + 20);
+    expect(manifestWeight(routes)).toBeLessThan(routes.length / 2);
   });
 
   it('refuses a page that loads no React Router manifest, and a build with no page', () => {
@@ -253,8 +277,41 @@ describe('reactPages', () => {
   });
 });
 
+describe('manifestWeight', () => {
+  // Every route lists the same chunk addresses, so the manifest compresses far better than code.
+  it('counts a manifest that repeats itself route after route for a fraction of its bytes', () => {
+    const imports = Array.from({ length: 25 }, (_, i) => `/react-assets/chunk-${i}-Xy9Zq1Wv.js`);
+    const routes = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [`routes/r${i}`, { path: `r${i}`, imports }]),
+    );
+    const content = manifest(routes);
+
+    expect(manifestWeight(content)).toBeLessThan(content.length / 3);
+  });
+
+  // No discount by decree: a byte that downloads weighs what a byte of Angular's code did.
+  it('counts a manifest that would not compress for more than its bytes', () => {
+    const content = Buffer.concat(
+      Array.from({ length: 160 }, (_, i) => createHash('sha256').update(String(i)).digest()),
+    );
+
+    expect(gzipSync(content).length).toBeGreaterThanOrEqual(content.length);
+    expect(manifestWeight(content)).toBeGreaterThan(3 * content.length);
+  });
+
+  it('scales by the ceiling against the same files gzipped, as the Baselines give them', () => {
+    const doc = readFileSync(join(__dirname, '..', 'docs', 'REACT-MIGRATION.md'), 'utf8').replace(
+      /\s+/g,
+      ' ',
+    );
+    const kB = (bytes: number) => `**${(bytes / 1000).toFixed(2)} kB**`;
+
+    expect(doc).toContain(`initial total ${kB(CEILING)} raw, ${kB(CEILING_GZIPPED)} gzipped`);
+  });
+});
+
 describe('manifestSizes', () => {
-  it('gives the size of the manifest the pages load, once', () => {
+  it('gives the sizes of the manifest the pages load, once', () => {
     file('index.html', '<script type="module">import "/react-assets/manifest-1.js";</script>');
     file(
       'terms/index.html',
@@ -262,6 +319,13 @@ describe('manifestSizes', () => {
     );
     file('react-assets/manifest-1.js', 1234);
 
-    expect(manifestSizes(build)).toEqual({ '/react-assets/manifest-1.js': 1234 });
+    const content = 'x'.repeat(1234);
+    expect(manifestSizes(build)).toEqual({
+      '/react-assets/manifest-1.js': {
+        bytes: 1234,
+        gzipped: gzipSync(content).length,
+        counted: manifestWeight(content),
+      },
+    });
   });
 });
