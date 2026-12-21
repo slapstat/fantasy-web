@@ -431,7 +431,7 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 10a | The projection editor | `/projections/new` `/projections/:id` `/projections/:board/draft` | |
 | 10b | A shared board | `/s/:token` | |
 | 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | in review (#1318) |
-| 11b | Draft Mode; its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | in review (#1323) |
+| 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | in review (#1323) |
 | 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
 | 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
 
