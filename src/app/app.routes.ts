@@ -3,7 +3,6 @@ import { inject } from '@angular/core';
 import { landingRedirectGuard } from './guards/landing-redirect.guard';
 import { environment } from '../environments/environment';
 import { authGuard } from './guards/auth.guard';
-import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
 import { draftAnalysisEnabledGuard } from './guards/draft-analysis-enabled.guard';
 import { startBenchEnabledGuard } from './guards/start-bench-enabled.guard';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
@@ -134,11 +133,9 @@ export const routes: Routes = [
   // visitor who typed the URL or kept a bookmark got the page's "couldn't load — check your
   // connection" state over a 401, which blames the network for a sign-in. The nav only offers
   // the link to a signed-in user, so this catches the direct hit rather than a visible link.
-  {
-    path: 'whos-hot',
-    loadComponent: () => import('./whos-hot/whos-hot').then((m) => m.WhosHotComponent),
-    canActivate: [whosHotEnabledGuard, authGuard],
-  },
+  //
+  // Who's Hot is React's now (app/routes/whos-hot), behind the same two guards, in this order.
+  servedByReact('whos-hot'),
   // Signed in, like Who's Hot.
   {
     path: 'streamer-planner',

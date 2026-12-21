@@ -20,7 +20,7 @@ import { routerUrl } from '../link/router-href';
 import { LoadingIndicator } from '../loading-indicator/loading-indicator';
 import { SyncedLine } from '../synced-line/synced-line';
 import { YahooMark } from '../yahoo-mark/yahoo-mark';
-import { useLinkedState } from './linked-state';
+import { useLinkedState } from '../linked-state';
 import styles from './yahoo-league-sync.module.css';
 
 export type { YahooSyncResult };

@@ -1,4 +1,5 @@
 import { redirect, replace } from 'react-router';
+import { buildFlags } from '../features/build-flags';
 import { peekPendingProjection } from '../../src/app/services/pending-projection';
 import { session } from '../app-services';
 import { pendingFragment, replacesEntry } from '../coexistence/navigation-under-way';
@@ -56,6 +57,17 @@ export async function authGuard(request: Request): Promise<null> {
 export function demoRedemptionGuard(peek = peekPendingProjection): null {
   if (peek()) {
     turnAway('/projections');
+  }
+  return null;
+}
+
+/**
+ * Angular's `whosHotEnabledGuard`: while the build leaves Who's Hot off, its address leads home
+ * rather than to a page the menu does not offer.
+ */
+export function whosHotEnabledGuard(enabled: boolean = buildFlags.whosHotEnabled): null {
+  if (!enabled) {
+    turnAway('/');
   }
   return null;
 }

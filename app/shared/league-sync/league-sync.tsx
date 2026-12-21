@@ -18,7 +18,7 @@ import type { Platform } from '../platform-tabs/platform-tabs';
 import { PlatformTabs } from '../platform-tabs/platform-tabs';
 import { SyncedLine } from '../synced-line/synced-line';
 import { EspnLeagueSync, type EspnSyncResult } from './espn-league-sync';
-import { useLinkedState } from './linked-state';
+import { useLinkedState } from '../linked-state';
 import { PlatformSwitchDialog } from './platform-switch-dialog';
 import { YahooLeagueSync, type YahooSyncResult } from './yahoo-league-sync';
 import styles from './league-sync.module.css';

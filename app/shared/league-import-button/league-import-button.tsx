@@ -13,6 +13,11 @@ export interface LeagueImportButtonProps {
   readonly yahooSync?: YahooSync | null;
   readonly espnSync?: EspnSync | null;
   readonly onPressed?: () => void;
+  /**
+   * An attribute set on the host, empty, as a page using Angular's puts one on it to choose the
+   * slot it is projected into (Who's Hot's `table-toolbar-actions`).
+   */
+  readonly hostAttribute?: string;
 }
 
 /**
@@ -25,11 +30,15 @@ export function LeagueImportButton({
   yahooSync = null,
   espnSync = null,
   onPressed,
+  hostAttribute,
 }: LeagueImportButtonProps) {
   const leagueName = yahooSync?.leagueName ?? espnSync?.leagueName ?? null;
   const provider = providerOf(yahooSync, espnSync);
   return (
-    <app-league-import-button className={styles['host']}>
+    <app-league-import-button
+      className={styles['host']}
+      {...(hostAttribute ? { [hostAttribute]: '' } : {})}
+    >
       {leagueName ? (
         <Tooltip text={'Imported from ' + leagueName + ' · click to re-sync, change or disconnect'}>
           <button

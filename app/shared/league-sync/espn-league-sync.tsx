@@ -22,7 +22,7 @@ import { CookieField } from '../cookie-field/cookie-field';
 import { EspnCookieHelp } from '../espn-cookie-help/espn-cookie-help';
 import { LoadingIndicator } from '../loading-indicator/loading-indicator';
 import { SyncedLine } from '../synced-line/synced-line';
-import { useLinkedState } from './linked-state';
+import { useLinkedState } from '../linked-state';
 import styles from './espn-league-sync.module.css';
 
 export type { EspnLeaguePurpose, EspnSyncResult };

@@ -23,8 +23,10 @@ import { unwrap } from '../../http/http-error';
 export const whosHotKeys = {
   seasons: ['whos-hot', 'seasons'] as const,
   players: ['whos-hot', 'players'] as const,
-  splits: (span: GameSpan) => ['whos-hot', 'splits', span] as const,
-  rostered: (league: RosterLeague) => ['whos-hot', 'rostered', league] as const,
+  /** No span yet is a key of its own, which nothing is fetched under. */
+  splits: (span: GameSpan | undefined) => ['whos-hot', 'splits', span ?? null] as const,
+  /** No league to ask is a key of its own, which nothing is fetched under. */
+  rostered: (league: RosterLeague | null) => ['whos-hot', 'rostered', league] as const,
 };
 
 /**
@@ -32,9 +34,7 @@ export const whosHotKeys = {
  * season to open on.
  */
 export async function splitSeasons(signal?: AbortSignal): Promise<SplitSeasonListResponse> {
-  return (await unwrap(
-    api.GET('/api/v1/projection-model/splits/seasons', { signal }),
-  )) as unknown as SplitSeasonListResponse;
+  return unwrap(api.GET('/api/v1/projection-model/splits/seasons', { signal }));
 }
 
 /** Every player a team in the league holds today, by the pool's id. */

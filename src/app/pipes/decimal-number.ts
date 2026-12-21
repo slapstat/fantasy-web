@@ -49,7 +49,7 @@ function formatEnUsNumber(value: number, digitsInfo: string | undefined): string
     let minFraction: number = EN_US_DECIMAL.minFrac;
     let maxFraction: number = EN_US_DECIMAL.maxFrac;
     if (digitsInfo) {
-      const parts = digitsInfo.match(NUMBER_FORMAT_REGEXP);
+      const parts = NUMBER_FORMAT_REGEXP.exec(digitsInfo);
       if (parts === null) {
         throw new Error(`${digitsInfo} is not a valid digit info`);
       }
@@ -178,7 +178,8 @@ function roundNumber(parsedNumber: ParsedNumber, minFrac: number, maxFrac: numbe
   } else {
     fractionLen = Math.max(0, fractionLen);
     parsedNumber.integerLen = 1;
-    digits.length = Math.max(1, (roundAt = fractionSize + 1));
+    roundAt = fractionSize + 1;
+    digits.length = Math.max(1, roundAt);
     digits[0] = 0;
     for (let i = 1; i < roundAt; i++) {
       digits[i] = 0;

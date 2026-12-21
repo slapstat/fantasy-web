@@ -23,7 +23,7 @@
     "e2e:typecheck": "tsc -p e2e/tsconfig.json",
     "e2e:parity": "playwright test -c playwright.mock.config.ts --project=parity-desktop --project=parity-mobile",
     "e2e:characterization": "playwright test -c playwright.mock.config.ts --project=characterization",
-    "e2e:perf": "playwright test -c playwright.mock.config.ts --project=perf",
+    "e2e:perf": "playwright test -c playwright.mock.config.ts --project=perf --workers=1",
     "check:copy": "node .github/scripts/check-copy.mjs"
   },
   "private": true,

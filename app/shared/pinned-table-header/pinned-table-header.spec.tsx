@@ -7,13 +7,6 @@ import { usePinnedTableHeader } from './pinned-table-header';
 
 const HEAD_HEIGHT = 60;
 
-/** jsdom lays nothing out, so it has no ResizeObserver; this one never reports a resize. */
-class InertResizeObserver implements ResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
 /**
  * The table as Angular's spec draws it. `attached` stands in for Angular's first change
  * detection: the elements are drawn first, given their geometry, and only then handed to the hook.
@@ -57,7 +50,6 @@ describe('usePinnedTableHeader', () => {
     vi.spyOn(CSS, 'supports').mockImplementation((property: string) =>
       property === '-webkit-touch-callout' ? isIos : supportsScrollTimelines,
     );
-    vi.stubGlobal('ResizeObserver', InertResizeObserver);
   });
 
   afterEach(() => {

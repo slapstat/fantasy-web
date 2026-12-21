@@ -1,0 +1,118 @@
+/* src/app/whos-hot/whos-hot.css, as it is: no rule here loses to a global one it beat there. */
+
+.whos-hot {
+  max-width: var(--page-width-wide);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.page-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.page-header h1 {
+  color: var(--color-primary);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+/* Far enough from the tip to read as its own thing rather than more of the title, close enough
+   to still qualify it. Wraps to its own line before it would push the heading around. */
+.season-field {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  margin-left: var(--space-3);
+}
+
+/* The word names the control; the year is the part worth reading. So the label stays quiet and
+   the badge beside it carries the weight, rather than the two competing under the heading. */
+.season-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Reads as a badge until you go near it — the season is a fact about what is on screen first
+   and a control second, so it doesn't spend the height of a full form field saying so. */
+.season-select {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  padding: 0.1rem var(--space-2);
+}
+
+.season-select:hover {
+  background: var(--color-surface-hover);
+}
+
+.season-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* The one surface on the page: the game range, the leaderboard's own toolbar and the table
+   share a card rather than sitting in two of them. Drawn here because the range bar and the
+   table are separate components and neither can own a border that goes round both. */
+.leaderboard-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* As the Streamer Planner asks for its league, so the two pages read as one product. */
+.league-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.league-prompt-icon {
+  color: var(--color-primary);
+}
+
+.league-prompt-title {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.league-prompt .btn {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .whos-hot {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .page-header h1 {
+    font-size: var(--text-lg);
+  }
+
+  /* No room to sit beside the title on a phone, so it takes the line under it and starts at
+     the same left edge instead of trailing off the end of the heading. */
+  .season-field {
+    margin-left: 0;
+  }
+
+  .leaderboard-card {
+    padding: var(--space-3);
+  }
+}

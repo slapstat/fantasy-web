@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectionData } from '../../src/app/api/models/projection-data';
 import { session } from '../app-services';
 import { signIn } from '../testing/session';
-import { adminGuard, authGuard, demoRedemptionGuard } from './guards';
+import { adminGuard, authGuard, demoRedemptionGuard, whosHotEnabledGuard } from './guards';
 
 /** The router on `window`, part way through a navigation `historyAction`, or still starting. */
 function navigating(historyAction: 'PUSH' | 'POP' | 'REPLACE' | null, hash = '') {
@@ -131,6 +131,22 @@ describe('demoRedemptionGuard', () => {
     expect(turnedTo(thrownBy(() => demoRedemptionGuard(() => pending)))).toEqual({
       to: '/projections',
       replaces: false,
+    });
+  });
+});
+
+// Angular's whos-hot-enabled.guard.spec.ts, case for case.
+describe('whosHotEnabledGuard', () => {
+  it('allows navigation when the page is enabled', () => {
+    expect(whosHotEnabledGuard(true)).toBeNull();
+  });
+
+  it('redirects home when the page is disabled', () => {
+    navigating(null);
+
+    expect(turnedTo(thrownBy(() => whosHotEnabledGuard(false)))).toEqual({
+      to: '/',
+      replaces: true,
     });
   });
 });

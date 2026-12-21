@@ -20,6 +20,7 @@ export default [
     route('home', 'routes/home/home.tsx'),
     route('projections', 'routes/projections/projections.tsx'),
     route('profile', 'routes/profile/profile.tsx'),
+    route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   route('*', 'routes/other-app.tsx'),

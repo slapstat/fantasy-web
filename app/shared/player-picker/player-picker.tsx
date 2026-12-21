@@ -88,8 +88,6 @@ export function PlayerPicker({
   }
   const setActive = (index: number) => setHighlight({ source, index });
 
-  /** Once someone is picked, the box is for finding the next one. */
-  const placeholder = picked.length ? 'Add player…' : 'Search player…';
   const listId = `${inputId}-options`;
   const expanded = open && (options.length > 0 || term.trim() !== '');
   const optionId = (player: PickablePlayer) => `${inputId}-option-${player.id}`;
@@ -210,7 +208,8 @@ export function PlayerPicker({
           aria-expanded={expanded}
           aria-controls={listId}
           aria-activedescendant={activeOptionId}
-          placeholder={placeholder}
+          // Once someone is picked, the box is for finding the next one.
+          placeholder={picked.length ? 'Add player…' : 'Search player…'}
           onInput={(event) => {
             onTermChange(event.currentTarget.value);
             setOpen(true);

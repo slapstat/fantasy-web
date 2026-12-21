@@ -11,7 +11,8 @@ import { TIME_ZONE } from './e2e/mock-bff/clock.ts';
  *   before a change (`npm run e2e:parity -- --update-snapshots`, then `npm run e2e:parity`).
  *   The baselines are gitignored: fonts render differently from machine to machine.
  * - `characterization`: flows that pin how the app behaves today where no unit spec does.
- * - `perf`: the projection table's re-sort timing, the baseline for wave 10a.
+ * - `perf`: the tables' re-sort timings — the projection editor's, the baseline for wave 10a, and
+ *   Who's Hot's leaderboard, wave 6a's — one at a time (`npm run e2e:perf` runs one worker).
  *
  * The web is at E2E_WEB_URL (default http://localhost:4200), built against the mock on
  * MOCK_BFF_PORT (default 8080, the dev environment's apiUrl). The mock is started here unless
@@ -85,7 +86,7 @@ export default defineConfig({
       use: desktop,
     },
     {
-      // One test, measured alone: other tests beside it would be measured too.
+      // One test at a time, measured alone: other tests beside it would be measured too.
       name: 'perf',
       testMatch: 'perf/**/*.e2e.ts',
       fullyParallel: false,

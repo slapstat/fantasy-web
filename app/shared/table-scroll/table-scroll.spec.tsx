@@ -9,13 +9,6 @@ import { useTableScroll } from './table-scroll';
 const WINDOW_HEIGHT = 768;
 const FROZEN_COL_WIDTH = 90;
 
-/** jsdom lays nothing out, so it has no ResizeObserver; this one never reports a resize. */
-class InertResizeObserver implements ResizeObserver {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
 /**
  * The table as Angular's spec draws it. `attached` stands in for Angular's first change
  * detection: the elements are drawn first, given their geometry, and only then handed to the hook.
@@ -65,11 +58,9 @@ describe('useTableScroll', () => {
 
   beforeEach(() => {
     hasFinePointer = true;
-    vi.stubGlobal('ResizeObserver', InertResizeObserver);
     // jsdom has no media queries, which would mean the pinned bar is never built and every test
     // about it passes by not running. Which pointer is on the other end is stated per test.
-    vi.stubGlobal(
-      'matchMedia',
+    vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) => ({ matches: hasFinePointer, media: query }) as MediaQueryList,
     );
   });

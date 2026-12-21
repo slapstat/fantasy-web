@@ -15,33 +15,33 @@ import { unwrap } from '../http/http-error';
 
 /** Whether the account is connected to Yahoo. */
 export async function yahooConnection(): Promise<ConnectionResponse> {
-  return (await unwrap(api.GET('/api/v1/yahoo/connection'))) as ConnectionResponse;
+  return unwrap(api.GET('/api/v1/yahoo/connection'));
 }
 
 /** Where Yahoo's consent starts. */
 export async function startYahooConnect(): Promise<AuthorizeUrlResponse> {
-  return (await unwrap(api.POST('/api/v1/yahoo/connect'))) as AuthorizeUrlResponse;
+  return unwrap(api.POST('/api/v1/yahoo/connect'));
 }
 
 /** The account's own Yahoo leagues. */
 export async function yahooLeagues(): Promise<LeaguesResponse> {
-  return (await unwrap(api.GET('/api/v1/yahoo/leagues'))) as unknown as LeaguesResponse;
+  return unwrap(api.GET('/api/v1/yahoo/leagues'));
 }
 
 /** A Yahoo league's scoring, size and roster, as a projection's settings. */
 export async function yahooLeagueSettings(
   leagueKey: string,
 ): Promise<LeagueProjectionSettingsResponse> {
-  return (await unwrap(
+  return unwrap(
     api.GET('/api/v1/yahoo/leagues/{leagueKey}/projection-settings', {
       params: { path: { leagueKey } },
     }),
-  )) as unknown as LeagueProjectionSettingsResponse;
+  );
 }
 
 /** Whether ESPN cookies are stored for the account. */
 export async function espnCredentialStatus(): Promise<CredentialStatusResponse> {
-  return (await unwrap(api.GET('/api/v1/espn/credentials'))) as CredentialStatusResponse;
+  return unwrap(api.GET('/api/v1/espn/credentials'));
 }
 
 /** Stores the account's ESPN cookies; the answer is empty (`accept.ts` asks for any type). */
@@ -63,9 +63,9 @@ export async function deleteEspnCredentials(): Promise<void> {
 export async function espnLeagueSettings(
   leagueId: string,
 ): Promise<LeagueProjectionSettingsResponse> {
-  return (await unwrap(
+  return unwrap(
     api.GET('/api/v1/espn/leagues/{leagueId}/projection-settings', {
       params: { path: { leagueId } },
     }),
-  )) as unknown as LeagueProjectionSettingsResponse;
+  );
 }

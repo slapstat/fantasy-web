@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, RedirectFunction, Route, UrlTree } from '@angular/router';
 import { routes } from './app.routes';
 import { authGuard } from './guards/auth.guard';
-import { whosHotEnabledGuard } from './guards/whos-hot-enabled.guard';
 import { isServedByReact } from './shared/served-by-react';
 import { playerScoutEnabledGuard } from './guards/player-scout-enabled.guard';
 import { roleChangesEnabledGuard } from './guards/role-changes-enabled.guard';
@@ -13,8 +12,10 @@ describe('routes', () => {
 
   it('keeps the leaderboard behind a sign-in, since its splits are a signed-in endpoint', () => {
     // Unguarded, a signed-out visitor with the URL reached the page and was told the
-    // leaderboard "couldn't load — check your connection" over what was really a 401.
-    expect(routeFor('whos-hot').canActivate).toEqual([whosHotEnabledGuard, authGuard]);
+    // leaderboard "couldn't load — check your connection" over what was really a 401. Who's Hot
+    // is React's now, and its loader runs both guards in this order:
+    // app/routes/whos-hot/whos-hot-loader.spec.ts holds that.
+    expect(isServedByReact(routeFor('whos-hot'))).toBe(true);
   });
 
   it('lets demo work be saved before home is shown', () => {
