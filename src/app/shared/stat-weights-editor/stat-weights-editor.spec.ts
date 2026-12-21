@@ -77,6 +77,48 @@ describe('StatWeightsEditorComponent', () => {
     expect(component.statWeights()['goals']).toEqual(4.5);
   });
 
+  describe('text that is no number yet', () => {
+    /** Types over the weight the focus selected, a key at a time, with the page checked after each. */
+    const typeOver = (stat: ScoringStatKey, text: string) => {
+      const fixture = MockRender(StatWeightsEditorComponent, {
+        statWeights: { ...DEFAULT_STAT_WEIGHTS },
+        activeScoringColumns: new Set<ScoringStatKey>([stat]),
+      });
+      const field = (fixture.point.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        `#weight-${stat}`,
+      )!;
+      const said: number[] = [];
+      [...text].forEach((key, index) => {
+        field.value = index === 0 ? key : field.value + key;
+        field.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        said.push(fixture.point.componentInstance.statWeights()[stat]);
+      });
+      return { field, said };
+    };
+
+    it.each([
+      // Goals against's -1: the "-" alone was a weight of 0, and the "2" after it made +2.
+      ['ga', '-2', -2],
+      ['ga', '-0.5', -0.5],
+      // Goals' 4.5: the "." alone was 0, and the "5" after it made 5.
+      ['goals', '.5', 0.5],
+    ] as const)('writes nothing for it: %s typed as "%s" ends at %s', (stat, text, weight) => {
+      const { field, said } = typeOver(stat, text);
+
+      expect(said).not.toContain(0);
+      expect(said.at(-1)).toEqual(weight);
+      expect(field.value).toEqual(`${weight}`);
+    });
+
+    it('holds a lone minus in the field and keeps the weight that is stored', () => {
+      const { field, said } = typeOver('ga', '-');
+
+      expect(field.value).toEqual('-');
+      expect(said).toEqual([DEFAULT_STAT_WEIGHTS.ga]);
+    });
+  });
+
   it('steps a weight on the arrow keys', () => {
     const component = render(['goals']).point.componentInstance;
     const field = document.createElement('input');

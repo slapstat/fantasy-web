@@ -5,7 +5,7 @@ import { Api } from '../api/api';
 import { restOfSeasonStatus } from '../api/fn/projection-model/rest-of-season-status';
 import { FeatureService } from './feature.service';
 import { CreateProjectionRequest } from '../api/models/create-projection-request';
-import { REST_OF_SEASON_PRESET_SOURCE } from '../models/ai-projection';
+import { presetsInSeason } from './offered-presets';
 
 /**
  * Whether a season is under way for the model right now: when its served lines cover what is left
@@ -51,8 +51,7 @@ export class RestOfSeasonService {
   offeredPresets<T extends { readonly source: CreateProjectionRequest['source'] }>(
     presets: readonly T[],
   ): readonly T[] {
-    return this.features
-      .offeredPresets(presets)
-      .filter((preset) => preset.source !== REST_OF_SEASON_PRESET_SOURCE || this.available());
+    // The rule is `presetsInSeason`, which React's pages read too.
+    return presetsInSeason(this.features.offeredPresets(presets), this.available());
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseDecimalInput, steppedDecimalInput } from './decimal-input';
+import { parseDecimalInput, steppedDecimalInput, typedNumber } from './decimal-input';
 
 describe('decimal-input', () => {
   describe('parseDecimalInput', () => {
@@ -18,6 +18,32 @@ describe('decimal-input', () => {
       expect(parseDecimalInput('   ')).toEqual(0);
       expect(parseDecimalInput('-')).toEqual(0);
       expect(parseDecimalInput('abc')).toEqual(0);
+    });
+  });
+
+  describe('typedNumber', () => {
+    it('reads a number as parseDecimalInput does, a typed comma included', () => {
+      expect(typedNumber('4.5')).toBeCloseTo(4.5, 10);
+      expect(typedNumber('4,5')).toBeCloseTo(4.5, 10);
+      expect(typedNumber('-2')).toEqual(-2);
+      expect(typedNumber('-0.5')).toEqual(-0.5);
+      expect(typedNumber('.5')).toEqual(0.5);
+      expect(typedNumber('0')).toEqual(0);
+      expect(typedNumber('4.')).toEqual(4);
+      expect(typedNumber(' 12 ')).toEqual(12);
+    });
+
+    it('reads text that is no number yet as none, where parseDecimalInput reads 0', () => {
+      for (const text of ['', '   ', '-', '.', '-.', ',', '-,', 'abc', '1e', 'Infinity']) {
+        expect(typedNumber(text)).toBeNull();
+      }
+    });
+
+    it('reads a minus with only zeros after it as a negative number on its way, not as 0', () => {
+      for (const text of ['-0', '-0.', '-0.0', '-.0', '-0,']) {
+        expect(typedNumber(text)).toBeNull();
+      }
+      expect(parseDecimalInput('-0')).toEqual(-0);
     });
   });
 

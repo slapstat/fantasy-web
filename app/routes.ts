@@ -28,6 +28,7 @@ export default [
     route('start-bench', 'routes/start-bench/start-bench.tsx'),
     route('player-scout', 'routes/player-scout/player-scout.tsx'),
     route('streamer-planner', 'routes/streamer-planner/streamer-planner.tsx'),
+    route('draft', 'routes/draft-start/draft-start.tsx'),
     // Draft Mode's three addresses share one page, as Angular's share one component: the page is
     // the layout around them, so React Router's manifest lists its imports once, not three times.
     layout('routes/draft-mode/draft-mode.tsx', [
