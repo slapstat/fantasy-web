@@ -115,6 +115,7 @@ import type { ChosenLeague } from '../../leagues/league-choice';
 import { leagueChoice } from '../../leagues/league-choice';
 import { authGuard } from '../../session/guards';
 import { moduleClasses } from '../../shared/class-names';
+import { useHeldError } from '../../shared/held-error';
 import { ErrorState } from '../../shared/error-state/error-state';
 import { HelpTip } from '../../shared/help-tip/help-tip';
 import { Icon } from '../../shared/icon/icon';
@@ -131,7 +132,6 @@ import { useYahooLeaguePicker, YahooLeaguePickerProvider } from '../../shared/ya
 import { useValue } from '../../store';
 import type { Route } from './+types/streamer-planner';
 import { FreeAgentsTable } from './free-agents-table/free-agents-table';
-import { useHeldError } from './held-error';
 import { RosterTable } from './roster-table/roster-table';
 import {
   type PlannerLeague,
