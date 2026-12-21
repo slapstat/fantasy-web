@@ -8,6 +8,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useReducer,
   useMemo,
   useRef,
   useState,
@@ -319,6 +320,14 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
   const [redoStack, setRedoStack] = useState<TableSnapshot[]>([]);
   const lastEditSignature = useRef<string | null>(null);
   const fullSeasonEditCounter = useRef(0);
+  /**
+   * How often the table has set its real columns. Angular's linked signals below follow every
+   * set, even two in one go that end where they started (a queued tick flushed by an undo that
+   * then takes it back); a React state that ends on the same object looks unchanged. Counting the
+   * writes gives the menus' columns the same cue.
+   */
+  const [scoringColumnWrites, countScoringColumnWrite] = useReducer(increment, 0);
+  const [utilityColumnWrites, countUtilityColumnWrite] = useReducer(increment, 0);
 
   /**
    * The document as it stands, for the changes that follow one another inside one event or one
@@ -355,6 +364,7 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
       }
       latest.current.activeScoringColumns = next;
       setOwnScoringColumns(next);
+      countScoringColumnWrite();
       callbacks.current.onActiveScoringColumnsChange?.(next);
     },
     [setOwnScoringColumns],
@@ -366,6 +376,7 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
       }
       latest.current.activeUtilityColumns = next;
       setOwnUtilityColumns(next);
+      countUtilityColumnWrite();
       callbacks.current.onActiveUtilityColumnsChange?.(next);
     },
     [setOwnUtilityColumns],
@@ -445,11 +456,11 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
   // changes the columns from elsewhere — an undo, a league sync, opening another projection —
   // resets them without either side having to know about it.
   const [shownScoringColumns, setShownScoringColumns] = useLinkedState(
-    [activeScoringColumns],
+    [activeScoringColumns, scoringColumnWrites],
     () => activeScoringColumns,
   );
   const [shownUtilityColumns, setShownUtilityColumns] = useLinkedState(
-    [activeUtilityColumns],
+    [activeUtilityColumns, utilityColumnWrites],
     () => activeUtilityColumns,
   );
   const queuedColumnToggles = useRef<(() => void)[]>([]);
@@ -658,7 +669,7 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
 
   const shownInOrder = useMemo(
     () =>
-      editingPlayerId === null
+      !editingPlayerId
         ? filteredAndSortedProjections
         : rows.inLockedOrder(scoredProjections, lockedOrder, playerMap, filters, players),
     [
@@ -698,6 +709,7 @@ export const PlayerProjectionsTable = memo(function PlayerProjectionsTable(
       newPlayersOnly,
       shownSortColumn,
       shownSortDirection,
+      maxVisiblePlayers,
     ],
     () => maxVisiblePlayers ?? PLAYERS_PER_PAGE,
   );
@@ -1529,6 +1541,10 @@ function TableRows({
       />
     </>
   );
+}
+
+function increment(count: number): number {
+  return count + 1;
 }
 
 /** The save status's words: Angular's `@switch`, nothing at all while idle. */
