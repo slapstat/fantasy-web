@@ -12,7 +12,7 @@
   "/projections/new": "react",
   "/projections/:board/draft": "react",
   "/projections/:id": "react",
-  "/s/:token": "angular",
+  "/s/:token": "react",
   "/whos-hot": "react",
   "/streamer-planner": "react",
   "/player-scout": "react",

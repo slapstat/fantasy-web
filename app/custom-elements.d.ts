@@ -102,6 +102,7 @@ declare module 'react' {
       'app-projection-create': CustomElement;
       'app-starting-point-preview': CustomElement;
       'app-player-projections-table': CustomElement;
+      'app-shared-projection': CustomElement;
       'app-stat-input': CustomElement;
       'app-toi-input': CustomElement;
       'app-position-menu': CustomElement;

@@ -67,19 +67,19 @@ From wave 1 to wave 12 one image serves both apps on one origin.
 
 ## Stack
 
-| Concern | Angular today | React |
-|---|---|---|
-| Framework | Angular 22, standalone, zoneless, signals | React 19 + Vite |
-| Routing | `app.routes.ts`, lazy `loadComponent`, functional guards | React Router 8, framework mode, `ssr: false`; `/`, `/premium`, `/terms`, `/privacy`, `/register` prerendered, every other route from the SPA fallback |
-| Server state | services over `HttpClient`, signals | TanStack Query v5 with `retry`, `refetchOnWindowFocus` and `refetchOnReconnect` off: the HTTP layer keeps today's rules |
-| HTTP rules | interceptors in `src/app/interceptors/` | the same rules in one fetch wrapper: retry on 0, 502, 503 and 504 twice, after 250 ms then 500 ms, status 0 only for GET, HEAD and OPTIONS; a 20 s timeout for reads and 60 s for writes; the bearer header; `/api/v1/auth/` with credentials; one shared refresh on a 401 |
-| API client | `ng-openapi-gen` from `specs/bff-openapi.yaml` | `openapi-typescript` + `openapi-fetch` from the same pinned spec |
-| Overlays | CDK overlay, portal and menu (popover, tooltip, user menu) | Base UI, unstyled, under today's CSS |
-| Icons | `@ng-icons/lucide` behind `<app-icon>` | `lucide-react` behind the same sizes (`IconSize`) |
-| Forms | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain fields, validators as plain functions; no form library. The account forms' inputs are uncontrolled, so a password never reaches the `value` attribute (wave 4); the feedback form's are controlled (wave 5a) |
-| Styles | component CSS, `styles.css` global | CSS Modules with the same rules, `:host` becoming a class on the host element React renders under Angular's name; `styles.css` unchanged and shared |
-| Unit tests | Vitest through `ng test` | Vitest + React Testing Library + user-event |
-| Errors, analytics | `@sentry/browser`, `posthog-js` | the same two packages |
+| Concern           | Angular today                                                                                                     | React                                                                                                                                                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework         | Angular 22, standalone, zoneless, signals                                                                         | React 19 + Vite                                                                                                                                                                                                                                                            |
+| Routing           | `app.routes.ts`, lazy `loadComponent`, functional guards                                                          | React Router 8, framework mode, `ssr: false`; `/`, `/premium`, `/terms`, `/privacy`, `/register` prerendered, every other route from the SPA fallback                                                                                                                      |
+| Server state      | services over `HttpClient`, signals                                                                               | TanStack Query v5 with `retry`, `refetchOnWindowFocus` and `refetchOnReconnect` off: the HTTP layer keeps today's rules                                                                                                                                                    |
+| HTTP rules        | interceptors in `src/app/interceptors/`                                                                           | the same rules in one fetch wrapper: retry on 0, 502, 503 and 504 twice, after 250 ms then 500 ms, status 0 only for GET, HEAD and OPTIONS; a 20 s timeout for reads and 60 s for writes; the bearer header; `/api/v1/auth/` with credentials; one shared refresh on a 401 |
+| API client        | `ng-openapi-gen` from `specs/bff-openapi.yaml`                                                                    | `openapi-typescript` + `openapi-fetch` from the same pinned spec                                                                                                                                                                                                           |
+| Overlays          | CDK overlay, portal and menu (popover, tooltip, user menu)                                                        | Base UI, unstyled, under today's CSS                                                                                                                                                                                                                                       |
+| Icons             | `@ng-icons/lucide` behind `<app-icon>`                                                                            | `lucide-react` behind the same sizes (`IconSize`)                                                                                                                                                                                                                          |
+| Forms             | Signal Forms in four forms (`auth-form` for sign-in and sign-up, `forgot-password`, `reset-password`, `feedback`) | plain fields, validators as plain functions; no form library. The account forms' inputs are uncontrolled, so a password never reaches the `value` attribute (wave 4); the feedback form's are controlled (wave 5a)                                                         |
+| Styles            | component CSS, `styles.css` global                                                                                | CSS Modules with the same rules, `:host` becoming a class on the host element React renders under Angular's name; `styles.css` unchanged and shared                                                                                                                        |
+| Unit tests        | Vitest through `ng test`                                                                                          | Vitest + React Testing Library + user-event                                                                                                                                                                                                                                |
+| Errors, analytics | `@sentry/browser`, `posthog-js`                                                                                   | the same two packages                                                                                                                                                                                                                                                      |
 
 One CDK use has no counterpart named here yet: `@angular/cdk/drag-drop` reorders the draft's
 teams in `draft-setup`, with `@angular/cdk/scrolling` scrolling the settings dialog along while a
@@ -132,7 +132,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
   The image build (`scripts/render-nginx-routes.ts`) then gives the route an nginx location of its
   own at the end of the server block, and refuses a route an existing location would answer first
-  (the `/s/` crawler previews, `^~ /ingest/`, the asset patterns): move that location first. An
+  (`^~ /ingest/`, the asset patterns, a shared board's card): move that location first. The
+  crawlers of `/s/<token>` are sent to the BFF's preview by a rewrite in the server block itself
+  (wave 10b), ahead of every location, so whichever app owns the route answers only people. An
   exact location that only redirects (`= /refunds`, `= /pricing`) is no page and stays: nginx
   answers a page load with its redirect as before, and React's route carries the same redirect
   for a link followed inside the app (`routes/refunds/refunds.tsx`). The location serves the
@@ -293,9 +295,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   press's own failure would be.
 - **A navigation's state** (`router.navigate(…, { state })`, the editor's rename after a copy) is
   React Router's `navigate(to, { state })`, read from `useLocation().state`. One that an Angular
-  page hands a page React serves (the shared board's copy) is carried across by `servedByReact`:
-  the entry is added with the state where React Router reads it (`history.state.usr`), then the
-  page loads. A page that spends its state on arrival replaces `usr` on the entry it stands on,
+  page hands a page React serves is meant to be carried across by `servedByReact` (the entry is
+  added with the state in `history.state.usr`, then the page loads), but does not arrive: see
+  wave 10b's differences. No page Angular still serves hands one on. A page that spends its state on arrival replaces `usr` on the entry it stands on,
   keeping React Router's `key` and `idx` (`draft-projection.tsx`, `consumeRenameIntent`).
 - **Work to finish before the tab leaves for Angular** (a save the debounce still holds) is
   registered with `useBeforeLeavingForAngular(finish)` (`app/coexistence/before-leaving.ts`): the
@@ -433,68 +435,68 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 
 ## Waves
 
-| Wave | What moves | Routes | Status |
-|---|---|---|---|
-| 0 | Safety net: mock BFF, parity and characterization suites, baselines, this plan | none | done (#1297) |
-| 1 | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI | none | done (#1298) |
-| 2 | Shell and shared leaf components; the policy pages, as an SPA | `/privacy` `/terms` `/refunds` | done, with 3 (#1302) |
-| 3 | Prerendering for the policy pages | `/privacy` `/terms` | done, with 2 (#1302) |
-| 4 | Sign-in, `/register` prerendered | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307) |
-| 5a | Admin and feedback; a failed navigation turned back as Angular's | `/admin` `/feedback` | done (#1304) |
-| 5b | Home, profile, the projections list; the popover, tooltip and dialog primitives | `/home` `/profile` `/projections` | done (#1306) |
-| 6a | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot` | done (#1311) |
-| 6b | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`) | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis` | done (#1312) |
-| 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | done (#1313) |
-| 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | done (#1315) |
-| 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
-| 10a | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question | `/projections/new` `/projections/:id` `/projections/:board/draft` | in review (#1327) |
-| 10b | A shared board | `/s/:token` | |
-| 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | done (#1318) |
-| 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | done (#1323) |
-| 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
-| 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
+| Wave | What moves                                                                                                                                                                                                                                                                                                                                       | Routes                                                                                            | Status               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | -------------------- |
+| 0    | Safety net: mock BFF, parity and characterization suites, baselines, this plan                                                                                                                                                                                                                                                                   | none                                                                                              | done (#1297)         |
+| 1    | Scaffold: React app beside Angular, nginx route owners, HTTP layer, session, Sentry and PostHog, CI                                                                                                                                                                                                                                              | none                                                                                              | done (#1298)         |
+| 2    | Shell and shared leaf components; the policy pages, as an SPA                                                                                                                                                                                                                                                                                    | `/privacy` `/terms` `/refunds`                                                                    | done, with 3 (#1302) |
+| 3    | Prerendering for the policy pages                                                                                                                                                                                                                                                                                                                | `/privacy` `/terms`                                                                               | done, with 2 (#1302) |
+| 4    | Sign-in, `/register` prerendered                                                                                                                                                                                                                                                                                                                 | `/login` `/register` `/forgot-password` `/reset-password` `/verify-email` `/auth/google/callback` | done (#1307)         |
+| 5a   | Admin and feedback; a failed navigation turned back as Angular's                                                                                                                                                                                                                                                                                 | `/admin` `/feedback`                                                                              | done (#1304)         |
+| 5b   | Home, profile, the projections list; the popover, tooltip and dialog primitives                                                                                                                                                                                                                                                                  | `/home` `/profile` `/projections`                                                                 | done (#1306)         |
+| 6a   | The table pieces (table scroll, pinned header, row window, team logo, position chips, player picker, toggle switch, position and team filters, the projections table header) and the league import pieces (import button, platform tabs, notice, synced line, cookie field, ESPN cookie help, the league sync cards and their dialog); Who's Hot | `/whos-hot`                                                                                       | done (#1311)         |
+| 6b   | The smaller tools; the league table (`LeagueProjectionTable`) and the league field (`LeagueField`)                                                                                                                                                                                                                                               | `/role-changes` `/team-power-rankings` `/start-bench` `/draft-analysis`                           | done (#1312)         |
+| 7    | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`)                                                                                                                                                                                                           | `/player-scout` `/fa-scout`                                                                       | done (#1313)         |
+| 8    | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`)                                                                                                                                                                         | `/streamer-planner`                                                                               | done (#1315)         |
+| 9    | Premium, prerendered                                                                                                                                                                                                                                                                                                                             | `/premium` `/pricing` `/account`                                                                  | done (#1309)         |
+| 10a  | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question                                                                                                                                                  | `/projections/new` `/projections/:id` `/projections/:board/draft`                                 | done (#1327)         |
+| 10b  | A shared board; the press carried across sign-up (`pending-press.ts`) and the board's rows (`shared-board-rows.ts`), shared by both apps                                                                                                                                                                                                         | `/s/:token`                                                                                       | in review            |
+| 11a  | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`)                                                                                                                                                                                                                         | `/draft`                                                                                          | done (#1318)         |
+| 11b  | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog                                                                                                                                                                                                                       | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary`         | done (#1323)         |
+| 12   | The landing page, prerendered, and the catch-all; Angular serves no page                                                                                                                                                                                                                                                                         | `/` `**`                                                                                          |                      |
+| 13   | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod                                                                                                                                                                                                                                                       | none                                                                                              |                      |
 
 Every URL of `src/app/app.routes.ts`, with what a port has to carry. A guard listed here runs before
 the page's chunk loads, and its redirect is part of the page's behaviour. The parity suite fails if
 a route is added to `app.routes.ts` without a page of it here and in `e2e/parity/routes.ts`.
 
-| URL | Wave | Angular component | Guards | Query, fragment, redirects |
-|---|---|---|---|---|
-| `/` | 12 | `LandingComponent` (`landing/landing.ts`) with `NEW_LANDING_ENABLED`, else `ClassicLandingComponent` (`landing/classic-landing/`) | `landingRedirectGuard` | `?yahoo=confirm#link=<code>` claims a Yahoo link, `&account=service` through the admin API; `?yahoo=error&reason=`; a signed-in reader goes to `/home`, an admin's Yahoo outcome to `/admin`, a remembered page back to it. Prerendered, indexable |
-| `/home` | 5b | `HomeComponent` | `authGuard`, `demoRedemptionGuard` (a landing-demo edit waiting → `/projections`) | `?yahoo=connected` or `?yahoo=error&reason=` from the landing guard, read by nothing |
-| `/draft` | 11a | `DraftStartComponent` | `authGuard` | `?start=` (one value only: a repeated `start` names no preset) |
-| `/draft/new/preset/:preset` | 11b | `DraftModeComponent` | `authGuard` | |
-| `/draft/new/board/:board` | 11b | `DraftModeComponent` | `authGuard` | |
-| `/drafts/:id` | 11b | `DraftModeComponent` | `authGuard` | |
-| `/drafts/:id/summary` | 11b | redirect | | → `/drafts/:id` |
-| `/team-power-rankings` | 6b | `TeamPowerRankingsComponent` | `authGuard` | `?draft=` |
-| `/draft-analysis` | 6b | `DraftAnalysisComponent` | `authGuard`, `draftAnalysisEnabledGuard` | |
-| `/projections` | 5b | `ProjectionListComponent` | `authGuard` | |
-| `/projections/new` | 10a | `ProjectionCreateComponent` | `authGuard` | `?start=` |
-| `/projections/:board/draft` | 10a | redirect | | → `/draft/new/board/:board` |
-| `/projections/:id` | 10a | `DraftProjectionComponent` | `authGuard` | reads `slapstat.yahoo-connect-return` on the way back from Yahoo |
-| `/s/:token` | 10b | `SharedProjectionComponent` | none, on purpose | links to `/login` and `/register` with `?returnUrl=&reason=`; nginx serves crawlers the BFF's preview document instead |
-| `/whos-hot` | 6a | `WhosHotComponent` | `whosHotEnabledGuard`, `authGuard` | reopens the import dialog on the way back from Yahoo (the landing page hands the page back) |
-| `/streamer-planner` | 8 | `StreamerPlannerComponent` | `authGuard` | |
-| `/player-scout` | 7 | `PlayerScoutComponent` | `authGuard`, `playerScoutEnabledGuard` | |
-| `/fa-scout` | 7 | redirect | | → `/player-scout` |
-| `/role-changes` | 6b | `RoleChangesComponent` | `authGuard`, `roleChangesEnabledGuard` | |
-| `/start-bench` | 6b | `StartBenchComponent` | `authGuard`, `startBenchEnabledGuard` | |
-| `/admin` | 5a | `AdminComponent` | `adminGuard` | `?yahoo=connected` or `?yahoo=error&reason=` |
-| `/privacy` | 2, 3 | `PrivacyComponent` | | prerendered, indexable |
-| `/terms` | 2, 3 | `TermsComponent` | | `#refunds`; prerendered, indexable |
-| `/refunds` | 2 | redirect | | → `/terms#refunds` (and nginx's 301) |
-| `/premium` | 9 | `PremiumComponent` | | `?checkout=success`; prerendered, noindex |
-| `/pricing`, `/account` | 9 | redirect | | → `/premium` with the query kept (and nginx's 301) |
-| `/feedback` | 5a | `FeedbackComponent` | `authGuard` | `?from=` |
-| `/profile` | 5b | `ProfileComponent` | `authGuard` | `#username` focuses the username field once the account has loaded |
-| `/login` | 4 | `LoginComponent` | | `?returnUrl=` |
-| `/register` | 4 | `RegisterComponent` | | `?returnUrl=`, `?reason=`; prerendered, indexable |
-| `/auth/google/callback` | 4 | `GoogleCallbackComponent` | | `?code=&state=`, `?error=` |
-| `/forgot-password` | 4 | `ForgotPasswordComponent` | | |
-| `/reset-password` | 4 | `ResetPasswordComponent` | | `?token=` |
-| `/verify-email` | 4 | `VerifyEmailComponent` | | `?token=` |
-| `**` | 12 | `NotFoundComponent` | | |
+| URL                         | Wave | Angular component                                                                                                                 | Guards                                                                            | Query, fragment, redirects                                                                                                                                                                                                                         |
+| --------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | 12   | `LandingComponent` (`landing/landing.ts`) with `NEW_LANDING_ENABLED`, else `ClassicLandingComponent` (`landing/classic-landing/`) | `landingRedirectGuard`                                                            | `?yahoo=confirm#link=<code>` claims a Yahoo link, `&account=service` through the admin API; `?yahoo=error&reason=`; a signed-in reader goes to `/home`, an admin's Yahoo outcome to `/admin`, a remembered page back to it. Prerendered, indexable |
+| `/home`                     | 5b   | `HomeComponent`                                                                                                                   | `authGuard`, `demoRedemptionGuard` (a landing-demo edit waiting → `/projections`) | `?yahoo=connected` or `?yahoo=error&reason=` from the landing guard, read by nothing                                                                                                                                                               |
+| `/draft`                    | 11a  | `DraftStartComponent`                                                                                                             | `authGuard`                                                                       | `?start=` (one value only: a repeated `start` names no preset)                                                                                                                                                                                     |
+| `/draft/new/preset/:preset` | 11b  | `DraftModeComponent`                                                                                                              | `authGuard`                                                                       |                                                                                                                                                                                                                                                    |
+| `/draft/new/board/:board`   | 11b  | `DraftModeComponent`                                                                                                              | `authGuard`                                                                       |                                                                                                                                                                                                                                                    |
+| `/drafts/:id`               | 11b  | `DraftModeComponent`                                                                                                              | `authGuard`                                                                       |                                                                                                                                                                                                                                                    |
+| `/drafts/:id/summary`       | 11b  | redirect                                                                                                                          |                                                                                   | → `/drafts/:id`                                                                                                                                                                                                                                    |
+| `/team-power-rankings`      | 6b   | `TeamPowerRankingsComponent`                                                                                                      | `authGuard`                                                                       | `?draft=`                                                                                                                                                                                                                                          |
+| `/draft-analysis`           | 6b   | `DraftAnalysisComponent`                                                                                                          | `authGuard`, `draftAnalysisEnabledGuard`                                          |                                                                                                                                                                                                                                                    |
+| `/projections`              | 5b   | `ProjectionListComponent`                                                                                                         | `authGuard`                                                                       |                                                                                                                                                                                                                                                    |
+| `/projections/new`          | 10a  | `ProjectionCreateComponent`                                                                                                       | `authGuard`                                                                       | `?start=`                                                                                                                                                                                                                                          |
+| `/projections/:board/draft` | 10a  | redirect                                                                                                                          |                                                                                   | → `/draft/new/board/:board`                                                                                                                                                                                                                        |
+| `/projections/:id`          | 10a  | `DraftProjectionComponent`                                                                                                        | `authGuard`                                                                       | reads `slapstat.yahoo-connect-return` on the way back from Yahoo                                                                                                                                                                                   |
+| `/s/:token`                 | 10b  | `SharedProjectionComponent`                                                                                                       | none, on purpose                                                                  | links to `/login` and `/register` with `?returnUrl=&reason=`; nginx serves crawlers the BFF's preview document instead                                                                                                                             |
+| `/whos-hot`                 | 6a   | `WhosHotComponent`                                                                                                                | `whosHotEnabledGuard`, `authGuard`                                                | reopens the import dialog on the way back from Yahoo (the landing page hands the page back)                                                                                                                                                        |
+| `/streamer-planner`         | 8    | `StreamerPlannerComponent`                                                                                                        | `authGuard`                                                                       |                                                                                                                                                                                                                                                    |
+| `/player-scout`             | 7    | `PlayerScoutComponent`                                                                                                            | `authGuard`, `playerScoutEnabledGuard`                                            |                                                                                                                                                                                                                                                    |
+| `/fa-scout`                 | 7    | redirect                                                                                                                          |                                                                                   | → `/player-scout`                                                                                                                                                                                                                                  |
+| `/role-changes`             | 6b   | `RoleChangesComponent`                                                                                                            | `authGuard`, `roleChangesEnabledGuard`                                            |                                                                                                                                                                                                                                                    |
+| `/start-bench`              | 6b   | `StartBenchComponent`                                                                                                             | `authGuard`, `startBenchEnabledGuard`                                             |                                                                                                                                                                                                                                                    |
+| `/admin`                    | 5a   | `AdminComponent`                                                                                                                  | `adminGuard`                                                                      | `?yahoo=connected` or `?yahoo=error&reason=`                                                                                                                                                                                                       |
+| `/privacy`                  | 2, 3 | `PrivacyComponent`                                                                                                                |                                                                                   | prerendered, indexable                                                                                                                                                                                                                             |
+| `/terms`                    | 2, 3 | `TermsComponent`                                                                                                                  |                                                                                   | `#refunds`; prerendered, indexable                                                                                                                                                                                                                 |
+| `/refunds`                  | 2    | redirect                                                                                                                          |                                                                                   | → `/terms#refunds` (and nginx's 301)                                                                                                                                                                                                               |
+| `/premium`                  | 9    | `PremiumComponent`                                                                                                                |                                                                                   | `?checkout=success`; prerendered, noindex                                                                                                                                                                                                          |
+| `/pricing`, `/account`      | 9    | redirect                                                                                                                          |                                                                                   | → `/premium` with the query kept (and nginx's 301)                                                                                                                                                                                                 |
+| `/feedback`                 | 5a   | `FeedbackComponent`                                                                                                               | `authGuard`                                                                       | `?from=`                                                                                                                                                                                                                                           |
+| `/profile`                  | 5b   | `ProfileComponent`                                                                                                                | `authGuard`                                                                       | `#username` focuses the username field once the account has loaded                                                                                                                                                                                 |
+| `/login`                    | 4    | `LoginComponent`                                                                                                                  |                                                                                   | `?returnUrl=`                                                                                                                                                                                                                                      |
+| `/register`                 | 4    | `RegisterComponent`                                                                                                               |                                                                                   | `?returnUrl=`, `?reason=`; prerendered, indexable                                                                                                                                                                                                  |
+| `/auth/google/callback`     | 4    | `GoogleCallbackComponent`                                                                                                         |                                                                                   | `?code=&state=`, `?error=`                                                                                                                                                                                                                         |
+| `/forgot-password`          | 4    | `ForgotPasswordComponent`                                                                                                         |                                                                                   |                                                                                                                                                                                                                                                    |
+| `/reset-password`           | 4    | `ResetPasswordComponent`                                                                                                          |                                                                                   | `?token=`                                                                                                                                                                                                                                          |
+| `/verify-email`             | 4    | `VerifyEmailComponent`                                                                                                            |                                                                                   | `?token=`                                                                                                                                                                                                                                          |
+| `**`                        | 12   | `NotFoundComponent`                                                                                                               |                                                                                   |                                                                                                                                                                                                                                                    |
 
 ## What every wave passes before it merges
 
@@ -790,7 +792,7 @@ one is a PR of its own that updates this list.
 - The TOI column and a TOI category share a sort key. The IR divider spans six columns whatever
   the table has. On a desktop, a dimmed trade row's lineup gain is grey, not green, and through
   the change lens takes the small grey "today" style. Dead CSS kept: `.note`, `.scout-table
-  .rank-col .heading`, and the drop chip's `app-position-chips` colour override, which nothing
+.rank-col .heading`, and the drop chip's `app-position-chips` colour override, which nothing
   reaches; stale CSS comments kept as written.
 - The compare menu: Home and End find the weekday from 2024-01-01, so before 2024 they go the
   wrong way; ArrowLeft from 1 November redraws a disabled day for a frame (cells reused by
@@ -909,13 +911,13 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 2 and 3: the shell, `/privacy`, `/terms`, `/refunds`**
 
-- *Visible: a link to a section lands on it.* Opening `/terms#refunds` (or `/refunds`, which nginx
+- _Visible: a link to a section lands on it._ Opening `/terms#refunds` (or `/refunds`, which nginx
   sends there) in Angular ends at the top of the page: the browser scrolls to the section and
   Angular's bootstrap then draws the prerendered page again from nothing, which drops the scroll.
   React hydrates the page it was served and the reader stays on the section, as with scripts off
   in either app. Reproducing Angular's would be one `scrollTo(0, 0)` on hydration; recommended:
   keep React's.
-- *Visible: the Draft menu works from the keyboard at desktop width.* In Angular, Enter on the
+- _Visible: the Draft menu works from the keyboard at desktop width._ In Angular, Enter on the
   header's "Draft" leaves the focus on the trigger and Escape does not close it; Base UI's menu
   moves into it and closes on Escape as the account menu does in both apps.
 - The header is drawn from the first paint. Angular hides it until its first navigation ends
@@ -954,7 +956,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 4: the sign-in pages**
 
-- *Visible: the prerendered `/register` stays on screen as it starts.* Angular, which does not
+- _Visible: the prerendered `/register` stays on screen as it starts._ Angular, which does not
   hydrate, draws the page again from nothing and leaves the card blank until the page's chunk is
   in; React hydrates the card it was served. Text typed into it before then is kept and checked,
   where Angular emptied the boxes.
@@ -979,13 +981,13 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 5a: `/admin`, `/feedback`, failed navigations**
 
-- *Visible: the document's first page failing to load.* Angular leaves the reader on `/` with the
+- _Visible: the document's first page failing to load._ Angular leaves the reader on `/` with the
   header, nothing under it and the toast; React draws its error page at the address, with the same
   sentence. Neither can show the page; React has no empty tree to fall back on, and `/` is
   Angular's. Recommended: keep React's.
 - React turns a failed in-app navigation back by navigating to the page shown, replacing its
   entry, as Angular puts the shown page's address back (`canceledNavigationResolution:
-  'replace'`). The shown page's loaders run again: its guard, which lets it through.
+'replace'`). The shown page's loaders run again: its guard, which lets it through.
 - A guard runs once the page's module has loaded, the loader being in it
   (`splitRouteModules: false`): a reader the admin guard turns away has downloaded the admin
   page's code, which Angular's guard, running before the component was fetched, spared them. The
@@ -1008,7 +1010,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 5b: `/home`, `/profile`, `/projections`, the overlay primitives**
 
-- *Visible, on a crash only: sharing that fails to prepare.* When ranking the board throws, React
+- _Visible, on a crash only: sharing that fails to prepare._ When ranking the board throws, React
   says "Couldn't open sharing for this projection." and frees the Share item; Angular's RxJS
   rethrows the error outside the subscription, shows nothing, and leaves the item on "Opening"
   until the page is left. Recommended: keep React's.
@@ -1046,10 +1048,10 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 9: `/premium`, `/pricing`, `/account`**
 
-- *Visible: the prerendered `/premium` stays on screen as it starts*, as `/register` does since
+- _Visible: the prerendered `/premium` stays on screen as it starts_, as `/register` does since
   wave 4: Angular, which does not hydrate, draws the page again from nothing and leaves it blank
   until the page's chunk is in.
-- *Visible: the AI projection perk does not blink on a page load.* Angular's redraw starts from
+- _Visible: the AI projection perk does not blink on a page load._ Angular's redraw starts from
   `FeatureService`, which says no AI projection until `/api/v1/features` answers, so the perk the
   prerendered page listed went away and came back; React keeps the build's answer until the
   browser's read lands. Where the two disagree, the browser's wins in both. Recommended: keep
@@ -1077,7 +1079,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 6a: `/whos-hot`, the table and league import pieces**
 
-- *Visible, on a failed read only: the leaderboard says it could not load.* When the player pool
+- _Visible, on a failed read only: the leaderboard says it could not load._ When the player pool
   or the measured lines fail, Angular's page reads the failed resource's `value()`, which throws
   (`ResourceValueError`) out of its template: the board stays on its spinner with no "Try
   again", and the error goes to the error handler. React shows "Couldn't load the leaderboard"
@@ -1132,13 +1134,13 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 
 **Wave 7: `/player-scout`, `/fa-scout`**
 
-- *Visible, keyboard only: the compare menu reopened after a month was turned and the menu
-  closed with Escape (or a click outside, or Tab).* Angular's pill opens the panel on the month
+- _Visible, keyboard only: the compare menu reopened after a month was turned and the menu
+  closed with Escape (or a click outside, or Tab)._ Angular's pill opens the panel on the month
   left showing and only then starts over, so the day picked is not drawn when the focus is
   placed: Preseason takes it, and the month's live name changes under it. React opens on the
   picked day's month and focuses that day, as a first opening does in both. Recommended: keep
   React's (`compare-menu.spec.tsx` pins it).
-- *Visible, on hover only: the tip of a disabled control.* React's tooltip showed none on a
+- _Visible, on hover only: the tip of a disabled control._ React's tooltip showed none on a
   disabled button, select or input before this wave (React calls no `onMouseEnter` there); it
   listens for the browser's own hover now, as Angular's directive does, on every React page:
   "Previous page" on a first page, the Lineup select's "No lineup page could be read today".
@@ -1237,7 +1239,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Angular's subscription has no `error` callback, so RxJS rethrows it, and Sentry's global handler
   reports it.
 - The follow status line is two keyed paragraphs, as Angular's `@if`/`@else if` makes each anew.
-- Leaving for a page Angular still serves (the editor until wave 10a, `/`, `/s/:token`) is a page
+- Leaving for a page Angular still serves (the editor until wave 10a, `/s/:token` until 10b, `/`) is a page
   load, which cancels a save still on its way; Draft Mode registers nothing with
   `beforeLeavingForAngular`, which holds the move for the editor's save since wave 10a. Angular's Draft Mode loses the same save on its
   way to any React page, `/draft` included since wave 11a; React's keeps it on every React page.
@@ -1296,8 +1298,9 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - Leaving for Angular's page with a save waiting: the catch-all waits for it, and `AppLink`
   routes a plain press on a link to Angular through the router while the editor has registered
   work, so the toasts go along too. A press that opens another tab is the browser's.
-- An Angular page's navigation state reaches a React page (`servedByReact`): the shared board's
-  copy opens React's editor with its rename waiting, as it opened Angular's.
+- An Angular page's navigation state was to reach a React page (`servedByReact`), so that the
+  shared board's copy opened React's editor with its rename waiting. It did not arrive; the board
+  being React's as well mends it (wave 10b).
 - The players read is a TanStack query (`gcTime: 0`); while it is failing the page shows its
   loading state until it has moved to the list, where Angular's template threw reading the
   failed resource and kept what it had drawn, the same loading state. The rookie and injury reads
@@ -1315,6 +1318,28 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - The list's copy of a follow opens the editor within the app (`navigate(…, { state })`);
   `loadWithState` is gone, nothing Angular reads `history.state` any more.
 
+**Wave 10b: `/s/:token`**
+
+- **Create copy opens the editor on its rename again.** With the board Angular's and the editor
+  React's (master after wave 10a), it did not: `servedByReact` added the entry with the state and
+  reloaded, and Angular's router, whose navigation was cancelled, then wrote its own state over that
+  entry before the page was gone, so the editor opened with none. Within React the state goes with
+  the navigation. `shared-board.e2e.ts` holds it; its two rename assertions are the only ones that
+  fail on Angular's build from before the wave.
+- The page is two hooks and a table: `useBoardPresses(token)` (what asks the server),
+  `useSharedBoard(board)` (how the reader has arranged it) and `SharedBoardTable`, a component of
+  its own so that scrolling draws the table again and nothing around it.
+- What does not depend on a framework moved out of Angular's component and service, which call it
+  too: `shared-board-rows.ts` (rows, filters, order, steps) and `pending-press.ts`, whose storage
+  key and shape are unchanged, so a press made before a deploy is picked up after it.
+- The press picked back up is read while rendering (`peek`) and taken in a layout effect, once in
+  strict mode too, where Angular takes it in its constructor.
+- Follow and Unfollow are keyed apart, as Angular's `@if` draws two buttons: the one pressed goes,
+  and Tab carries on from the other.
+- `PlayerRow` takes an `ariaRowIndex`, which Angular's page binds on the row's host.
+- The mock BFF gave a copy the link it came from, which only a follow carries, so a copy opened
+  read-only in a run; it no longer does.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -1328,37 +1353,37 @@ a cold visit loads beyond the initial bundle, from
 `node e2e/web/route-chunks.ts dist/stats-build/browser-stats.json` (raw kB; a chunk two routes
 share counts in each):
 
-| Route | Angular component | Lazy kB |
-|---|---|---:|
-| `/` (classic landing, the default) | `landing/classic-landing/classic-landing.ts` | 204.74 |
-| `/` (new landing, `NEW_LANDING_ENABLED`) | `landing/landing.ts` | 241.27 |
-| `/home` | `home/home.ts` | 79.93 |
-| `/draft` | `draft-start/draft-start.ts` | 53.35 |
-| `/draft/new/…`, `/drafts/:id` | `draft-mode/draft-mode.ts` | 287.67 |
-| `/team-power-rankings` | `team-power-rankings/team-power-rankings.ts` | 101.31 |
-| `/draft-analysis` | `draft-analysis/draft-analysis.ts` | 34.85 |
-| `/projections` | `projection-list/projection-list.ts` | 66.08 |
-| `/projections/new` | `projection-create/projection-create.ts` | 238.69 |
-| `/projections/:id` | `draft-projection/draft-projection.ts` | 275.60 |
-| `/s/:token` | `shared-projection/shared-projection.ts` | 145.13 |
-| `/whos-hot` | `whos-hot/whos-hot.ts` | 171.25 |
-| `/streamer-planner` | `streamer-planner/streamer-planner.ts` | 238.84 |
-| `/player-scout` | `player-scout/player-scout.ts` | 206.99 |
-| `/role-changes` | `role-changes/role-changes.ts` | 30.59 |
-| `/start-bench` | `start-bench/start-bench.ts` | 103.40 |
-| `/admin` | `admin/admin.ts` | 33.21 |
-| `/privacy` | `privacy/privacy.ts` | 9.84 |
-| `/terms` | `terms/terms.ts` | 7.41 |
-| `/premium` | `premium/premium.ts` | 18.98 |
-| `/feedback` | `feedback/feedback.ts` | 71.14 |
-| `/profile` | `profile/profile.ts` | 24.82 |
-| `/login` | `auth/login/login.ts` | 82.56 |
-| `/register` | `auth/register/register.ts` | 82.91 |
-| `/auth/google/callback` | `auth/google-callback/google-callback.ts` | 5.65 |
-| `/forgot-password` | `auth/forgot-password/forgot-password.ts` | 68.18 |
-| `/reset-password` | `auth/reset-password/reset-password.ts` | 72.74 |
-| `/verify-email` | `auth/verify-email/verify-email.ts` | 6.10 |
-| `**` | `not-found/not-found.ts` | 0.92 |
+| Route                                    | Angular component                            | Lazy kB |
+| ---------------------------------------- | -------------------------------------------- | ------: |
+| `/` (classic landing, the default)       | `landing/classic-landing/classic-landing.ts` |  204.74 |
+| `/` (new landing, `NEW_LANDING_ENABLED`) | `landing/landing.ts`                         |  241.27 |
+| `/home`                                  | `home/home.ts`                               |   79.93 |
+| `/draft`                                 | `draft-start/draft-start.ts`                 |   53.35 |
+| `/draft/new/…`, `/drafts/:id`            | `draft-mode/draft-mode.ts`                   |  287.67 |
+| `/team-power-rankings`                   | `team-power-rankings/team-power-rankings.ts` |  101.31 |
+| `/draft-analysis`                        | `draft-analysis/draft-analysis.ts`           |   34.85 |
+| `/projections`                           | `projection-list/projection-list.ts`         |   66.08 |
+| `/projections/new`                       | `projection-create/projection-create.ts`     |  238.69 |
+| `/projections/:id`                       | `draft-projection/draft-projection.ts`       |  275.60 |
+| `/s/:token`                              | `shared-projection/shared-projection.ts`     |  145.13 |
+| `/whos-hot`                              | `whos-hot/whos-hot.ts`                       |  171.25 |
+| `/streamer-planner`                      | `streamer-planner/streamer-planner.ts`       |  238.84 |
+| `/player-scout`                          | `player-scout/player-scout.ts`               |  206.99 |
+| `/role-changes`                          | `role-changes/role-changes.ts`               |   30.59 |
+| `/start-bench`                           | `start-bench/start-bench.ts`                 |  103.40 |
+| `/admin`                                 | `admin/admin.ts`                             |   33.21 |
+| `/privacy`                               | `privacy/privacy.ts`                         |    9.84 |
+| `/terms`                                 | `terms/terms.ts`                             |    7.41 |
+| `/premium`                               | `premium/premium.ts`                         |   18.98 |
+| `/feedback`                              | `feedback/feedback.ts`                       |   71.14 |
+| `/profile`                               | `profile/profile.ts`                         |   24.82 |
+| `/login`                                 | `auth/login/login.ts`                        |   82.56 |
+| `/register`                              | `auth/register/register.ts`                  |   82.91 |
+| `/auth/google/callback`                  | `auth/google-callback/google-callback.ts`    |    5.65 |
+| `/forgot-password`                       | `auth/forgot-password/forgot-password.ts`    |   68.18 |
+| `/reset-password`                        | `auth/reset-password/reset-password.ts`      |   72.74 |
+| `/verify-email`                          | `auth/verify-email/verify-email.ts`          |    6.10 |
+| `**`                                     | `not-found/not-found.ts`                     |    0.92 |
 
 Beside these the app loads `@sentry/browser` (430.62 kB) and `posthog-js` (335.48 kB) as lazy
 chunks of their own, not counted above.
@@ -1524,11 +1549,11 @@ After the move, the same spec times an edit as well: a number typed into the top
 scoring cell, to that row's total changed and painted. Three alternating rounds of 40 on one
 machine, under other agents' load (medians, ms):
 
-| Build | Re-sort | Edit |
-|---|---|---|
-| Angular (`origin/master`) | 387 / 356 / 370 | 124 / 122 / 85 |
-| React as shipped | 387 / 410 / 362 | 96 / 127 / 119 |
-| React before the row's comparator | 392 / 431 / 348 | 162 / 166 / 151 |
+| Build                                                        | Re-sort         | Edit            |
+| ------------------------------------------------------------ | --------------- | --------------- |
+| Angular (`origin/master`)                                    | 387 / 356 / 370 | 124 / 122 / 85  |
+| React as shipped                                             | 387 / 410 / 362 | 96 / 127 / 119  |
+| React before the row's comparator                            | 392 / 431 / 348 | 162 / 166 / 151 |
 | React with `Tooltip` drawing its child alone (measured only) | 299 / 329 / 275 | 141 / 159 / 136 |
 
 The re-sort is level. Without its tooltips React's would take about a quarter less, so their
@@ -1561,6 +1586,7 @@ Each now does what the directive does: one render, its listeners and a descripti
 Measured on master 319f7a13's build against the branch's, with Angular's (7b06e580) alongside, on
 one machine busier than wave 11b's. Its Angular figures to C ran 58 to 74 ms, against 49 to 51
 then.
+
 - `npm run e2e:perf`'s Draft Mode test, 12 runs per React build and 6 of Angular's, alternating.
   The median of the runs' medians:
   - to C: React **81.4 ms before, 73.2 after**, Angular 70.4;

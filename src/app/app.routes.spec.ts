@@ -25,9 +25,9 @@ describe('routes', () => {
   it('leaves the pages that have to open for a stranger unguarded', () => {
     // A share link is the whole point of sharing, and consent has to be informed before
     // anyone has agreed to anything — neither may bounce a visitor to the login page.
-    expect(routeFor('s/:token').canActivate).toBeUndefined();
-    // The privacy policy and the terms are React's now, and open to a stranger there: React's
-    // routes.spec.ts holds that.
+    // All three are React's now, and open to a stranger there: shared-projection.spec.tsx holds it
+    // for the share link.
+    expect(isServedByReact(routeFor('s/:token'))).toBe(true);
     expect(isServedByReact(routeFor('privacy'))).toBe(true);
     expect(isServedByReact(routeFor('terms'))).toBe(true);
   });

@@ -454,7 +454,10 @@ function fromShare(kind: 'imported' | 'projection'): Handler {
       autoNamed: true,
       kind,
       season: SEASON,
-      origin: { authorUsername: shared.authorUsername, shareToken: shared.token },
+      // A follow alone carries the link it came from: a copy is the reader's own.
+      ...(kind === 'imported'
+        ? { origin: { authorUsername: shared.authorUsername, shareToken: shared.token } }
+        : {}),
       createdAt: stamp(),
       updatedAt: stamp(),
       data: { settings: shared.data.settings, players: lastSeasonRows() },

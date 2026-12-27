@@ -21,6 +21,9 @@ export default [
     route('projections', 'routes/projections/projections.tsx'),
     route('projections/new', 'routes/projection-create/projection-create.tsx'),
     route('projections/:id', 'routes/draft-projection/draft-projection.tsx'),
+    // Public on purpose: a share link has to open for someone who has never signed in. nginx sends
+    // crawlers to an Open Graph document for this address instead (nginx.conf).
+    route('s/:token', 'routes/shared-projection/shared-projection.tsx'),
     route('profile', 'routes/profile/profile.tsx'),
     route('whos-hot', 'routes/whos-hot/whos-hot.tsx'),
     route('premium', 'routes/premium/premium.tsx'),

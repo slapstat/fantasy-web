@@ -87,6 +87,8 @@ export interface PlayerRowProps {
   readonly positionsOverridden?: boolean;
   /** How many players are corrected in all, so the menu can offer to put them all back. */
   readonly positionsOverriddenCount?: number;
+  /** The row's place in the whole table (`aria-rowindex`), where the table draws only a part. */
+  readonly ariaRowIndex?: number;
   readonly onStatInput?: (change: StatInputEvent) => void;
   readonly onPositionsChanged?: (change: PositionsChange) => void;
   readonly onPositionsReset?: () => void;
@@ -136,6 +138,7 @@ export const PlayerRow = memo(function PlayerRow({
   positionsEditable = false,
   positionsOverridden = false,
   positionsOverriddenCount = 0,
+  ariaRowIndex,
   onStatInput,
   onPositionsChanged,
   onPositionsReset,
@@ -207,6 +210,7 @@ export const PlayerRow = memo(function PlayerRow({
   return (
     <tr
       app-player-row=""
+      aria-rowindex={ariaRowIndex}
       className={cx(styles['host'], isEditing && 'editing-row')}
       onFocus={(event) => {
         if (withinRow(event)) {
