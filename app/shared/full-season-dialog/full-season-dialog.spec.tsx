@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { openPopovers } from '../../../shared/popover/open-popovers';
-import { loadTooltips } from '../../../shared/tooltip/tooltip';
+import { openPopovers } from '../popover/open-popovers';
+import { loadTooltips } from '../tooltip/tooltip';
 import { FullSeasonDialog, type FullSeasonConfig } from './full-season-dialog';
 
 // Angular's full-season-dialog.spec.ts, case for case. Where Angular's reads a signal or calls a

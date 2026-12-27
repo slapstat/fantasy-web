@@ -10,8 +10,8 @@ export default {
   // Beside Angular's `dist/fantasy-web`, which `ng build` empties and recreates on its own.
   buildDirectory: 'dist/react',
   // Rendered into their own `<path>/index.html` when the app is built (react-prerendered.ts says
-  // why). `/` is not in the list: it is Angular's, so React's page for every other route stays
-  // `index.html` (React Router writes `__spa-fallback.html` only when `/` is prerendered).
+  // why). `/` is one of them, so React's page for every other route is `__spa-fallback.html`, which
+  // React Router writes when `index.html` is the landing page's own.
   // render-nginx-routes.ts serves each route the file it has.
   prerender: [...REACT_PRERENDERED],
   // One module per route, `clientLoader` included: React Router imports a split-off loader

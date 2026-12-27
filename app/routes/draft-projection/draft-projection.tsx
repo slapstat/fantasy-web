@@ -69,7 +69,10 @@ import { notifications } from '../../shared/toast/notifications';
 import { Tooltip } from '../../shared/tooltip/tooltip';
 import type { Route } from './+types/draft-projection';
 import styles from './draft-projection.module.css';
-import { type FullSeasonConfig, FullSeasonDialog } from './full-season-dialog/full-season-dialog';
+import {
+  type FullSeasonConfig,
+  FullSeasonDialog,
+} from '../../shared/full-season-dialog/full-season-dialog';
 
 const cx = moduleClasses(styles);
 

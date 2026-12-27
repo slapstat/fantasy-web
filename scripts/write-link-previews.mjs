@@ -1,23 +1,25 @@
 // Gives a client-rendered page a link preview of its own: Discord, Slack, iMessage and friends
 // read a shared URL's HTML without running the app, and every client-rendered address is served
-// the same shell, index.csr.html, whose Open Graph tags describe the home page. For each page in
-// src/link-previews.json this writes a copy of that shell to <path>/index.html with the page's own
-// tags, which nginx serves for the address before falling back to the shell (nginx.conf,
-// `try_files $uri $uri/index.html /index.csr.html`). A browser gets the same app either way.
+// the same page, React's __spa-fallback.html, whose Open Graph tags describe the home page. For each
+// page in src/link-previews.json this writes a copy of it to <path>/index.html with the page's own
+// tags, which nginx serves for the address as it serves a prerendered page
+// (render-nginx-routes.ts, `pageOf`). A browser gets the same app either way.
 //
-// Only the og: and twitter: tags change. <title> and the description stay the home page's: the app
-// reads them on start-up as the defaults for pages that set none (shared/crawl-tags.ts), so a page
-// opened here and then left would otherwise lend its name to every page after it.
+// Only the og: and twitter: tags change. <title> and the description stay the home page's until the
+// app has started and written the page's own.
 //
-// Run after `ng build` (the build script does). It fails rather than write a page whose tags it
-// could not all set, which would unfurl as the home page with nothing to show for it.
+// Run after `react-router build` (the build script does), on dist/react/client or the build given.
+// It fails rather than write a page whose tags it could not all set, which would unfurl as the home
+// page with nothing to show for it.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'dist/fantasy-web/browser');
-const shell = readFileSync(join(out, 'index.csr.html'), 'utf8');
+const out = process.argv[2] ?? join(root, 'dist/react/client');
+// React Router names its SPA page index.html while `/` is not prerendered (render-nginx-routes.ts).
+const spaPage = join(out, '__spa-fallback.html');
+const shell = readFileSync(existsSync(spaPage) ? spaPage : join(out, 'index.html'), 'utf8');
 const pages = JSON.parse(readFileSync(join(root, 'src/link-previews.json'), 'utf8'));
 const SITE_ORIGIN = 'https://slapstat.com';
 
@@ -51,7 +53,7 @@ for (const page of pages) {
   for (const [attribute, value] of Object.entries(tags)) {
     const tag = new RegExp(String.raw`(<meta\s+${attribute}\s+content=")[^"]*(")`);
     if (!tag.test(html)) {
-      throw new Error(`index.csr.html has no <meta ${attribute}> to set for ${page.path}.`);
+      throw new Error(`__spa-fallback.html has no <meta ${attribute}> to set for ${page.path}.`);
     }
     html = html.replace(tag, (_, start, end) => start + escape(value) + end);
   }

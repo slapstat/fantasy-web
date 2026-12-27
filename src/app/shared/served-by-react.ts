@@ -66,7 +66,7 @@ export const DOCUMENT_PATH = new InjectionToken<() => string>('DOCUMENT_PATH', {
  *   pages it owns, so that document is a routing mistake (or a dev server without the front
  *   door), and loading it again would come straight back here; the not-found page answers
  *   instead, as React's catch-all answers a page it was given and has no page for
- *   (`app/routes/other-app.tsx`).
+ *   (`app/coexistence/leave-for-angular.ts`).
  */
 const forReact: CanMatchFn = (_route, segments) => {
   const router = inject(Router);

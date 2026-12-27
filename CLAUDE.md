@@ -46,12 +46,14 @@ the image when a PR touches how it is built or routed.
 
 ## React: the move from Angular
 
-The web is moving from Angular to React one route at a time (fantasy-web#1295). The plan, the
-waves and the record of each are in `docs/REACT-MIGRATION.md`; read it before moving a page.
+The web is moving from Angular to React one route at a time (fantasy-web#1295). Every route is
+React's since wave 12: change a page in `app/`, not in `src/`, whose components are kept only to
+roll back to until wave 13 removes Angular. The plan, the waves and the record of each are in
+`docs/REACT-MIGRATION.md`.
 
 - **Where things are.** `app/` is React's: `root.tsx` (the document, matching `src/index.html`'s
-  head), `routes.ts` (React's pages, plus the catch-all `routes/other-app.tsx` that hands any other
-  URL to Angular as a full page load), `http/` (openapi-fetch over the BFF, with Angular's three
+  head), `routes.ts` (React's pages, and the catch-all `routes/not-found/`, which would hand a
+  page given back to Angular to it as a full page load), `http/` (openapi-fetch over the BFF, with Angular's three
   interceptors as fetch layers), `session/`, `features/`, `reporting/`, `crawl/` and `coexistence/`
   (the stale-build guard). `src/` stays Angular's. What both apps obey lives framework-free in
   `src/` and is imported by both: `interceptors/request-policy.ts`, `services/session-rules.ts`,
@@ -822,12 +824,13 @@ in committed config.
 ## Deployment
 
 - Deployed via **Coolify** (Hetzner) using the multi-stage `Dockerfile`: a Node build
-  stage produces `dist/fantasy-web/browser`, served by nginx (see `nginx.conf`). The public pages
+  stage produces `dist/fantasy-web/browser` (the files of `public/` and Angular's build) and
+  `dist/react/client` (the pages), served by nginx (see `nginx.conf`). The public pages
   (`/`, `/premium`, `/terms`, `/privacy`) are prerendered at build time into their own
-  `index.html` (`src/app/app.routes.server.ts`, `app.config.server.ts`), so a client that runs no
-  JavaScript reads their content; every other route falls back to the unrendered shell
-  `index.csr.html`. Code that runs while those pages render must not touch browser globals
-  (`localStorage`, `window`) without `isPlatformBrowser`, and prerendering makes no API call but
+  `index.html` (`src/app/shared/react-prerendered.ts`), so a client that runs no
+  JavaScript reads their content; every other route falls back to React's unrendered SPA page,
+  `__spa-fallback.html`. Code that runs while those pages render must not touch browser globals
+  (`localStorage`, `window`) outside effects, handlers and `clientLoader`s, and prerendering makes no API call but
   `/api/v1/features`. `check-prerendered-pages.sh` fails CI if a page renders empty. Every build arg in `DEPLOYMENT.md`'s table is injected into
   `environment.prod.ts` at build time (`API_URL` also into `nginx.conf`); CI holds the table to
   the Dockerfile's ARGs. production = `slapstat.com` (`api.slapstat.com`), staging =

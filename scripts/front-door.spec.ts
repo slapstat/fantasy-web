@@ -7,6 +7,7 @@ import {
   angularProxy,
   frontDoor,
   IDLE_CONNECTION_MS,
+  isReactRequest,
   REACT_DEV_BASE,
   reactDevPath,
 } from './front-door';
@@ -23,6 +24,22 @@ describe('reactDevPath', () => {
     for (const url of ['/', '/terms', '/privacy.js', '/main.js', '/@vite/client', '/?token=x']) {
       expect(reactDevPath(url, isReact), url).toBeNull();
     }
+  });
+});
+
+describe('isReactRequest', () => {
+  const HTML = 'text/html,application/xhtml+xml,*/*;q=0.8';
+
+  it('gives React every page a browser opens, whatever its address, once Angular serves none', () => {
+    for (const pathname of ['/', '/home', '/no-such-page']) {
+      expect(isReactRequest(pathname, HTML), pathname).toBe(true);
+    }
+  });
+
+  it('leaves the files a page asks for to ng serve', () => {
+    expect(isReactRequest('/slapstat-logo.png', 'image/avif,image/webp,*/*;q=0.8')).toBe(false);
+    expect(isReactRequest('/main.js', '*/*')).toBe(false);
+    expect(isReactRequest('/robots.txt')).toBe(false);
   });
 });
 

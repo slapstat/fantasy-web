@@ -36,7 +36,9 @@ and leaves every page it did not touch exactly as it was.
 
 ## Coexistence (waves 1 to 12)
 
-From wave 1 to wave 12 one image serves both apps on one origin.
+From wave 1 to wave 12 one image serves both apps on one origin. Since wave 12 every route is
+React's, and Angular's build is in the image for two things: the files of `public/`, which it
+carries, and a way back ([Rolling a route back](#rolling-a-route-back)).
 
 - **Routing.** `route-owners.json` names the app that owns each route. The image build renders one
   nginx `location` per route from it, so a page moves, or moves back, by changing its owner. The
@@ -97,9 +99,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `ng serve` started by hand. React's own files are under `/__react/` in development and
   `/react-assets/` in a build.
 - **Where things are.** `app/root.tsx` is the document (it keeps `src/index.html`'s head, checked
-  tag by tag by `root.spec.tsx`); `app/routes.ts` lists React's pages and ends with the catch-all
-  `routes/other-app.tsx`, which hands every other address to Angular as a page load (`/` through
-  an index route on the same module, since a splat does not match it). `app/http/`
+  tag by tag by `root.spec.tsx`); `app/routes.ts` lists React's pages and ends with the catch-all,
+  `routes/not-found/not-found.tsx`: the not-found page, whose loader first hands an address Angular
+  owns to it as a page load (`coexistence/leave-for-angular.ts`; none since wave 12). `app/http/`
   is the BFF client (`openapi-fetch` over the gitignored `app/api/schema.d.ts`, which
   `npm run generate:api` writes with Angular's client) with Angular's three interceptors as fetch
   layers, and the TanStack Query client. `app/session/`, `app/features/` and `app/reporting/` are
@@ -140,10 +142,16 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   for a link followed inside the app (`routes/refunds/refunds.tsx`). The location serves the
   route's own prerendered page when React Router wrote one (`<route>/index.html`), else the SPA
   page.
+- **The not-found page** (`*` in `route-owners.json`) is `location /` itself, every address no
+  route claims, so it is React's only with every route: the image build and `route-owners.spec.ts`
+  refuse anything else. While it is React's, `location /` still answers with a file of `public/`
+  and hands the rest to React's SPA page (`@react_not_found`), and no document is served by its
+  file's name: `/index.csr.html` is the not-found page, and `/index.html` the landing page, whose
+  address React puts right as Angular's router did.
 - **The CSP.** React's pages are served `$react_csp`: Angular's policy plus the sha256 of each
   inline script React Router writes into its HTML, computed from the build when the image is
   built. Never `'unsafe-inline'`. An inline event handler or a `javascript:` address fails the
-  image build. `web-image.yml` builds the image with a throwaway React route and runs
+  image build. `web-image.yml` builds the image and runs
   `scripts/smoke-image.ts` against it, a browser included, on every PR that touches the image or
   the routing.
 - **The checks a React change runs** (all in `pr-checks.yml`): `npm run typecheck:react`
@@ -391,7 +399,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   React's page is a page load, so `servedByReact` carries the page over in the tab's
   `sessionStorage` (`carryOver`, dropped after 10 s), React takes it as it starts
   (`claimHandBack` in `entry.client.tsx`) and the page asks `returnedTo(url)`
-  (`app/leagues/connect-return.ts`), once: Who's Hot reopens its import dialog.
+  (`app/leagues/connect-return.ts`), once: Who's Hot reopens its import dialog. Since wave 12 the
+  landing page is React's: its guard takes the page itself (`takeReturn`), in memory, and nothing
+  is carried.
 - **The account forms** use no library (wave 4). A field is `useField()` (`app/auth/form-field.ts`): its value
   and whether it is touched, by Signal Forms' rule (on blur; every field when the form is sent,
   which sends nothing while one is invalid). Its box is uncontrolled, `{...field.input}`: a
@@ -434,6 +444,21 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   (`draft-projection.ts`), which still registers, is no longer routed. A tab closed or reloaded
   still loses that edit, as it always has.
 
+### Rolling a route back
+
+At once, for any page: deploy the image from before its wave (`DEPLOYMENT.md`). The apps share the
+session, the storage keys and the chunk volume, so nothing else has to be done.
+
+In code, until wave 13 removes Angular's pages: for a whole wave, revert its PR. That is the only way
+back for `/`, which takes its prerendering, its guard and the index route with it. One page of a
+wave goes back by its owner in `route-owners.json` set to `angular`, and `*` with it; in
+`app.routes.ts` its Angular route in place of `servedByReact(path)`, and the `servedByReact('**')`
+line gone; its page out of `app/routes.ts`; for a prerendered page, its line out of
+`react-prerendered.ts` and into `app.routes.server.ts`. The specs and the image build fail until
+they agree. React's links to the page and its catch-all then leave for Angular by themselves
+(`isReactPage`), and nginx's fallback is Angular's shell again. `/team-power-rankings` loses its
+link preview meanwhile: it is written into React's build.
+
 ## Waves
 
 | Wave | What moves | Routes | Status |
@@ -451,10 +476,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | done (#1315) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
 | 10a | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question | `/projections/new` `/projections/:id` `/projections/:board/draft` | done (#1327) |
-| 10b | A shared board; the press carried across sign-up (`pending-press.ts`) and the board's rows (`shared-board-rows.ts`), shared by both apps | `/s/:token` | in review (#1328) |
+| 10b | A shared board; the press carried across sign-up (`pending-press.ts`) and the board's rows (`shared-board-rows.ts`), shared by both apps | `/s/:token` | done (#1328) |
 | 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | done (#1318) |
 | 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | done (#1323) |
-| 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
+| 12 | The landing page (both versions), prerendered, and the catch-all; Angular serves no page | `/` `**` | in review (#1329) |
 | 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
 
 Every URL of `src/app/app.routes.ts`, with what a port has to carry. A guard listed here runs before
@@ -1112,11 +1137,11 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - Angular starts a page's guards together and takes the first refusal; React runs them in order.
   A signed-out visitor sends no features read, and a page load that restores the session from the
   cookie reads the features after it, where Angular read both at once. Both land on the same page.
-- A page switched off goes to `/`, Angular's, whose guard sends a signed-in reader on to `/home`,
-  React's: two page loads where Angular navigated once. Characterization `switched-off.e2e.ts`
+- A page switched off goes to `/`, Angular's until wave 12, whose guard sends a signed-in reader on to `/home`,
+  React's: two page loads until then, where Angular navigated once. Characterization `switched-off.e2e.ts`
   pins where each lands. React Router matched `/` to the root route alone, ahead of the splat,
-  so the catch-all never saw it and the redirect drew an empty page: `routes.ts` now hands `/` to
-  Angular through an index route on the catch-all's module, as Who's Hot's build switch needed
+  so the catch-all never saw it and the redirect drew an empty page: until wave 12 `routes.ts` handed
+  `/` to Angular through an index route on the catch-all's module, as Who's Hot's build switch needed
   too.
 - A link to the address already open (the header's, on its own page) runs the route's loader
   again in React Router's SPA mode: the session check and, on these three pages, another features
@@ -1240,7 +1265,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Angular's subscription has no `error` callback, so RxJS rethrows it, and Sentry's global handler
   reports it.
 - The follow status line is two keyed paragraphs, as Angular's `@if`/`@else if` makes each anew.
-- Leaving for a page Angular still serves (the editor until wave 10a, `/s/:token` until 10b, `/`) is a page
+- Leaving for a page Angular still serves (the editor until wave 10a, `/s/:token` until 10b, `/` until 12) is a page
   load, which cancels a save still on its way; Draft Mode registers nothing with
   `beforeLeavingForAngular`, which holds the move for the editor's save since wave 10a. Angular's Draft Mode loses the same save on its
   way to any React page, `/draft` included since wave 11a; React's keeps it on every React page.
@@ -1341,6 +1366,41 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - The mock BFF gave a copy the link it came from, which only a follow carries, so a copy opened
   read-only in a run; it no longer does.
 
+**Wave 12: `/` and `**`**
+
+- The guard is the route's `clientLoader`, run over the prerendered page too (`hydrate`), so a
+  signed-in reader's page load shows the landing page until it has sent them on, as Angular's
+  prerendered page stayed until its router had. The page reads nothing before the guard has let
+  the visitor through: TanStack's `IsRestoringProvider` holds its queries until the loader has
+  answered. The two pool reads are one query (`useLandingPlayers`), which the lineup card and the
+  demo share, kept for the tab, as `LandingPlayersService` was.
+- React hydrates the prerendered page, where Angular drew it again. The build asks
+  `/api/v1/features` for the new landing page only, whose Premium section follows it.
+- Both versions of the page are in one route module, and the build's `NEW_LANDING_ENABLED` chooses
+  which is drawn. Angular loaded the chosen one's chunk alone; React's page carries both (about
+  25 kB of script and styles for the one not drawn) and is still under Angular's figure.
+- `/index.html` (and `/register/index.html`) opens the page itself with its address put right, as
+  Angular's `Location` did, by a loader redirect that replaces the entry.
+- A prerendered page whose own scripts are gone stays as drawn, without a word: its `<script>`
+  names them, so nothing of React runs to reload it. Angular's shell started and said so. The
+  document is never cached and the old chunks are kept over a deploy (`publish-assets.sh`), so a
+  reader does not meet it; true of `/privacy`, `/terms`, `/register` and `/premium` since they
+  moved. `stale-build.e2e.ts` holds the reload on `/login` instead.
+- **The lineup card's total is headed in navy, not gold.** Its stylesheet asks for a gold band
+  (`th.col-score`), which Angular's scoping gave less weight than the header's own rule. Kept.
+- **`/team-power-rankings` has its own link preview again.** `write-link-previews.mjs` wrote it into
+  Angular's build, which had not served the page since wave 6b, so a posted link showed the home
+  page's. It writes a copy of React's SPA page now, and `smoke-image.ts` asks for it.
+- *Visible: a page named by its file.* `/privacy/index.html` and any `/x.html` nobody has were
+  nginx's bare 404 while no such file was in Angular's build; they open the page, or the not-found
+  page, now.
+- An in-page link of the new landing page (`#editor`) keeps the address's query. Angular's document
+  has `<base href="/">`, so with `?utm_source=x` it loaded `/#editor` as a new page.
+- A return from Yahoo whose `yahoo` is repeated is read by its first value; Angular read it as none.
+  Its link code is decoded once, where Angular decoded it twice. Yahoo's callback writes neither.
+- The sorted column's label and the space before it are one text node in the table's header, as in
+  wave 11b: as two, the demo's last column came out 1/64 px wider than Angular's.
+
 ## Baselines
 
 Taken on `master` at 1706d0f, 2026-12-18, before any wave.
@@ -1391,9 +1451,10 @@ chunks of their own, not counted above.
 
 **The budget.** A React page opened on a route may load no more before it shows than Angular's
 page for that route did: the initial total above plus the route's row (`/admin` 536.30 kB, `/login`
-585.65 kB). A route Angular had no page for, a redirect such as `/refunds` or the catch-all that
-leaves for Angular, is held to the 503.09 kB alone. `npm run check:react-budget` counts the SPA page
-(`index.html`) once for every route it opens on, a prerendered page for its own route, and keeps
+585.65 kB). A route Angular had no page for, a redirect such as `/refunds`, and the catch-all
+are held to the 503.09 kB alone. `npm run check:react-budget` counts the SPA page
+(`__spa-fallback.html`) once for every route it opens on, a prerendered page or a copy of the SPA
+page with its own link preview for its own route, and keeps
 the figures in `ANGULAR_ROUTE_CHUNKS` (`scripts/check-react-budget.ts`), which its spec holds to
 this table. The figures are fixed, not read from the build: what the two apps share must not make
 room for React. Every file counts its bytes on disk, as `ng build` counts its initial total,
@@ -1452,6 +1513,11 @@ two routes. `/player-scout` loads 669.83 kB before it shows, against Angular's 7
 total and the page's 206.99 kB chunk); `/fa-scout`, which only redirects, loads the SPA page,
 451.58 kB, against the flat 503.09. `/draft-analysis` now has 1.04 kB left and `/admin` 1.34 kB:
 the next route's entry tips one of them over.
+
+**After wave 12**, the same build, every route on React: the manifest is 57.36 kB on disk, 5.02 kB
+gzipped, counted as 16.87 kB. `/`, prerendered, loads 700.87 kB before it shows with the classic
+landing page, against Angular's 707.83, and 700.85 kB with the new one, against its 744.36. The
+not-found page loads 483.65 kB.
 
 **The manifest's weight.** Bytes on disk stand for the two costs code has before a page shows:
 its download, and its parse and compile. The manifest has a third of each per byte. It is one

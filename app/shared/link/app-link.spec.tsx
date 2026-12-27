@@ -1,9 +1,16 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { beforeLeavingForAngular } from '../../coexistence/before-leaving';
 import { renderAt } from '../../testing/render-at';
 import { AppLink } from './app-link';
+
+// Angular serves no page any more. A route given back to it (docs/REACT-MIGRATION.md, Rolling back)
+// is linked to as below, so these cases give it one: the landing page.
+vi.mock('../../../src/app/shared/route-owners', async (original) => ({
+  ...(await original<typeof import('../../../src/app/shared/route-owners')>()),
+  isReactPage: (pathname: string) => pathname !== '/',
+}));
 
 describe('AppLink', () => {
   it("follows a link to one of React's pages inside the app", async () => {
@@ -17,8 +24,6 @@ describe('AppLink', () => {
   });
 
   // Angular serves it, so only a page load reaches it: nginx hands the address to Angular's build.
-  // The landing page, which stays Angular's until wave 12 (`/draft`, the page used here first, moved
-  // in wave 11a).
   it("leaves a link to one of Angular's pages to the browser", () => {
     renderAt(
       <AppLink to="/?from=%2Fprivacy" className="x">
@@ -35,7 +40,7 @@ describe('AppLink', () => {
   });
 
   // The editor's save waiting on its debounce: a page load would cut it off, so the press goes to
-  // the catch-all, which finishes the work and then loads the page (`routes/other-app.tsx`).
+  // the catch-all, which finishes the work and then loads the page (`coexistence/leave-for-angular.ts`).
   it("takes a link to one of Angular's pages through the router while a page has work to finish", async () => {
     const done = beforeLeavingForAngular.add(() => Promise.resolve());
     try {

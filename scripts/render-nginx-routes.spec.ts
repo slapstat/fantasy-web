@@ -196,8 +196,38 @@ describe('renderNginxConf', () => {
     expect(shared.indexOf('    set $robots_tag "')).toBeLessThan(hop);
   });
 
-  it('refuses to give React the not-found page, which is every address nobody claims', () => {
-    expect(() => renderNginxConf(nginxConf, [], html, { '*': 'react' })).toThrow(/not-found/);
+  it('refuses to give React the not-found page while Angular serves any page', () => {
+    expect(() =>
+      renderNginxConf(nginxConf, ['/'], html, { '/': 'react', '/home': 'angular', '*': 'react' }),
+    ).toThrow(/while Angular serves \/home/);
+  });
+
+  describe("once every page is React's, the not-found page with them", () => {
+    const whole = renderNginxConf(
+      nginxConf,
+      ['/', '/privacy'],
+      { '__spa-fallback.html': SPA_PAGE, 'index.html': SPA_PAGE, 'privacy/index.html': SPA_PAGE },
+      { '/': 'react', '/privacy': 'react', '*': 'react' },
+    );
+
+    it('serves the landing page its own prerendered file', () => {
+      const landing = block(whole, 'location ~ ^/$');
+      expect(landing).toContain('root /usr/share/nginx/react;');
+      expect(landing).toContain('try_files /index.html =404;');
+    });
+
+    it("answers an address no page and no file has with React's SPA page", () => {
+      expect(block(whole, 'location /')).toContain('try_files $uri @react_not_found;');
+      const notFound = block(whole, 'location @react_not_found');
+      expect(notFound).toContain('root /usr/share/nginx/react;');
+      expect(notFound).toContain('/__spa-fallback.html');
+      expect(notFound).toContain('add_header X-Frame-Options');
+    });
+
+    it("never serves Angular's documents, by name either", () => {
+      expect(block(whole, String.raw`location ~ \.html$`)).toContain('@react_not_found;');
+      expect(whole).not.toMatch(/try_files[^;]*index\.csr\.html/);
+    });
   });
 
   it('refuses a config without its marker, or with two', () => {

@@ -14,7 +14,7 @@
  *   node scripts/check-react-budget.ts [angular-browser-build] [react-client-build]
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 /** A route as React Router's build manifest (`window.__reactRouterManifest`) describes it. */
@@ -247,7 +247,8 @@ function pagesOf(clientDir: string): string[] {
 /**
  * Each React page by the routes it opens on: a page prerendered for a route opens on that route
  * alone, the SPA page (which loads only the root's modules) on every route without a page of its
- * own. Only a route no other route sits under is opened on; a layout route is counted with each
+ * own, and a copy of the SPA page with a link preview of its own (write-link-previews.mjs) on the
+ * route its folder names. Only a route no other route sits under is opened on; a layout route is counted with each
  * route under it.
  */
 export function reactPages(clientDir: string): PageLoad[] {
@@ -259,12 +260,15 @@ export function reactPages(clientDir: string): PageLoad[] {
     const prerenderedFor = leaves.filter(
       (id) => id !== 'root' && own.has(fileOf(routes[id].module)),
     );
-    return { file, own, routes, leaves, prerenderedFor };
+    const folder = `/${dirname(file).replaceAll('\\', '/')}`;
+    const copyFor =
+      prerenderedFor.length > 0 ? [] : leaves.filter((id) => routePath(routes, id) === folder);
+    return { file, own, routes, leaves, prerenderedFor, copyFor };
   });
   const prerendered = new Set(pages.flatMap((page) => page.prerenderedFor));
-  return pages.flatMap(({ file, own, routes, leaves, prerenderedFor }) => {
-    const opensOn =
-      prerenderedFor.length > 0 ? prerenderedFor : leaves.filter((id) => !prerendered.has(id));
+  return pages.flatMap(({ file, own, routes, leaves, prerenderedFor, copyFor }) => {
+    const named = [...prerenderedFor, ...copyFor];
+    const opensOn = named.length > 0 ? named : leaves.filter((id) => !prerendered.has(id));
     const manifest = manifestAddressOf(file, own);
     const ownBytes =
       sizeOf(

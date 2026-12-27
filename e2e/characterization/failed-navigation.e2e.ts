@@ -3,10 +3,9 @@ import { expect, test } from '../support/mock.ts';
 
 /**
  * A page whose code fails as it starts (a broken build rather than a stale one, whose one reload
- * `stale-build.e2e.ts` pins) cannot be opened. Angular's router says so in a toast and stays on
- * the page the link was on (`shared/navigation-error.ts`); React's does the same through its route
- * module guard (`app/coexistence/stale-build-guard.ts`), and tries the page again on the next
- * click. Only a document's first page, which has nothing to stay on, ends on React's error page.
+ * `stale-build.e2e.ts` pins) cannot be opened. The router says so in a toast, stays on the page
+ * the link was on, and tries the page again on the next click (the route module guard,
+ * `app/coexistence/stale-build-guard.ts`; Angular's said so and stayed too). Only a document's first page, which has nothing to stay on, ends on React's error page.
  *
  * Staged by answering every script a first visit to another page did not fetch with one that
  * throws as it runs.
@@ -54,11 +53,10 @@ function countLoads(page: Page): () => number {
 }
 
 test.describe('signed out', () => {
-  // What stays Angular's once Draft Mode and the editor are React's: the landing page and the
-  // not-found page, whose one link goes to the other. Signed out, so `/` stays the landing page.
+  // The not-found page's one link goes to the landing page. Signed out, so `/` stays that page.
   test.use({ signedInAs: null });
 
-  test('Angular: a link to a page that fails says so and stays where it was', async ({
+  test('the way home from an unknown address says so when it fails, and stays where it was', async ({
     page,
     context,
   }) => {
@@ -77,7 +75,7 @@ test.describe('signed out', () => {
   });
 });
 
-test('React: a link to a page that fails says so, stays where it was, and tries again', async ({
+test('a link to a page that fails says so, stays where it was, and tries again', async ({
   page,
   context,
 }) => {
@@ -110,7 +108,7 @@ test('React: a link to a page that fails says so, stays where it was, and tries 
   expect(loads()).toBe(0);
 });
 
-test("React: the document's first page failing shows the error page at its address", async ({
+test("the document's first page failing shows the error page at its address", async ({
   page,
   context,
 }) => {

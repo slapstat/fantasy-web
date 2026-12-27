@@ -1,0 +1,368 @@
+.landing {
+  --lp-nav-bar-height: 60px;
+  /* The nav floats over the page, so the demo table's pinned header has to come to rest below
+     it rather than behind it. The extra pixel is the nav's bottom border. */
+  --pinned-header-inset: calc(var(--lp-nav-bar-height) + 1px);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.lp-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+/* Nav */
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-header);
+}
+
+.lp-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--lp-nav-bar-height);
+}
+
+.lp-logo img {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.lp-nav-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition: color var(--transition);
+}
+
+.lp-nav-link:hover {
+  color: var(--color-accent);
+}
+
+/* The one link that sells something: gold, as the app header draws it. */
+.lp-nav-premium {
+  color: var(--color-gold-strong);
+}
+
+.lp-nav-premium:hover {
+  color: var(--color-gold-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Hero: the headline beside the lineup card. */
+.lp-hero {
+  padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.lp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: center;
+}
+
+.lp-title {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(2.3rem, 4.6vw, 3.4rem);
+  font-weight: var(--weight-bold);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--color-primary);
+}
+
+.lp-accent {
+  color: var(--color-gold-strong);
+  font-style: italic;
+}
+
+.lp-lede {
+  margin: 0 0 var(--space-5);
+  max-width: 34rem;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.lp-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* The card rises into place once, on first paint; nothing else on the page moves on its own. */
+.lp-hero-card {
+  animation: lp-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* What else is on the page, as in-page links under the hero. */
+.lp-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: clamp(2rem, 4vw, 3rem);
+  padding-top: var(--space-4);
+  padding-bottom: 0;
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.lp-jump-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.lp-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+  transition:
+    border-color var(--transition),
+    background var(--transition);
+}
+
+/* Over the global focus ring's own corners, as Angular's scoping had it. */
+.lp-jump-link.lp-jump-link {
+  border-radius: var(--radius-pill);
+}
+
+.lp-jump-link:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-hover);
+}
+
+/* Sections */
+.lp-section {
+  padding: clamp(3rem, 7vw, 5rem) 0;
+  scroll-margin-top: calc(var(--lp-nav-bar-height) + var(--space-4));
+}
+
+.lp-section-head {
+  max-width: 44rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.lp-section-title {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: var(--weight-bold);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--color-primary);
+}
+
+.lp-section-sub {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* The editor: the one section that takes the wide page width, since it is the real table. */
+.lp-editor {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lp-demo-wrap {
+  max-width: var(--page-width-wide);
+}
+
+/* Draft day: a ruled list, not a row of cards. */
+.lp-draft {
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.lp-draft-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+}
+
+.lp-draft-item {
+  padding: var(--space-5) var(--space-5) var(--space-5) 0;
+}
+
+.lp-draft-item + .lp-draft-item {
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.lp-draft-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.lp-draft-title app-icon {
+  color: var(--color-gold-strong);
+}
+
+.lp-draft-desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Premium: a white sheet with the gold edge the Premium page's card wears. */
+.lp-premium {
+  padding-top: 0;
+}
+
+.lp-premium-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    inset 0 3px 0 var(--color-gold),
+    var(--shadow-md);
+  /* The container's own gutter stays outside the sheet. */
+  max-width: calc(1180px - 2 * var(--space-5));
+}
+
+.lp-premium-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+.lp-premium-text {
+  margin: 0;
+  max-width: 40rem;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.lp-btn-gold {
+  flex: none;
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-primary);
+}
+
+.lp-btn-gold:hover {
+  filter: brightness(1.08);
+}
+
+/* The close. */
+.lp-final {
+  padding: clamp(3.5rem, 8vw, 5.5rem) 0;
+  background: var(--color-primary);
+}
+
+.lp-final-inner {
+  text-align: center;
+}
+
+.lp-final-title {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.015em;
+  color: var(--color-text-on-dark);
+}
+
+.lp-final-sub {
+  margin: 0 auto var(--space-5);
+  max-width: 30rem;
+  font-size: var(--text-base);
+  color: var(--color-text-on-dark-muted);
+}
+
+.lp-btn-invert {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.lp-btn-invert:hover {
+  background: var(--color-surface-alt);
+}
+
+@media (max-width: 960px) {
+  .lp-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-draft-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-draft-item,
+  .lp-draft-item + .lp-draft-item {
+    padding: var(--space-4) 0;
+    border-left: 0;
+  }
+
+  .lp-draft-item + .lp-draft-item {
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .lp-premium-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-nav-link:not(.lp-nav-premium) {
+    display: none;
+  }
+
+  .lp-cta-row .btn {
+    width: 100%;
+  }
+}

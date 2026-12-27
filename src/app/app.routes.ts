@@ -1,7 +1,4 @@
 import { Routes } from '@angular/router';
-import { landingRedirectGuard } from './guards/landing-redirect.guard';
-import { environment } from '../environments/environment';
-import { INDEXABLE } from './shared/crawl-tags';
 import { servedByReact } from './shared/served-by-react';
 
 /**
@@ -14,23 +11,13 @@ import { servedByReact } from './shared/served-by-react';
  * is marked noindex (see shared/crawl-tags.ts), and public/sitemap.xml has to list exactly the
  * ones with it. Their titles and descriptions live in shared/crawl-pages.ts, which React's pages
  * read too. An indexable page other than the home page also needs a `title` and a
- * `data: { [DESCRIPTION]: … }` of its own and a prerender in app.routes.server.ts: Google folds a
+ * `data: { [DESCRIPTION]: … }` of its own and a prerender in react-prerendered.ts: Google folds a
  * page that answers with the home page's title into the home page (crawl-rules.spec.ts checks).
  */
 export const routes: Routes = [
-  {
-    path: '',
-    // The rewritten landing page (The Lineup Card) sits behind NEW_LANDING_ENABLED so an
-    // environment can switch it off; off, the page as it shipped before the rewrite is served.
-    loadComponent: () =>
-      environment.newLandingEnabled
-        ? import('./landing/landing').then((m) => m.LandingComponent)
-        : import('./landing/classic-landing/classic-landing').then(
-            (m) => m.ClassicLandingComponent,
-          ),
-    canActivate: [landingRedirectGuard],
-    data: { [INDEXABLE]: true },
-  },
+  // The landing page is React's now (app/routes/landing): both its versions, the build's
+  // NEW_LANDING_ENABLED choosing between them as it did here, behind the same guard.
+  servedByReact(''),
   // Where a signed-in user starts. Signing in and a signed-in visit to / both land here. React's
   // page now (app/routes/home), with both its guards.
   servedByReact('home'),
@@ -126,7 +113,10 @@ export const routes: Routes = [
   // Last, and matching everything left. Without it the router threw NG04002 on any address
   // the app does not have — a mistyped URL, a link to a page that has since been renamed, a
   // crawler guessing — which reported to Sentry as an application error and left the visitor
-  // with the header above nothing at all.
+  // with the header above nothing at all. React's page now (app/routes/not-found); Angular's own
+  // stays behind it for a document of Angular's at an address that is React's, which must not
+  // load itself again.
+  servedByReact('**'),
   {
     path: '**',
     loadComponent: () => import('./not-found/not-found').then((m) => m.NotFoundComponent),

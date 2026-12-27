@@ -1,16 +1,21 @@
 /**
  * Checks a running web image (docs/REACT-MIGRATION.md): nginx sends each URL to the app
  * `route-owners.json` names, a React page carries the headers nginx.conf gives Angular's and a CSP
- * that lets exactly its own inline scripts run, both apps' scripts are served and kept, and a
- * browser opens a React page under that CSP. The web-image workflow runs it, with a throwaway
- * route given to React for the image it builds:
+ * that lets exactly its own inline scripts run, the files of public/ are served, the scripts are
+ * kept, and a browser opens a React page under that CSP. The web-image workflow runs it:
  *
  *   node scripts/smoke-image.ts <base-url>
  */
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { REACT_PRERENDERED } from '../src/app/shared/react-prerendered.ts';
-import { isReactRoute, REACT_ROUTES } from '../src/app/shared/route-owners.ts';
+import {
+  isReactPage,
+  isReactRoute,
+  NOT_FOUND_ROUTE,
+  REACT_ROUTES,
+  ROUTE_OWNERS,
+} from '../src/app/shared/route-owners.ts';
 import {
   claimedBy,
   inlineScriptHashes,
@@ -39,8 +44,8 @@ async function request(path: string, method = 'GET', headers: Record<string, str
 const REACT = 'window.__reactRouterContext';
 /** Angular's page: its root element, and none of React Router's. React's shell draws an `<app-root>` too. */
 const isAngular = (html: string) => html.includes('<app-root') && !html.includes(REACT);
-/** The route the web-image workflow gives React for the image, which no React page answers. */
-const THROWAWAY = '/smoke-check/:id';
+/** An address no route has. */
+const NO_SUCH_PAGE = `/no-such-page-${Date.now()}`;
 const sampleOf = (route: string) => route.replace(/:[^/]+/g, 'smoke');
 
 /** nginx.conf's location that only redirects `path` before either app sees it, if any. */
@@ -59,30 +64,62 @@ const scriptsOf = (html: string) =>
 const scriptSources = (policy: string) =>
   (/(?:^|;\s*)script-src ([^;]*)/.exec(policy)?.[1] ?? '').split(' ');
 
-// Every URL nobody gave React is still Angular's, and so is its prerendered page.
-for (const path of ['/', `/no-such-page-${Date.now()}`]) {
-  check(!isReactRoute(path), `${path} is Angular's by route-owners.json`);
-  const page = await request(path);
-  check(page.status === 200 && isAngular(page.body), `${path} is Angular's`);
-  check(
-    !(page.headers.get('content-security-policy') ?? '').includes("'sha256-"),
-    `${path} has Angular's CSP, which allows no inline script`,
-  );
+// Angular's build is in the image to be rolled back to. While every route is React's, no address
+// reaches a page of its: not one no route has, not the name of a document in either build. A route
+// given back to it takes the not-found page along, and both are Angular's again.
+const notFoundIsReacts = ROUTE_OWNERS[NOT_FOUND_ROUTE] === 'react';
+const angulars = Object.keys(ROUTE_OWNERS).filter(
+  (route) => ROUTE_OWNERS[route] === 'angular' && route !== NOT_FOUND_ROUTE,
+);
+for (const path of notFoundIsReacts ? [] : [NO_SUCH_PAGE, ...angulars.map(sampleOf)]) {
+  if (!redirectOf(path)) {
+    check(isAngular((await request(path)).body), `${path} is Angular's`);
+  }
 }
-const angular = await request('/');
-for (const script of scriptsOf(angular.body).slice(0, 3)) {
-  const file = await request(`/${script.replace(/^\//, '')}`);
-  check(
-    file.status === 200 && (file.headers.get('cache-control') ?? '').includes('immutable'),
-    `Angular's ${script} is served and kept for a year`,
-  );
+for (const path of notFoundIsReacts
+  ? [NO_SUCH_PAGE, `${NO_SUCH_PAGE}/below`, '/index.html', '/index.csr.html']
+  : []) {
+  check(isReactPage(path), `${path} is React's by route-owners.json`);
+  for (const method of ['GET', 'POST']) {
+    const page = await request(path, method);
+    check(
+      page.status === 200 && page.body.includes(REACT) && !page.body.includes('<app-root'),
+      `a ${method} to ${path} gets React's SPA page`,
+    );
+    const policy = page.headers.get('content-security-policy') ?? '';
+    const sources = scriptSources(policy);
+    check(
+      policy.includes("frame-ancestors 'none'") &&
+        !sources.includes("'unsafe-inline'") &&
+        inlineScriptHashes(page.body).every((hash) => sources.includes(hash)),
+      `${path}'s CSP allows its own inline scripts and no other`,
+    );
+    check(page.headers.get('x-frame-options') === 'DENY', `${path} cannot be framed`);
+    check(page.headers.get('cache-control') === 'no-cache', `${path} is never kept stale`);
+  }
 }
 
-check(REACT_ROUTES.length > 0, 'React owns a route in this image (the workflow gives it one)');
+// The files of public/, which are in Angular's build.
+for (const [path, says] of [
+  ['/robots.txt', 'Sitemap:'],
+  ['/sitemap.xml', '<urlset'],
+]) {
+  const file = await request(path);
+  check(file.status === 200 && file.body.includes(says), `${path} is served`);
+}
+check((await request('/slapstat-logo.png')).status === 200, '/slapstat-logo.png is served');
+
+// The one page with a link preview of its own says so (link-previews.json).
+check(
+  (await request('/team-power-rankings')).body.includes('og/team-power-rankings.png'),
+  '/team-power-rankings carries its own link preview',
+);
+
+check(REACT_ROUTES.length > 0, 'React owns a route in this image');
 for (const route of REACT_ROUTES) {
   const sample = sampleOf(route);
   const pages: string[] = [];
-  for (const path of [sample, `${sample}/`]) {
+  for (const path of sample === '/' ? ['/'] : [sample, `${sample}/`]) {
     check(isReactRoute(path), `${path} is React's by route-owners.json`);
     const page = await request(path);
     // An old address nginx sends on (`= /refunds`) is answered with its redirect, as before.
@@ -163,8 +200,8 @@ check(
 );
 
 // The page in a browser: its scripts run under the CSP, the router starts, and the catch-all answers
-// the throwaway route, which has no page, with React's not-found page.
-check(REACT_ROUTES.includes(THROWAWAY), `React owns ${THROWAWAY} in this image (the workflow's)`);
+// the address, which has no page, with React's not-found page. With that page given back to
+// Angular, a page of React's own is opened instead.
 const browser = await chromium.launch();
 try {
   const tab = await browser.newPage();
@@ -174,9 +211,9 @@ try {
       refused.push(message.text());
     }
   });
-  await tab.goto(base + sampleOf(THROWAWAY));
+  await tab.goto(base + (notFoundIsReacts ? NO_SUCH_PAGE : '/terms'));
   const shown = await tab
-    .getByRole('heading', { name: 'Page not found' })
+    .getByRole('heading', { level: 1, name: notFoundIsReacts ? 'Page not found' : /terms/i })
     .waitFor({ timeout: 15_000 })
     .then(() => true)
     .catch(() => false);

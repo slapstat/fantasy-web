@@ -119,6 +119,11 @@ declare module 'react' {
       'app-player-avatar': CustomElement;
       'app-player-position-chips': CustomElement;
       'app-sync-warning-dialog': CustomElement;
+      'app-landing': CustomElement;
+      'app-classic-landing': CustomElement;
+      'app-landing-demo': CustomElement;
+      'app-landing-lineup': CustomElement;
+      'app-not-found': CustomElement;
     }
   }
 }

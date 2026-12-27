@@ -1,15 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FINISH_BEFORE_LEAVING_MS } from '../../src/app/shared/leave-for';
-import type { Route } from './+types/other-app';
 
 vi.mock('../../src/app/shared/route-owners', () => ({
-  isReactRoute: (pathname: string) => /^\/privacy\/?$/.test(pathname),
+  isReactPage: (pathname: string) => /^\/privacy\/?$/.test(pathname),
 }));
 
-const { clientLoader } = await import('./other-app');
+const { leaveForAngular } = await import('./leave-for-angular');
 const { notifications } = await import('../shared/toast/notifications');
-const { beforeLeavingForAngular } = await import('../coexistence/before-leaving');
+const { beforeLeavingForAngular } = await import('./before-leaving');
 
 /**
  * A browser on a React page, with a navigation under way to a URL with the fragment `hash`: a
@@ -48,8 +47,7 @@ function browserOn(
   return { location, pageshow };
 }
 
-const load = (url: string, signal?: AbortSignal) =>
-  clientLoader({ request: new Request(url, { signal }) } as unknown as Route.ClientLoaderArgs);
+const load = (url: string, signal?: AbortSignal) => leaveForAngular(new Request(url, { signal }));
 
 describe('a URL React has no page for', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -77,17 +75,17 @@ describe('a URL React has no page for', () => {
     carryOver.mockRestore();
   });
 
-  it('is not one nginx gives React: a missing page there is a 404, never a load that loops', () => {
+  it("is not one nginx gives React: a missing page there is React's own not-found page, never a load that loops", () => {
     const { location } = browserOn('/terms');
 
-    expect(() => load('http://localhost/privacy/')).toThrow();
+    expect(load('http://localhost/privacy/')).toBeNull();
     expect(location.href).toBe('');
   });
 
   it('is not the URL this document was loaded for, which would come straight back', () => {
     const { location } = browserOn('/drafts/abc');
 
-    expect(() => load('http://localhost/drafts/abc')).toThrow();
+    expect(load('http://localhost/drafts/abc')).toBeNull();
     expect(location.href).toBe('');
   });
 

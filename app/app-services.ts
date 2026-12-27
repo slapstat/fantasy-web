@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch';
-import { isReactRoute } from '../src/app/shared/route-owners';
+import { isReactPage } from '../src/app/shared/route-owners';
 import { environment } from '../src/environments/environment';
 import { createAccountStore } from './account/account-store';
 import { createEntitlementStore } from './account/entitlement-store';
@@ -47,7 +47,7 @@ export const session = createSessionStore({
   requestLogout: () => unwrap(api.POST('/api/v1/auth/logout', { keepalive: true })),
   followers: [analytics, reporter],
   navigate: (url) => navigateTo(url),
-  loadsPage: (url) => !isReactRoute(new URL(url, window.location.origin).pathname),
+  loadsPage: (url) => !isReactPage(new URL(url, window.location.origin).pathname),
   currentUrl: () => window.location.pathname + window.location.search + window.location.hash,
 });
 

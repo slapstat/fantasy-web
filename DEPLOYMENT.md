@@ -1,6 +1,6 @@
 # Deployment — fantasy-web
 
-The Angular app is deployed via **Coolify** (self-hosted on Hetzner) using the
+The web app is deployed via **Coolify** (self-hosted on Hetzner) using the
 multi-stage [`Dockerfile`](./Dockerfile): a `node:22-alpine` build stage produces the
 static bundle, which an `nginx:alpine` stage serves. The backend (BFF) URL is baked into
 the bundle at **build time**, since this is a client-side SPA with no runtime env access.
@@ -13,9 +13,9 @@ the bundle at **build time**, since this is a client-side SPA with no runtime en
 ## How it builds
 
 The Dockerfile runs `npm ci` → `npm run generate:api` → injects build args into
-`environment.prod.ts` → `npm run build`, then serves `dist/fantasy-web/browser` with
-nginx (prerendered pages from their own `index.html`, every other route from `index.csr.html`, see
-[`nginx.conf`](./nginx.conf)). The build prerenders the public pages and calls the API's
+`environment.prod.ts` → `npm run build`, then serves `dist/react/client` with nginx (prerendered
+pages from their own `index.html`, every other route from `__spa-fallback.html`) and the files of
+`public/` from `dist/fantasy-web/browser`, see [`nginx.conf`](./nginx.conf). The build prerenders the public pages and calls the API's
 `/api/v1/features` while doing so, so `API_URL` has to answer at build time for the Premium page to
 list the AI projection. Coolify passes
 the build args below as Docker `--build-arg` from the app's build-time env vars.

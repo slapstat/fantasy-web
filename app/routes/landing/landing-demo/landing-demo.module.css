@@ -1,0 +1,11 @@
+.demo-card {
+  text-align: left;
+}
+
+/* Both calls to action are anchors or buttons dropped into the table's own toolbar, so they
+   only need what an anchor doesn't inherit from .btn. */
+.demo-save,
+.demo-import {
+  flex-shrink: 0;
+  text-decoration: none;
+}

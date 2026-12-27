@@ -3,7 +3,7 @@ import { Agent } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin, ProxyOptions } from 'vite';
-import { isReactRoute } from '../src/app/shared/route-owners.ts';
+import { isReactPage, isReactRoute } from '../src/app/shared/route-owners.ts';
 
 /**
  * Where React's dev server keeps its own files (its modules, Vite's client, its HMR socket), so
@@ -28,6 +28,24 @@ export interface FrontDoorOptions {
   readonly angularUrl?: string;
 }
 
+/** Whether a path names a file: robots.txt, main.js, favicon.ico; never a page of either app's. */
+const NAMES_A_FILE = /\.(?!html$)[a-z0-9]+$/i;
+
+/**
+ * Whether a request is for a page of React's: a route it owns, or an address no route has, once
+ * the not-found page is React's too. Only a browser opening a page asks for `text/html`; the files
+ * of public/ and Angular's own modules are still `ng serve`'s, whatever their address.
+ */
+export function isReactRequest(pathname: string, accept = ''): boolean {
+  return (
+    isReactRoute(pathname) ||
+    (isReactPage(pathname) &&
+      accept.includes('text/html') &&
+      !NAMES_A_FILE.test(pathname) &&
+      !pathname.startsWith('/@'))
+  );
+}
+
 /**
  * Where React's dev server answers a request for a page React owns: under its base, which Vite
  * strips again before React Router sees the request (React Router reads the URL the request
@@ -35,10 +53,11 @@ export interface FrontDoorOptions {
  */
 export function reactDevPath(
   url: string,
-  isReact: (pathname: string) => boolean = isReactRoute,
+  isReact: (pathname: string, accept?: string) => boolean = isReactRequest,
+  accept?: string,
 ): string | null {
   const pathname = url.split(/[?#]/)[0];
-  return isReact(pathname) ? REACT_DEV_BASE.slice(0, -1) + url : null;
+  return isReact(pathname, accept) ? REACT_DEV_BASE.slice(0, -1) + url : null;
 }
 
 /**
@@ -47,7 +66,7 @@ export function reactDevPath(
  */
 export function angularProxy(
   target: string,
-  isReact: (pathname: string) => boolean = isReactRoute,
+  isReact: (pathname: string, accept?: string) => boolean = isReactRequest,
 ): Record<string, ProxyOptions> {
   return {
     [`^/(?!${REACT_DEV_BASE.slice(1)})`]: {
@@ -60,7 +79,7 @@ export function angularProxy(
       agent: new Agent({ keepAlive: true, timeout: IDLE_CONNECTION_MS }),
       // A socket upgrade (no response object) is always Angular's: React's goes to its base.
       bypass: (req, res) =>
-        res ? (reactDevPath(req.url ?? '/', isReact) ?? undefined) : undefined,
+        res ? (reactDevPath(req.url ?? '/', isReact, req.headers.accept) ?? undefined) : undefined,
     },
   };
 }

@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
-import { useBoundValue } from '../../../shared/bound-value';
-import { moduleClasses } from '../../../shared/class-names';
-import { HelpTip } from '../../../shared/help-tip/help-tip';
-import { openPopovers } from '../../../shared/popover/open-popovers';
+import { useBoundValue } from '../bound-value';
+import { moduleClasses } from '../class-names';
+import { HelpTip } from '../help-tip/help-tip';
+import { openPopovers } from '../popover/open-popovers';
 import styles from './full-season-dialog.module.css';
 
 const cx = moduleClasses(styles);

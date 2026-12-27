@@ -148,6 +148,11 @@ try {
     });
     status = react.status ?? 1;
     if (status === 0) {
+      // The pages with a link preview of their own, as `npm run build` writes them.
+      const previews = join(root, 'scripts', 'write-link-previews.mjs');
+      status = spawnSync(process.execPath, [previews], { cwd: root, stdio: 'inherit' }).status ?? 1;
+    }
+    if (status === 0) {
       cpSync(join(root, 'dist', 'react', 'client'), join(outputPath, 'react'), { recursive: true });
     }
   }

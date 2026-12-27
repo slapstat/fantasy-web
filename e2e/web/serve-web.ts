@@ -2,7 +2,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isReactRoute } from '../../src/app/shared/route-owners.ts';
+import { isReactPage, isReactRoute } from '../../src/app/shared/route-owners.ts';
 
 /**
  * Serves a production build of the web the way `nginx.conf` routes it, for the parity and
@@ -15,9 +15,10 @@ import { isReactRoute } from '../../src/app/shared/route-owners.ts';
  * What it keeps from nginx: the three permanent redirects (`/pricing` and `/account` to
  * `/premium` with their query, `/refunds` to `/terms#refunds`), which answer before either app;
  * React's files under `/react-assets/`; a route `route-owners.json` gives React, its prerendered
- * `<path>/index.html` or else React's SPA page (render-nginx-routes.ts); and for every other
- * address Angular's build: a file at its own path, a prerendered page's `index.html` for its path
- * (`/premium` gets `premium/index.html`, `/` gets `index.html`), the unrendered shell
+ * `<path>/index.html` or else React's SPA page (render-nginx-routes.ts); for every other address
+ * the file of public/ at that path, which Angular's build carries, and then React's SPA page, which
+ * draws the not-found page. While the not-found page is Angular's by `route-owners.json`, its build
+ * answers instead: a prerendered page's `index.html` for its path, the unrendered shell
  * `index.csr.html` for the rest. A missing script or stylesheet is a 404, as nginx answers one,
  * which is what a stale tab's chunk request meets. Not kept: the headers, the crawler previews and
  * the analytics proxy, which no run reads.
@@ -55,6 +56,12 @@ function fileAt(path: string, dir = buildDir): string | null {
   }
 }
 
+/** render-nginx-routes.ts: the route's prerendered page, else React's SPA page. */
+const reactPageAt = (path: string): string | null =>
+  fileAt(join(path, 'index.html'), reactDir) ??
+  fileAt('__spa-fallback.html', reactDir) ??
+  fileAt('index.html', reactDir);
+
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://web.invalid');
   let path: string;
@@ -76,15 +83,14 @@ const server = createServer((request, response) => {
   if (path.startsWith('/react-assets/')) {
     file = fileAt(path, reactDir);
   } else if (isReactRoute(path)) {
-    // render-nginx-routes.ts: the route's prerendered page, else React's SPA page.
-    file =
-      fileAt(join(path, 'index.html'), reactDir) ??
-      fileAt('__spa-fallback.html', reactDir) ??
-      fileAt('index.html', reactDir);
+    file = reactPageAt(path);
     if (!file) {
       response.writeHead(500, { 'Content-Type': 'text/plain' }).end(`No build in ${reactDir}`);
       return;
     }
+  } else if (isReactPage(path)) {
+    // nginx: `try_files $uri @react_not_found`, and no document by its file's name.
+    file = path.endsWith('.html') ? null : fileAt(path);
   } else {
     // nginx: `try_files $uri $uri/index.html /index.csr.html`.
     file = fileAt(path) ?? fileAt(join(path, 'index.html'));
@@ -95,7 +101,7 @@ const server = createServer((request, response) => {
       response.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
       return;
     }
-    file = fileAt('index.csr.html');
+    file = isReactPage(path) ? reactPageAt('/.none') : fileAt('index.csr.html');
   }
   if (!file) {
     response.writeHead(500, { 'Content-Type': 'text/plain' }).end(`No build in ${buildDir}`);

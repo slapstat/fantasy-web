@@ -300,8 +300,10 @@ export function ProjectionsTableHeader({
             <span className={cx('sort-arrow')}>
               {sortIndicator('summary') && <Icon name={sortIndicator('summary')!} size={14} />}
             </span>
-          )}{' '}
-          {summaryLabel}
+          )}
+          {/* One text node with its space, as Angular draws it: two are measured apart, and the
+              column came out a sub-pixel wider. */}
+          {` ${summaryLabel}`}
         </th>
       </tr>
       {scoringType === 'points' && (!readonly || showWeights || editableWeights) && (
