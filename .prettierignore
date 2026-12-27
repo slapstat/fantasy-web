@@ -1,0 +1,2 @@
+# shadcn's own formatting, so `shadcn add --diff` shows what we changed and nothing else
+app/components/ui

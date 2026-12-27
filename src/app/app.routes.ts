@@ -88,6 +88,8 @@ export const routes: Routes = [
   servedByReact('start-bench'),
   // The admin page is React's now (app/routes/admin), its guard with it.
   servedByReact('admin'),
+  // Every part of the design system on one page (app/routes/design-system). React's from the start.
+  servedByReact('admin/design-system'),
   // The privacy policy, the terms and the old refund policy address are React's pages now
   // (app/privacy, app/terms, app/refunds), prerendered there as they were here.
   servedByReact('privacy'),

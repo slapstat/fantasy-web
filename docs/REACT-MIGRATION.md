@@ -509,6 +509,7 @@ a route is added to `app.routes.ts` without a page of it here and in `e2e/parity
 | `/role-changes` | 6b | `RoleChangesComponent` | `authGuard`, `roleChangesEnabledGuard` | |
 | `/start-bench` | 6b | `StartBenchComponent` | `authGuard`, `startBenchEnabledGuard` | |
 | `/admin` | 5a | `AdminComponent` | `adminGuard` | `?yahoo=connected` or `?yahoo=error&reason=` |
+| `/admin/design-system` | none: React's from the start | none | `adminGuard` | every part of the design system (`DESIGN.md`), reached by address only |
 | `/privacy` | 2, 3 | `PrivacyComponent` | | prerendered, indexable |
 | `/terms` | 2, 3 | `TermsComponent` | | `#refunds`; prerendered, indexable |
 | `/refunds` | 2 | redirect | | → `/terms#refunds` (and nginx's 301) |

@@ -4,6 +4,27 @@ Angular frontend for the fantasy hockey draft tool. Fantasy managers log in,
 make predictions for the upcoming NHL season, and get a ranking of players
 based on their league/scoring settings. Talks only to `fantasy-bff`.
 
+## The design system: no components of our own
+
+**Never build a component of your own unless Alexander has explicitly said to, for that very
+component.** The interface is built from **shadcn/ui** in `app/components/ui`, under our own theme in
+`app/styles.css` ([`DESIGN.md`](DESIGN.md)), and from nothing else. This holds for every page, every
+agent and every size of change; that something would be quicker, prettier or smaller by hand is not a
+reason. When something is missing, in this order:
+
+1. Use a component that is there, with its variants.
+2. Add the missing **variant** to that component, and show it on `/admin/design-system`.
+3. Bring in the missing **component** from shadcn (`npx --no-install shadcn add <name>`, only the
+   built-in registry), restyle it to the theme, and show it on `/admin/design-system`.
+4. **Compose** what there is, in the page's own file, drawing no control, surface or colour by hand.
+5. None of it works: **stop and ask Alexander.** Do not build it meanwhile. An approved exception is
+   listed in DESIGN.md with its date.
+
+So: no raw `<button>`, `<input>`, `<table>` and their like, no CSS module, no `style`, no colour by
+value. `npm run lint` and `npm run check:design` hold it, in CI too, and the working rules are in
+`.claude/rules/design-system.md`. The files in `design-legacy.ts` are the pages from before; that list
+only shrinks, and turning a rule off or adding a file to the list to get past it is breaking the rule.
+
 ## Tech stack
 
 - Angular, TypeScript, RxJS: the versions are whatever `package.json` pins (written out here,
@@ -30,10 +51,11 @@ npm run format:check   # prettier --check (CI uses this — must pass)
 npm run build          # production build → dist/fantasy-web/browser, then React's → dist/react
 npm run generate:api   # generate src/app/api and app/api/schema.d.ts from specs/bff-openapi.yaml
 npm run check:copy     # hold user-facing copy to COPY-RULES.md (CI uses this)
+npm run check:design   # hold the pages to the design system (CI uses this)
 npm run check:react-budget # each React page may load no more than Angular's page for its route
 ```
 
-CI runs (and must pass): `generate:api`, `lint`, `format:check`, `check:copy`, `test`,
+CI runs (and must pass): `generate:api`, `lint`, `check:design`, `format:check`, `check:copy`, `test`,
 `typecheck:react`, `test:react`, `build`, `check:react-budget`, `nginx -t` on nginx.conf and on the
 config the image renders from it, and the guard scripts in `.github/scripts/`
 (`check-build-placeholders.sh`, `check-deployment-args.sh`, `check-inline-icons.sh`,
@@ -69,7 +91,7 @@ roll back to until wave 13 removes Angular. The plan, the waves and the record o
   on 4201 (`scripts/front-door.ts`); `PORT` and `ANGULAR_PORT` move them, and `ANGULAR_DEV_URL`
   points at an `ng serve` you started yourself. Staging's CORS allows 4200 only.
 - **Rules of the move.** A moved page looks and behaves exactly as it did: no redesign in the same
-  change. Both apps read the same build flags (`environment.prod.ts`, sed-filled by the Dockerfile)
+  change (a page's move to the design system is a later change of its own, `DESIGN.md`). Both apps read the same build flags (`environment.prod.ts`, sed-filled by the Dockerfile)
   and the same localStorage keys. React's files are served from `/react-assets/` and kept on the
   shared assets volume like Angular's chunks. Never `'unsafe-inline'` in the CSP: a new inline
   script gets its hash at image build or fails the build. Each React page loads no more than
@@ -708,6 +730,10 @@ every unasked one has been rewritten or deleted by hand.
 
 ### Icons
 
+On a page built on the design system an icon is imported from `lucide-react` and the component around
+it sets the size (`DESIGN.md`). The rest of this section is the pages not yet moved, and what holds for
+both: never drawn by hand, never a typed character.
+
 **Every icon comes from `<app-icon name="…" />`** (`src/app/shared/icon/`), which draws it from
 the Lucide set through `@ng-icons/lucide`. Never write an `<svg>` into a template, and never type a
 character where an icon belongs (an arrow such as `←` or `▼`, a check `✓`, a pencil `✎`), whether
@@ -747,7 +773,8 @@ acceptable** experience. For **every UI change, double-check it holds up on a na
 (phone) viewport** — never ship something that only works on desktop.
 
 - Sanity-check around **375px**; the app's responsive breakpoint is `max-width: 640px`
-  (media queries live in `styles.css` and the component CSS).
+  (media queries live in `src/styles.css` and the component CSS). On the design system it is Tailwind's
+  `sm` (640px), and the components grow to 44px by themselves where a finger points.
 - Quickest check: `npm run start:staging`, then screenshot the affected page at a
   375px viewport (a throwaway Playwright script works well).
 - Common breakers: wide tables (the projections table especially — the sticky

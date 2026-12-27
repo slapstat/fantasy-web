@@ -51,6 +51,7 @@ export const PARITY_ROUTES: readonly ParityRoute[] = [
   { name: 'role-changes', path: '/role-changes' },
   { name: 'start-bench', path: '/start-bench' },
   { name: 'admin', path: '/admin' },
+  { name: 'admin-design-system', path: '/admin/design-system' },
   { name: 'privacy', path: '/privacy', title: 'Privacy policy - SlapStat' },
   { name: 'terms', path: '/terms', title: 'Terms and conditions - SlapStat' },
   { name: 'refunds', path: '/refunds', title: 'Terms and conditions - SlapStat' },

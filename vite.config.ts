@@ -1,4 +1,6 @@
+import { fileURLToPath } from 'node:url';
 import { reactRouter } from '@react-router/dev/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { environmentFile } from './scripts/environment-file.ts';
 import { frontDoor } from './scripts/front-door.ts';
@@ -13,8 +15,11 @@ export default defineConfig(({ mode }) => ({
       configuration: mode === 'staging' ? 'staging' : undefined,
       angularUrl: process.env['ANGULAR_DEV_URL'],
     }),
+    // The design system's (DESIGN.md): it reads the stylesheets that import Tailwind, and only those.
+    tailwindcss(),
     reactRouter(),
   ],
+  resolve: { alias: { '~': fileURLToPath(new URL('./app', import.meta.url)) } },
   // Staging's BFF allows requests from port 4200 alone, so that is the address to open.
   server: { port: Number(process.env['PORT'] ?? 4200), strictPort: true },
   // React's pages use the files of public/, which Angular's build carries and nginx serves.

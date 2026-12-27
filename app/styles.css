@@ -1,0 +1,441 @@
+/*
+ * The design system's one stylesheet: shadcn/ui on Tailwind, under SlapStat's own theme, "Blue
+ * Line" (DESIGN.md). Every colour, corner, shadow and type size of a page built on the design system
+ * comes from here; a component names a role (`bg-primary`, `text-muted-foreground`), never a value.
+ *
+ * The pages not yet moved keep `src/styles.css` and their CSS modules, and nothing here may reach
+ * them (DESIGN.md, "The move"):
+ *
+ * - A page that has moved imports this file, so the others do not download it.
+ * - Tailwind's reset and the base styles are held to `[data-ds]`, which a moved page puts on its
+ *   outermost element, and to the design system's own parts (`[data-slot]`), since a dialog or a
+ *   menu is drawn at the end of the body, outside the page.
+ * - Class names are read from the files under `@source` alone, so no rule is written for a word the
+ *   old pages happen to use as a class.
+ */
+@layer theme, base, components, utilities;
+
+/* `theme(inline)`: a utility holds the theme's value rather than a variable, since `src/styles.css`
+   has variables of the same names (`--color-primary`, `--text-sm`, `--radius-sm`) in no layer. */
+@import 'tailwindcss/theme.css' layer(theme) theme(inline);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
+/* Every weight in both, or a name's č or ř falls to another face in the middle of the word. Only a
+   page that holds such a letter downloads them. */
+@import '@fontsource/barlow/latin-ext-400.css';
+@import '@fontsource/barlow/latin-ext-500.css';
+@import '@fontsource/barlow/latin-ext-600.css';
+@import '@fontsource/barlow/latin-ext-700.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+@import '@fontsource/barlow-condensed/latin-ext-600.css';
+@import '@fontsource/barlow-condensed/latin-ext-700.css';
+
+@source './components/ui';
+@source './routes/design-system';
+
+/* The interface is light only. The components' `dark:` classes are taken out as they come in; one that
+   is missed must still not follow the visitor's operating system, which it would without this line. */
+@custom-variant dark (&:is(.dark, .dark *));
+
+@custom-variant ds (&:where([data-ds], [data-ds] *, [data-slot], [data-slot] *));
+
+:root {
+  --background: #f5f7fb;
+  --foreground: #0a1c30;
+  --card: #ffffff;
+  --card-foreground: #0a1c30;
+  --popover: #ffffff;
+  --popover-foreground: #0a1c30;
+  /* The logo's blue, a step deeper so white reads on it: what can be pressed, and nothing else */
+  --primary: #1c5fd4;
+  --primary-foreground: #ffffff;
+  --primary-hover: #164ba8;
+  --secondary: #e6eefb;
+  --secondary-foreground: #153f8a;
+  --muted: #edf1f7;
+  --muted-foreground: #51607a;
+  --accent: #e9eff9;
+  --accent-foreground: #0a1c30;
+  /* The logo's navy: the band over a table, and a tooltip */
+  --band: #04213f;
+  --band-foreground: #ffffff;
+  --band-muted: #b9c9de;
+  /* Gold is the figure that decides, and Premium. `value` is its ink, `value-solid` its edge. */
+  --value: #7d5200;
+  --value-subtle: #fdf2d3;
+  --value-solid: #edb93f;
+  /* Status comes in pairs: a pale ground and its own ink. The ink also reads on white. */
+  --destructive: #b3261e;
+  --destructive-subtle: #fcebe9;
+  --success: #0c6e37;
+  --success-subtle: #e3f4ea;
+  --warning: #a03c08;
+  --warning-subtle: #fdeee2;
+  --border: #dbe2ec;
+  /* A field is known by its box, so its edge holds 3:1 on every ground */
+  --input: #76859c;
+  --ring: #1c5fd4;
+  --overlay: rgb(4 33 63 / 50%);
+  /* The positions. Centres are teal, not blue: blue is what can be pressed. */
+  --pos-c: #0b6a80;
+  --pos-c-subtle: #e2f3f7;
+  --pos-lw: #0c6e37;
+  --pos-lw-subtle: #e3f4ea;
+  --pos-rw: #a03c08;
+  --pos-rw-subtle: #fdeee2;
+  --pos-d: #6430c0;
+  --pos-d-subtle: #f0eafc;
+  --pos-g: #7d5200;
+  --pos-g-subtle: #fdf2d3;
+  --pos-flex: #51607a;
+  --pos-flex-subtle: #edf1f7;
+}
+
+@theme inline {
+  --font-sans: 'Barlow', 'Segoe UI', Arial, sans-serif;
+  --font-heading: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', Arial, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-value: var(--value);
+  --color-value-subtle: var(--value-subtle);
+  --color-value-solid: var(--value-solid);
+  --color-destructive: var(--destructive);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-pos-c: var(--pos-c);
+  --color-pos-c-subtle: var(--pos-c-subtle);
+  --color-pos-lw: var(--pos-lw);
+  --color-pos-lw-subtle: var(--pos-lw-subtle);
+  --color-pos-rw: var(--pos-rw);
+  --color-pos-rw-subtle: var(--pos-rw-subtle);
+  --color-pos-d: var(--pos-d);
+  --color-pos-d-subtle: var(--pos-d-subtle);
+  --color-pos-g: var(--pos-g);
+  --color-pos-g-subtle: var(--pos-g-subtle);
+  --color-pos-flex: var(--pos-flex);
+  --color-pos-flex-subtle: var(--pos-flex-subtle);
+
+  /* Barlow is small for its size and a fifth narrower than Inter, so the working size is 15 px where
+     the old pages have 14, and a column of figures is still the narrower one. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+
+  /* Tight corners, growing with the thing they belong to */
+  --radius-sm: 4px; /* a badge, a row in a menu */
+  --radius-md: 6px; /* a control */
+  --radius-lg: 8px; /* a menu, a notice */
+  --radius-xl: 12px; /* a card, a dialog */
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius-4xl: 999px; /* a switch, a count */
+
+  /* Depth says "above the page" and nothing else. Tinted from the navy, never black. */
+  --shadow-2xs: 0 1px 2px rgb(4 33 63 / 6%);
+  --shadow-xs: 0 1px 2px rgb(4 33 63 / 6%);
+  --shadow-sm: 0 1px 3px rgb(4 33 63 / 10%);
+  --shadow-md: 0 8px 24px -6px rgb(4 33 63 / 20%);
+  --shadow-lg: 0 16px 40px -10px rgb(4 33 63 / 28%);
+  --shadow-xl: 0 16px 40px -10px rgb(4 33 63 / 28%);
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * The type roles. Utilities rather than `--text-*` sizes, because a role is a face, a size, a weight,
+ * a leading and a tracking together, and because `cn` would read an unknown `text-*` as a colour.
+ */
+@utility type-display {
+  font-family: --theme(--font-heading);
+  font-size: clamp(2.75rem, 1.75rem + 4vw, 4.5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+@utility type-headline {
+  font-family: --theme(--font-heading);
+  font-size: clamp(1.875rem, 1.6rem + 1.1vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+@utility type-title {
+  font-family: --theme(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+@utility type-subtitle {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+@utility type-lead {
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The figure a card or a page exists to show */
+@utility type-figure {
+  font-family: --theme(--font-heading);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page measures: a page whose job is a table, one of forms and lists, and something to read */
+@utility wrap-wide {
+  width: 100%;
+  max-width: 87.5rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 68.75rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@utility wrap-narrow {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@layer base {
+  /* Tailwind's own reset (tailwindcss/preflight.css, 4.3), the rules for what our pages hold, kept to
+     the design system. The day no old page is left, this block is that file's import again. */
+  * {
+    @variant ds {
+      outline-color: var(--ring);
+
+      &,
+      &::before,
+      &::after,
+      &::backdrop,
+      &::file-selector-button {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border: 0 solid var(--border);
+      }
+    }
+  }
+
+  hr {
+    @variant ds {
+      height: 0;
+      color: inherit;
+      border-top-width: 1px;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @variant ds {
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
+
+  a {
+    @variant ds {
+      color: inherit;
+      text-decoration: inherit;
+    }
+  }
+
+  b,
+  strong {
+    @variant ds {
+      font-weight: bolder;
+    }
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    @variant ds {
+      font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      font-size: 1em;
+    }
+  }
+
+  small {
+    @variant ds {
+      font-size: 80%;
+    }
+  }
+
+  table {
+    @variant ds {
+      text-indent: 0;
+      border-color: inherit;
+      border-collapse: collapse;
+    }
+  }
+
+  ol,
+  ul,
+  menu {
+    @variant ds {
+      list-style: none;
+    }
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    @variant ds {
+      display: block;
+      vertical-align: middle;
+    }
+  }
+
+  img,
+  video {
+    @variant ds {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    @variant ds {
+      &,
+      &::file-selector-button {
+        font: inherit;
+        font-feature-settings: inherit;
+        font-variation-settings: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        border-radius: 0;
+        background-color: transparent;
+        opacity: 1;
+      }
+
+      &::placeholder {
+        opacity: 1;
+        color: var(--muted-foreground);
+      }
+
+      &::-webkit-search-decoration {
+        -webkit-appearance: none;
+      }
+    }
+  }
+
+  textarea {
+    @variant ds {
+      resize: vertical;
+    }
+  }
+
+  button {
+    @variant ds {
+      appearance: button;
+    }
+  }
+
+  [hidden]:not([hidden='until-found']) {
+    @variant ds {
+      display: none !important;
+    }
+  }
+
+  /* What a page stands on. The parts drawn outside it (a dialog, a menu) take the face and the
+     leading here, and their colours from their own surface. */
+  [data-ds] {
+    background-color: var(--background);
+    color: var(--foreground);
+    overflow-wrap: break-word;
+  }
+
+  [data-ds],
+  :where([data-slot]:not([data-ds] *, [data-slot] *)) {
+    font-family: --theme(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    accent-color: var(--primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* What is not a component of the design system: a link in a text, a logo that leads home */
+  :focus-visible {
+    @variant ds {
+      border-radius: 4px;
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+}

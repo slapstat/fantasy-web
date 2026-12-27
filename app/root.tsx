@@ -11,6 +11,7 @@ import {
 } from 'react-router';
 import indexHtml from '../src/index.html?raw';
 // The app's global styles, angular.json's `styles`: every page and the shell read them.
+// eslint-disable-next-line no-restricted-imports -- what the pages not yet moved stand on (DESIGN.md)
 import '../src/styles.css';
 import {
   clearStaleBuildReload,

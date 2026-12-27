@@ -198,13 +198,15 @@ body {
   line-height: 1.5;
 }
 
-a:focus-visible,
-button:focus-visible,
-select:focus-visible,
-summary:focus-visible,
-[role='switch']:focus-visible,
-[role='button']:focus-visible,
-[tabindex]:not([tabindex='-1']):focus-visible {
+/* Not on the design system's parts, which have a focus style of their own (app/styles.css).
+   `:where` weighs nothing, so each rule still weighs what it did. */
+a:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+button:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+select:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+summary:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+[role='switch']:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+[role='button']:focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)),
+[tabindex]:not([tabindex='-1']):focus-visible:where(:not([data-ds] *, [data-slot], [data-slot] *)) {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
