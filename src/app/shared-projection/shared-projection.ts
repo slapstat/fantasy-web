@@ -16,22 +16,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { SharedPlayer } from '../api/models/shared-player';
 import { SharedProjectionResponse } from '../api/models/shared-projection-response';
-import { Player } from '../models/player.model';
-import { SkaterPosition } from '../models/position.model';
 import {
   ActiveColumns,
-  PlayerScore,
   PositionFilter,
-  Projection,
   ScoringType,
   SortColumn,
   SortDirection,
 } from '../models/projection.model';
-import { GoalieStats, SkaterStats } from '../models/projection.model';
-import { compareStatValues, defaultSortDirection } from '../models/sorting';
-import { ScoringStatKey, SkaterUtilityStatKey, StatKey } from '../models/stat-key.model';
+import { defaultSortDirection } from '../models/sorting';
+import { ScoringStatKey, SkaterUtilityStatKey } from '../models/stat-key.model';
 import {
   DecimalStatKey,
   DEFAULT_DECIMAL_SETTINGS,
@@ -56,11 +50,7 @@ import { PinnedTableHeaderDirective } from '../shared/pinned-table-header/pinned
 import { TableScrollDirective } from '../shared/table-scroll/table-scroll.directive';
 import { RelativeTimePipe } from '../pipes/relative-time.pipe';
 import { TooltipDirective } from '../shared/tooltip/tooltip.directive';
-import {
-  PickablePlayer,
-  PlayerPickerComponent,
-  matchesPlayerFilter,
-} from '../shared/player-picker/player-picker';
+import { PickablePlayer, PlayerPickerComponent } from '../shared/player-picker/player-picker';
 import { hasHeadshots, PlayerHeadshotComponent } from '../shared/player-headshot/player-headshot';
 import { SHARED_BOARD } from '../auth/auth-reason';
 import { environment } from '../../environments/environment';
@@ -68,23 +58,14 @@ import { NoticeComponent } from '../shared/notice/notice';
 import { PendingCopyService, SharedAction } from './pending-copy';
 import { renameOnOpenExtras } from '../draft-projection/rename-intent';
 import { rowWindow } from '../shared/row-window/row-window';
-
-/**
- * A published board is the owner's whole pool — some 1600 rows — and someone arriving from a link
- * came to read the top of it, not to scroll past everyone. Each step down roughly doubles what is
- * on screen: the first four rounds of a twelve-team draft, the next four, about every rostered
- * player in a normal league, the waiver wire behind them, then the whole pool. Show less walks
- * back up the same steps.
- */
-const ROW_STEPS = [50, 100, 200, 300, Infinity] as const;
-
-/** One published row, in the shapes the editor's table components expect. */
-interface SharedRow {
-  readonly shared: SharedPlayer;
-  readonly player: Player;
-  readonly projection: Projection;
-  readonly score: PlayerScore;
-}
+import {
+  arrangeSharedRows,
+  leagueSummaryOf,
+  ROW_STEPS,
+  type SharedRow,
+  showMoreLabel,
+  toSharedRow,
+} from './shared-board-rows';
 
 /**
  * The page behind a share link. Public and unguarded: it renders the snapshot the owner
@@ -505,14 +486,7 @@ export class SharedProjectionComponent {
     () => this.shared()?.data.settings.scoringType ?? 'points',
   );
 
-  readonly leagueSummary = computed(() => {
-    const settings = this.shared()?.data.settings;
-    if (!settings) {
-      return '';
-    }
-    const scoring = settings.scoringType === 'points' ? 'Points league' : 'Category league';
-    return settings.leagueSize ? `${scoring} · ${settings.leagueSize} teams` : scoring;
-  });
+  readonly leagueSummary = computed(() => leagueSummaryOf(this.shared()));
 
   readonly activeColumns = computed<ActiveColumns>(() => {
     const settings = this.shared()?.data.settings;
@@ -577,7 +551,7 @@ export class SharedProjectionComponent {
   );
 
   private readonly rows = computed<SharedRow[]>(() =>
-    (this.shared()?.data.players ?? []).map((shared) => this.toRow(shared)),
+    (this.shared()?.data.players ?? []).map(toSharedRow),
   );
 
   /** Whether the rows draw headshots at all: not while no published player has a picture. */
@@ -616,12 +590,21 @@ export class SharedProjectionComponent {
     return this.inPublishedOrder() ? null : row.shared.rank;
   }
 
-  private readonly sortedRows = computed<SharedRow[]>(() => {
-    const filtered = this.rows().filter((row) => this.matches(row));
-    const column = this.sortColumn();
-    const sign = this.sortDirection() === 'asc' ? 1 : -1;
-    return [...filtered].sort((first, second) => this.compare(first, second, column, sign));
-  });
+  private readonly sortedRows = computed<SharedRow[]>(() =>
+    arrangeSharedRows(
+      this.rows(),
+      {
+        position: this.positionFilter(),
+        search: this.searchTerm(),
+        picked: this.pickedIds(),
+        team: this.teamFilter(),
+        rookiesOnly: this.rookiesOnly(),
+        rookieIds: this.rookieIds(),
+      },
+      this.sortColumn(),
+      this.sortDirection(),
+    ),
+  );
 
   /** Which of {@link ROW_STEPS} is on screen. Back to the first whenever the pool or its order
    * changes: a page grown deep under one sort is nothing to hold on to once the rows underneath it
@@ -658,10 +641,7 @@ export class SharedProjectionComponent {
   readonly hasLess = computed(() => this.rowStep() > 0);
 
   /** What the next step shows — "Show top 200", or "Show all 1612" once it reaches the end. */
-  readonly showMoreLabel = computed(() => {
-    const next = ROW_STEPS[Math.min(this.rowStep() + 1, ROW_STEPS.length - 1)];
-    return next < this.matchingCount() ? `Show top ${next}` : `Show all ${this.matchingCount()}`;
-  });
+  readonly showMoreLabel = computed(() => showMoreLabel(this.rowStep(), this.matchingCount()));
 
   showMore(): void {
     this.rowStep.update((step) => Math.min(step + 1, ROW_STEPS.length - 1));
@@ -683,118 +663,5 @@ export class SharedProjectionComponent {
     }
     this.sortColumn.set(column);
     this.sortDirection.set(defaultSortDirection(column));
-  }
-
-  private compare(first: SharedRow, second: SharedRow, column: SortColumn, sign: number): number {
-    if (column === 'name') {
-      return sign * first.player.name.localeCompare(second.player.name);
-    }
-    if (column === 'summary') {
-      // The published order, which is what the ranking said when it was shared. Reversed against
-      // the others because rank counts the good way down: rank 1 is the top of the table.
-      return sign * (second.shared.rank - first.shared.rank);
-    }
-    return compareStatValues(
-      this.statValue(first.shared, column),
-      this.statValue(second.shared, column),
-      sign,
-    );
-  }
-
-  /** Null rather than a sentinel low value, so a stat the player cannot have sorts last either way. */
-  private statValue(shared: SharedPlayer, key: StatKey): number | null {
-    const stats: Record<string, number | undefined> = {
-      ...shared.stats.utility,
-      ...shared.stats.scoring,
-    };
-    return stats[key] ?? null;
-  }
-
-  /** Every control at once, which is what decides whether a row is on screen. */
-  private matches(row: SharedRow): boolean {
-    return (
-      this.matchesPosition(row) &&
-      this.matchesSearch(row) &&
-      this.matchesTeam(row) &&
-      this.matchesRookie(row)
-    );
-  }
-
-  private matchesPosition(row: SharedRow): boolean {
-    const filter = this.positionFilter();
-    if (filter === 'ALL') {
-      return true;
-    }
-    if (filter === 'G') {
-      return row.shared.type === 'goalie';
-    }
-    if (filter === 'SKATER') {
-      return row.shared.type === 'skater';
-    }
-    return (row.shared.positions ?? []).includes(filter);
-  }
-
-  private matchesSearch(row: SharedRow): boolean {
-    return matchesPlayerFilter(
-      row.shared.playerId,
-      row.shared.name,
-      this.searchTerm(),
-      this.pickedIds(),
-    );
-  }
-
-  private matchesTeam(row: SharedRow): boolean {
-    const team = this.teamFilter();
-    return team === 'ALL' || row.shared.teamAbbrev === team;
-  }
-
-  /** A board nobody can name the rookies on is left whole rather than narrowed to nothing. */
-  private matchesRookie(row: SharedRow): boolean {
-    if (!this.rookiesOnly() || !this.rookiesAvailable()) {
-      return true;
-    }
-    return this.rookieIds().has(row.shared.playerId);
-  }
-
-  /**
-   * The snapshot carries everything the row needs — identity was denormalised into it at share
-   * time precisely so this page needs nothing else. `stats` on the Player is the read model's
-   * measured season, which a row never reads; the projected stats are what it renders.
-   */
-  private toRow(shared: SharedPlayer): SharedRow {
-    const stats = { utility: shared.stats.utility, scoring: shared.stats.scoring };
-    const player: Player =
-      shared.type === 'goalie'
-        ? {
-            id: shared.playerId,
-            type: 'goalie',
-            name: shared.name,
-            teamAbbrev: shared.teamAbbrev,
-            headshot: shared.headshot,
-            stats: stats as GoalieStats,
-          }
-        : {
-            id: shared.playerId,
-            type: 'skater',
-            name: shared.name,
-            teamAbbrev: shared.teamAbbrev,
-            headshot: shared.headshot,
-            positions: new Set((shared.positions ?? []) as SkaterPosition[]),
-            stats: stats as SkaterStats,
-          };
-    const projection =
-      shared.type === 'goalie'
-        ? ({ playerId: shared.playerId, type: 'goalie', stats: stats as GoalieStats } as Projection)
-        : ({
-            playerId: shared.playerId,
-            type: 'skater',
-            stats: stats as SkaterStats,
-          } as Projection);
-    return {
-      shared,
-      player,
-      projection,
-      score: { fantasyPoints: shared.value, zScore: shared.value },
-    };
   }
 }

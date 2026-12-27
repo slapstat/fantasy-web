@@ -31,8 +31,8 @@ function check(ok: boolean, what: string): void {
   }
 }
 
-async function request(path: string, method = 'GET') {
-  const response = await fetch(base + path, { method, redirect: 'manual' });
+async function request(path: string, method = 'GET', headers: Record<string, string> = {}) {
+  const response = await fetch(base + path, { method, headers, redirect: 'manual' });
   return { status: response.status, headers: response.headers, body: await response.text() };
 }
 
@@ -124,6 +124,28 @@ for (const route of REACT_ROUTES) {
     check(posted.status === 200 && posted.body.includes(REACT), `a POST to ${first} gets the page`);
   }
 }
+
+// A share link asked for by a chat app's preview fetcher is not the page but the BFF's document,
+// and its card the BFF's picture. No BFF runs here, so nginx answers that it could not reach one.
+for (const path of ['/s/smoke', '/s/smoke/og-image.png']) {
+  const preview = await request(path, 'GET', { 'user-agent': 'Mozilla/5.0 (Discordbot/2.0)' });
+  check(
+    preview.status === 502 && !preview.body.includes(REACT) && !isAngular(preview.body),
+    `${path} is the BFF's for a crawler`,
+  );
+  check(
+    preview.headers.get('x-frame-options') === 'DENY',
+    `${path} has the security headers for a crawler`,
+  );
+}
+check(
+  (
+    (
+      await request('/s/smoke', 'GET', { 'user-agent': 'Mozilla/5.0 (Discordbot/2.0)' })
+    ).headers.get('content-security-policy') ?? ''
+  ).includes("frame-ancestors 'none'"),
+  "a crawler's preview has the enforced CSP",
+);
 
 const react = await request(sampleOf(REACT_ROUTES[0] ?? '/'));
 const reactScripts = scriptsOf(react.body).filter((src) => src.startsWith('/react-assets/'));

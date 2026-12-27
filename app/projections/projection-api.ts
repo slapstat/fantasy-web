@@ -5,6 +5,7 @@ import type { CreateProjectionRequest } from '../../src/app/api/models/create-pr
 import type { ShareLinkResponse } from '../../src/app/api/models/share-link-response';
 import type { UpdateProjectionRequest } from '../../src/app/api/models/update-projection-request';
 import type { SharedPlayer } from '../../src/app/api/models/shared-player';
+import type { SharedProjectionResponse } from '../../src/app/api/models/shared-projection-response';
 import type { Player } from '../../src/app/models/player.model';
 import {
   goalieResponseToGoalie,
@@ -133,9 +134,21 @@ export async function followShare(token: string): Promise<FollowResult> {
   return { projection, alreadyFollowed: response.status === 200 };
 }
 
-/** Angular's `copyFromShare`: the user's own copy of what the share publishes now. */
-export async function copyFromShare(token: string): Promise<ProjectionResponse> {
-  return await unwrap(api.POST('/api/v1/projections/copies', { body: { token } }));
+/**
+ * Angular's `copyFromShare`: the user's own copy of what the share publishes now. With
+ * `seenUpdatedAt`, the stamp of the board the reader saw, a board its author has changed since is
+ * refused (412) instead of copied.
+ */
+export async function copyFromShare(
+  token: string,
+  seenUpdatedAt?: string,
+): Promise<ProjectionResponse> {
+  return await unwrap(api.POST('/api/v1/projections/copies', { body: { token, seenUpdatedAt } }));
+}
+
+/** Angular's `loadShared`: a published board, for anyone who holds its link; 404 once withdrawn. */
+export async function loadShared(token: string): Promise<SharedProjectionResponse> {
+  return await unwrap(api.GET('/api/v1/shared/{token}', { params: { path: { token } } }));
 }
 
 /** Angular's `PlayerService.getPlayers()`: every skater, then every goalie, as the app holds them. */

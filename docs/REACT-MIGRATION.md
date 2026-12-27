@@ -132,7 +132,9 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   `app/routes.ts`. `route-owners.spec.ts` and `app/routes.spec.ts` fail until the three agree.
   The image build (`scripts/render-nginx-routes.ts`) then gives the route an nginx location of its
   own at the end of the server block, and refuses a route an existing location would answer first
-  (the `/s/` crawler previews, `^~ /ingest/`, the asset patterns): move that location first. An
+  (`^~ /ingest/`, the asset patterns, a shared board's card): move that location first. The
+  crawlers of `/s/<token>` are sent to the BFF's preview by a rewrite in the server block itself
+  (wave 10b), ahead of every location, so whichever app owns the route answers only people. An
   exact location that only redirects (`= /refunds`, `= /pricing`) is no page and stays: nginx
   answers a page load with its redirect as before, and React's route carries the same redirect
   for a link followed inside the app (`routes/refunds/refunds.tsx`). The location serves the
@@ -293,9 +295,10 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
   press's own failure would be.
 - **A navigation's state** (`router.navigate(…, { state })`, the editor's rename after a copy) is
   React Router's `navigate(to, { state })`, read from `useLocation().state`. One that an Angular
-  page hands a page React serves (the shared board's copy) is carried across by `servedByReact`:
-  the entry is added with the state where React Router reads it (`history.state.usr`), then the
-  page loads. A page that spends its state on arrival replaces `usr` on the entry it stands on,
+  page hands a page React serves is meant to be carried across by `servedByReact` (the entry is
+  added with the state in `history.state.usr`, then the page loads), but does not arrive: see
+  wave 10b's differences. No page Angular still serves hands one on. A page that spends its state
+  on arrival replaces `usr` on the entry it stands on,
   keeping React Router's `key` and `idx` (`draft-projection.tsx`, `consumeRenameIntent`).
 - **Work to finish before the tab leaves for Angular** (a save the debounce still holds) is
   registered with `useBeforeLeavingForAngular(finish)` (`app/coexistence/before-leaving.ts`): the
@@ -447,8 +450,8 @@ Since wave 1 the React app lives in `app/`, beside Angular's `src/`, in one `pac
 | 7 | Player Scout; the scout table's shared stylesheet (`free-agents-table.module.css`) and the planner's phone layout (`usePlannerLayout`) | `/player-scout` `/fa-scout` | done (#1313) |
 | 8 | Streamer Planner; the league settings pieces the editor reuses (`LeagueSettingsControls`, `LeagueSettingsMenu`, `StatWeightsEditor`, `RosterSlotsEditor`, `ColumnsMenu`) | `/streamer-planner` | done (#1315) |
 | 9 | Premium, prerendered | `/premium` `/pricing` `/account` | done (#1309) |
-| 10a | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question | `/projections/new` `/projections/:id` `/projections/:board/draft` | in review (#1327) |
-| 10b | A shared board | `/s/:token` | |
+| 10a | The projection editor and the new-projection page; the editor's table (its row arithmetic shared, `ProjectionsTableRows`), the starting-point preview, the notices and the full-season question | `/projections/new` `/projections/:id` `/projections/:board/draft` | done (#1327) |
+| 10b | A shared board; the press carried across sign-up (`pending-press.ts`) and the board's rows (`shared-board-rows.ts`), shared by both apps | `/s/:token` | in review (#1328) |
 | 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | done (#1318) |
 | 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | done (#1323) |
 | 12 | The landing page, prerendered, and the catch-all; Angular serves no page | `/` `**` | |
@@ -1237,7 +1240,7 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   Angular's subscription has no `error` callback, so RxJS rethrows it, and Sentry's global handler
   reports it.
 - The follow status line is two keyed paragraphs, as Angular's `@if`/`@else if` makes each anew.
-- Leaving for a page Angular still serves (the editor until wave 10a, `/`, `/s/:token`) is a page
+- Leaving for a page Angular still serves (the editor until wave 10a, `/s/:token` until 10b, `/`) is a page
   load, which cancels a save still on its way; Draft Mode registers nothing with
   `beforeLeavingForAngular`, which holds the move for the editor's save since wave 10a. Angular's Draft Mode loses the same save on its
   way to any React page, `/draft` included since wave 11a; React's keeps it on every React page.
@@ -1296,8 +1299,9 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
 - Leaving for Angular's page with a save waiting: the catch-all waits for it, and `AppLink`
   routes a plain press on a link to Angular through the router while the editor has registered
   work, so the toasts go along too. A press that opens another tab is the browser's.
-- An Angular page's navigation state reaches a React page (`servedByReact`): the shared board's
-  copy opens React's editor with its rename waiting, as it opened Angular's.
+- An Angular page's navigation state was to reach a React page (`servedByReact`), so that the
+  shared board's copy opened React's editor with its rename waiting. It did not arrive; the board
+  being React's as well mends it (wave 10b).
 - The players read is a TanStack query (`gcTime: 0`); while it is failing the page shows its
   loading state until it has moved to the list, where Angular's template threw reading the
   failed resource and kept what it had drawn, the same loading state. The rookie and injury reads
@@ -1314,6 +1318,28 @@ meant to be visible; an item a user can see is marked so and is Alexander's call
   opened there. Angular's route is a `servedByReact` stub.
 - The list's copy of a follow opens the editor within the app (`navigate(…, { state })`);
   `loadWithState` is gone, nothing Angular reads `history.state` any more.
+
+**Wave 10b: `/s/:token`**
+
+- **Create copy opens the editor on its rename again.** With the board Angular's and the editor
+  React's (master after wave 10a), it did not: `servedByReact` added the entry with the state and
+  reloaded, and Angular's router, whose navigation was cancelled, then wrote its own state over that
+  entry before the page was gone, so the editor opened with none. Within React the state goes with
+  the navigation. `shared-board.e2e.ts` holds it; its two rename assertions are the only ones that
+  fail on Angular's build from before the wave.
+- The page is two hooks and a table: `useBoardPresses(token)` (what asks the server),
+  `useSharedBoard(board)` (how the reader has arranged it) and `SharedBoardTable`, a component of
+  its own so that scrolling draws the table again and nothing around it.
+- What does not depend on a framework moved out of Angular's component and service, which call it
+  too: `shared-board-rows.ts` (rows, filters, order, steps) and `pending-press.ts`, whose storage
+  key and shape are unchanged, so a press made before a deploy is picked up after it.
+- The press picked back up is read while rendering (`peek`) and taken in a layout effect, once in
+  strict mode too, where Angular takes it in its constructor.
+- Follow and Unfollow are keyed apart, as Angular's `@if` draws two buttons: the one pressed goes,
+  and Tab carries on from the other.
+- `PlayerRow` takes an `ariaRowIndex`, which Angular's page binds on the row's host.
+- The mock BFF gave a copy the link it came from, which only a follow carries, so a copy opened
+  read-only in a run; it no longer does.
 
 ## Baselines
 

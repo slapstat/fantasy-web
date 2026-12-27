@@ -305,7 +305,8 @@ waves and the record of each are in `docs/REACT-MIGRATION.md`; read it before mo
   computed against the owner's whole player pool, and recomputing them over the hundred
   published rows would quietly print different numbers than were shared. Sharing is the marketing loop, so both ends
   are measured (`projection_shared`, `shared_projection_viewed`).
-  Crawlers never reach this component: `nginx.conf` routes link-preview user agents for `/s/*`
+  React serves it since wave 10b (`app/routes/shared-projection/`); Angular's stays until wave 13.
+  Crawlers never reach the page: `nginx.conf` rewrites link-preview user agents for `/s/*`
   to the BFF's per-share Open Graph document, since they run no JavaScript and would otherwise
   unfurl every shared projection as the site-wide preview. The BFF origin is substituted into
   `nginx.conf` at image build time from the same `API_URL` build arg as the bundle.

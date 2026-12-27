@@ -152,8 +152,8 @@ describe('renderNginxConf', () => {
   });
 
   it("refuses a route a location of nginx.conf answers first, so React's would never be reached", () => {
-    expect(() => renderNginxConf(nginxConf, ['/s/:token'], html, {})).toThrow(
-      /location ~ \^\/s\/\[A-Za-z0-9_-\]\+\$" answers \/s\/x ahead of React's \/s\/:token/,
+    expect(() => renderNginxConf(nginxConf, ['/__share-preview/:token'], html, {})).toThrow(
+      /answers \/__share-preview\/x ahead of React's \/__share-preview\/:token/,
     );
     expect(() => renderNginxConf(nginxConf, ['/ingest/:path'], html, {})).toThrow(
       /location \^~ \/ingest\//,
@@ -177,6 +177,23 @@ describe('renderNginxConf', () => {
       withRedirect.indexOf('location ~ ^/refunds/?$ {'),
     );
     expect(block(withRedirect, 'location = /refunds')).toContain('return 301 "/terms#refunds";');
+  });
+
+  it('gives React the shared board, and leaves its crawler preview and its card with the BFF', () => {
+    const shared = renderNginxConf(nginxConf, ['/s/:token'], html, {});
+    const inOrder = locationsOf(shared);
+
+    expect(claimedBy(inOrder, '/s/abc_-1')?.path).toBe('^/s/[^/]+/?$');
+    expect(claimedBy(inOrder, '/__share-preview/abc')?.path).toContain('__share-preview');
+    expect(claimedBy(inOrder, '/s/abc/og-image.png')?.path).toContain('card_token');
+    // The server's own rewrite, ahead of every location. It ends the server's `set` lines too, so
+    // the ones the preview's headers read have to come before it.
+    const hop = shared.indexOf('if ($is_link_crawler) {');
+    expect(shared.slice(hop)).toMatch(
+      /^if \(\$is_link_crawler\) \{\s+rewrite \^\/s\/\(\[A-Za-z0-9_-\]\+\)\$ \/__share-preview\/\$1 last;\s+\}/,
+    );
+    expect(shared.indexOf('    set $csp "')).toBeLessThan(hop);
+    expect(shared.indexOf('    set $robots_tag "')).toBeLessThan(hop);
   });
 
   it('refuses to give React the not-found page, which is every address nobody claims', () => {
@@ -239,12 +256,15 @@ describe('claimedBy', () => {
     expect(onlyRedirects(nginxConf, { modifier: '=', path: '/refunds' })).toBe(true);
     expect(onlyRedirects(nginxConf, { modifier: '=', path: '/pricing' })).toBe(true);
     expect(onlyRedirects(nginxConf, { modifier: '^~', path: '/ingest/' })).toBe(false);
-    expect(onlyRedirects(nginxConf, { modifier: '~', path: '^/s/[A-Za-z0-9_-]+$' })).toBe(false);
+    expect(onlyRedirects(nginxConf, { modifier: '~*', path: String.raw`\.(?:js|css)$` })).toBe(
+      false,
+    );
   });
 
-  it('names the location that answers a script, a shared link or an old address', () => {
+  it("names the location that answers a script, a shared link's card or an old address", () => {
     expect(claimedBy(locations, '/main-1.JS')?.path).toBe(String.raw`\.(?:js|css)$`);
-    expect(claimedBy(locations, '/s/abc')?.path).toBe('^/s/[A-Za-z0-9_-]+$');
+    expect(claimedBy(locations, '/s/abc/og-image.png')?.path).toContain('card_token');
+    expect(claimedBy(locations, '/s/abc')).toBeNull();
     expect(claimedBy(locations, '/account')?.path).toBe('/account');
   });
 });

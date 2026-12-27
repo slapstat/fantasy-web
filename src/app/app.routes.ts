@@ -70,14 +70,10 @@ export const routes: Routes = [
   servedByReact('projections/:board/draft'),
   // The projection editor is React's now (app/routes/draft-projection), signed in as it was here.
   servedByReact('projections/:id'),
-  // Public and unguarded on purpose: a share link has to open for someone who has never signed
-  // in — that is the whole point of it. nginx serves crawlers an Open Graph document for this
-  // path instead, so a posted link unfurls as the projection rather than the site.
-  {
-    path: 's/:token',
-    loadComponent: () =>
-      import('./shared-projection/shared-projection').then((m) => m.SharedProjectionComponent),
-  },
+  // The page behind a share link is React's now (app/routes/shared-projection), public and
+  // unguarded as it was here: a share link has to open for someone who has never signed in. nginx
+  // serves crawlers an Open Graph document for this path instead.
+  servedByReact('s/:token'),
   // Off with WHOS_HOT_ENABLED=false, which drops the nav links and bounces a direct hit home,
   // so the page can be pulled from an environment without pulling it from the build.
   //
