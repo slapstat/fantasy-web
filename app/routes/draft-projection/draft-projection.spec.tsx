@@ -1376,6 +1376,46 @@ describe('DraftProjectionComponent', () => {
       expect(where.current).toEqual('/projections/copy9');
       expect(where.state).toEqual(renameOnOpenExtras.state);
     });
+
+    // Angular's page stayed on the follow, since its router keeps a page whose id alone changed.
+    describe('once copied', () => {
+      const copied: ProjectionResponse = {
+        ...mockProjection,
+        id: 'copy9',
+        name: "Copy of Alex's league",
+      };
+
+      const copyIt = async () => {
+        mocks.loadProjection.mockImplementation((id) =>
+          Promise.resolve(id === 'copy9' ? copied : followed),
+        );
+        const view = await renderPage();
+        fireEvent.click(the('[data-testid="copy-follow"]'));
+        await waitFor(() => expect(renameField()).not.toBeNull());
+        await flush();
+        return view;
+      };
+
+      it('shows the copy, editable, with its name waiting to be changed', async () => {
+        const { container } = await copyIt();
+
+        expect(renameField()?.value).toEqual("Copy of Alex's league");
+        expect(document.activeElement).toBe(renameField());
+        expect(container.querySelector('[data-testid="copy-follow"]')).toBeNull();
+        expect(container.querySelector('[data-testid="follow-note"]')).toBeNull();
+        expect(table().readOnly).toEqual(false);
+      });
+
+      it('saves an edit to the copy, and never to the follow', async () => {
+        await copyIt();
+        expect(mocks.updateProjection).not.toHaveBeenCalled();
+
+        await setLeagueSize(14);
+        await waitOutDebounce();
+
+        expect(mocks.updateProjection.mock.calls.map(([id]) => id)).toEqual(['copy9']);
+      });
+    });
   });
 
   // A board's address opened by an account that does not hold it is answered 404: not a fault to
