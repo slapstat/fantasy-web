@@ -904,11 +904,11 @@ one is a PR of its own that updates this list.
 
 **The projection editor and the new-projection page** (wave 10a)
 
-- **Visible.** Create a copy on a followed projection's editor changes the address to the copy and
-  leaves the follow on screen, read-only, with no rename: the router keeps the page for a route
-  whose id alone changed, and the page reads its id and the rename once. The list's and the
-  shared board's copies arrive from another page and open the copy. A fix in both apps is planned
-  after wave 10a.
+- **Visible, fixed in React after wave 12.** Create a copy on a followed projection's editor
+  changed the address to the copy and left the follow on screen, read-only, with no rename: the
+  router keeps the page for a route whose id alone changed, and the page reads its id and the
+  rename once. React's page now holds one editor per id (`key`), so the copy opens, ready to be
+  renamed. Angular's keeps the fault: it serves no page.
 - Set a full 84-game season throws on a board whose scale settings have no `gp`
   (`projection-update.ts`, reading `scalableStats`), and the dialog stays open; every board the
   app creates has one.
