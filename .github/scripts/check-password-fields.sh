@@ -13,6 +13,8 @@
 # in a .ts file (one starting `*` or `//`) is prose, not markup, and is left alone. React's are the
 # JSX of app/'s .tsx files (docs/REACT-MIGRATION.md), where only app/auth/ may have one, and where
 # a type set from an expression (type={…}) is what Angular's [type] binding is.
+# The design system's own parts (app/components/ui) hand the type on from the page that uses them, so an
+# expression is let through there, and there only: the page's own type= is what is read.
 set -euo pipefail
 
 offenders=()
@@ -26,6 +28,7 @@ done < <(
   | tr '\\' '/' \
   | grep -v '^src/app/auth/' \
   | grep -v '^app/auth/' \
+  | grep -vE '^app/components/ui/[^:]+:[0-9]+:.*type=\{' \
   | grep -vE '\.spec\.tsx?:' \
   | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*|//|\{/\*)' || true
 )

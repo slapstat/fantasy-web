@@ -17,6 +17,7 @@ export default [
     route('reset-password', 'auth/reset-password/reset-password.tsx'),
     route('verify-email', 'auth/verify-email/verify-email.tsx'),
     route('admin', 'routes/admin/admin.tsx'),
+    route('admin/design-system', 'routes/design-system/design-system.tsx'),
     route('feedback', 'routes/feedback/feedback.tsx'),
     route('home', 'routes/home/home.tsx'),
     route('projections', 'routes/projections/projections.tsx'),

@@ -7,7 +7,8 @@
     "scripts/**/*.ts",
     "react-router.config.ts",
     "vite.config.ts",
-    "vitest.react.config.ts"
+    "vitest.react.config.ts",
+    "design-legacy.ts"
   ],
   "compilerOptions": {
     "target": "ES2022",
@@ -17,6 +18,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "rootDirs": [".", "./.react-router/types"],
+    "paths": { "~/*": ["./app/*"] },
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

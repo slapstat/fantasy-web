@@ -98,6 +98,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # What the lint rules cannot see: a stylesheet of a page's own, an unused component, a moved
+      # file still on design-legacy.ts (DESIGN.md).
+      - name: Verify the pages are built from the design system
+        run: npm run check:design
+
       - name: Check formatting
         run: npm run format:check
 
