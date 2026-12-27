@@ -122,15 +122,21 @@ interface Live {
 }
 
 /**
- * The projection editor, `/projections/:id`: Angular's `DraftProjectionComponent`. The table is
- * `PlayerProjectionsTable`; this page holds the projection as a document — its settings, the
- * league it came from, its draft and corrections — and saves it a moment after every change.
- *
- * Opened once per visit to the route, as Angular's component reads its id once in `ngOnInit`: a
- * navigation to another projection's address from here (a copy of a follow) keeps the page, as
- * Angular's router keeps the component for a route whose parameters alone changed.
+ * The projection editor, `/projections/:id`: one editor per projection. A copy of a follow is
+ * opened from the follow's own page, and the router keeps a page whose id alone changed, so the
+ * key is what opens the copy. Angular's page has no such thing, and stayed on the follow.
  */
 export default function DraftProjection() {
+  const { id } = useParams();
+  return <Editor key={id} />;
+}
+
+/**
+ * Angular's `DraftProjectionComponent`. The table is `PlayerProjectionsTable`; this holds the
+ * projection as a document — its settings, the league it came from, its draft and corrections —
+ * and saves it a moment after every change. It reads its id once, as it is created.
+ */
+function Editor() {
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();

@@ -150,3 +150,32 @@ test('Ctrl+Z in the search field is left to the browser', async ({ page }) => {
   await expect(goals).toHaveValue('99');
   expect(before).not.toBe('99');
 });
+
+test('Create a copy on a follow opens the copy to be renamed, and Back returns to the follow', async ({
+  page,
+  who,
+}) => {
+  const follow = `/projections/${PROJECTION_IDS.imported}`;
+  await page.goto(follow);
+  await page.getByTestId('copy-follow').click();
+  const nameField = page.locator('.rename-input');
+  await expect(nameField).toBeFocused();
+  await expect(page).not.toHaveURL(follow);
+  await expect(page.getByTestId('follow-note')).toHaveCount(0);
+  const copy = new URL(page.url()).pathname;
+
+  await nameField.fill('Mine now');
+  await nameField.press('Enter');
+  await expect(page.getByRole('button', { name: 'Rename projection' })).toHaveText('Mine now');
+  const written = (await requestsOf(who!)).filter((request) => request.method === 'PUT');
+  expect(written.map((request) => request.path)).toEqual([`/api/v1${copy}`]);
+
+  // The rename was spent on arrival: a reload opens the copy with its name at rest.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Rename projection' })).toHaveText('Mine now');
+  await expect(nameField).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(follow);
+  await expect(page.getByTestId('copy-follow')).toBeVisible();
+});
