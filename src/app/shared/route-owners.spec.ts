@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { routes } from '../app.routes';
 import {
+  isReactPage,
   isReactRoute,
   NOT_FOUND_ROUTE,
   reactRoutes,
@@ -32,17 +33,20 @@ describe('route owners', () => {
     ).toEqual([]);
   });
 
-  // React takes the not-found page with the last route it takes; until then nginx's own fallback
-  // is Angular's shell, and a React not-found page would never be reached.
-  it("keeps the not-found page Angular's", () => {
-    expect(ROUTE_OWNERS[NOT_FOUND_ROUTE]).toEqual('angular');
+  // The not-found page moves with the last route: while Angular serves any page, nginx's own
+  // fallback is Angular's shell. A route given back to Angular takes the not-found page with it.
+  it('gives React the not-found page only with every other route', () => {
+    const angulars = Object.keys(ROUTE_OWNERS).filter((key) => ROUTE_OWNERS[key] === 'angular');
+
+    expect(ROUTE_OWNERS[NOT_FOUND_ROUTE]).toEqual(angulars.length > 0 ? 'angular' : 'react');
   });
 
   it("stands a servedByReact route in for each of React's routes, and for nothing else", () => {
     const standIns = routes.filter(isServedByReact).map((route) => routeKey(route.path ?? ''));
 
     const byText = (a: string, b: string) => a.localeCompare(b);
-    expect([...standIns].sort(byText)).toEqual([...reactRoutes()].sort(byText));
+    const reacts = Object.keys(ROUTE_OWNERS).filter((key) => ROUTE_OWNERS[key] === 'react');
+    expect([...standIns].sort(byText)).toEqual([...reacts].sort(byText));
   });
 
   it('can spell every route as a pattern nginx and the front door read alike', () => {
@@ -98,5 +102,19 @@ describe('isReactRoute', () => {
     expect(isReactRoute('/drafts/abc', ['/drafts/:id'])).toBe(true);
     expect(isReactRoute('/drafts/abc/summary', ['/drafts/:id'])).toBe(false);
     expect(isReactRoute('/drafts/abc', [])).toBe(false);
+  });
+});
+
+describe('isReactPage', () => {
+  it("answers by React's routes while the not-found page is Angular's", () => {
+    const owners = { '/premium': 'react', '/home': 'angular', '*': 'angular' } as const;
+
+    expect(isReactPage('/premium', owners)).toBe(true);
+    expect(isReactPage('/home', owners)).toBe(false);
+    expect(isReactPage('/no-such-page', owners)).toBe(false);
+  });
+
+  it("answers yes for every address once the not-found page is React's", () => {
+    expect(isReactPage('/no-such-page', { '/premium': 'react', '*': 'react' })).toBe(true);
   });
 });

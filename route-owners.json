@@ -1,5 +1,5 @@
 {
-  "/": "angular",
+  "/": "react",
   "/home": "react",
   "/draft": "react",
   "/draft/new/preset/:preset": "react",
@@ -34,5 +34,5 @@
   "/forgot-password": "react",
   "/reset-password": "react",
   "/verify-email": "react",
-  "*": "angular"
+  "*": "react"
 }

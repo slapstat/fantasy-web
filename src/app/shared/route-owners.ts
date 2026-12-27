@@ -67,9 +67,23 @@ export function routePattern(route: string): string {
   return `^/${segments.join('/')}/?$`;
 }
 
-/** Whether React serves this path (no query, no fragment). */
+/** Whether this path (no query, no fragment) is a route React owns by name. */
 export function isReactRoute(pathname: string, routes: readonly string[] = REACT_ROUTES): boolean {
   return routes.some((route) => new RegExp(routePattern(route)).test(pathname));
+}
+
+/**
+ * Whether React answers this path: a route it owns, or, once the not-found page is its, any path at
+ * all. The not-found page moves last, with every other route React's (render-nginx-routes.ts
+ * refuses anything else), so then there is no page left to leave for.
+ */
+export function isReactPage(
+  pathname: string,
+  routeOwners: Readonly<Record<string, RouteOwner>> = ROUTE_OWNERS,
+): boolean {
+  return (
+    routeOwners[NOT_FOUND_ROUTE] === 'react' || isReactRoute(pathname, reactRoutes(routeOwners))
+  );
 }
 
 /** The routes React serves today. */

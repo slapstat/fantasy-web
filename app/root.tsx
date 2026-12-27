@@ -127,8 +127,8 @@ export function HydrateFallback() {
 
 /**
  * A page that could not be loaded or shown, in the words Angular uses for one; React Router
- * reports it (`reportRouteError`, entry.client.tsx). React serves no page before wave 2, which
- * brings the shell's own error and not-found pages.
+ * reports it (`reportRouteError`, entry.client.tsx). An address with no page is not one of them: the
+ * catch-all draws it (routes/not-found).
  */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   if (isRouteErrorResponse(error) && error.status === 404) {

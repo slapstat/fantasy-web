@@ -77,7 +77,16 @@ describe('routes', () => {
   it('catches an unknown address instead of letting the router throw', () => {
     // NG04002 reached Sentry as an application error and the visitor saw an empty page.
     // It has to be last: a wildcard earlier in the list would swallow every route after it.
-    expect(routes.at(-1)?.path).toEqual('**');
-    expect(routeFor('**').canActivate).toBeUndefined();
+    // The page is React's now (app/routes/not-found): a link to an unknown address loads it, and a
+    // document Angular was served there all the same falls through to Angular's own page.
+    const catchAlls = routes.filter((route) => route.path === '**');
+    expect(routes.slice(-catchAlls.length)).toEqual(catchAlls);
+    expect(catchAlls.map(isServedByReact)).toEqual([true, false]);
+    expect(catchAlls.at(-1)?.canActivate).toBeUndefined();
+  });
+
+  it('hands the landing page to React, whose guard sends a signed-in reader home', () => {
+    // app/routes/landing/landing-guard.spec.ts holds the guard, a return from Yahoo included.
+    expect(isServedByReact(routeFor(''))).toBe(true);
   });
 });

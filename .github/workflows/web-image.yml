@@ -25,6 +25,9 @@ on:
       - 'src/app/shared/route-owners.ts'
       - 'src/index.html'
       - 'scripts/render-nginx-routes.ts'
+      - 'scripts/write-link-previews.mjs'
+      - 'src/link-previews.json'
+      - 'src/app/shared/react-prerendered.ts'
       - 'scripts/smoke-image.ts'
       - '.github/workflows/web-image.yml'
   workflow_dispatch:
@@ -56,14 +59,6 @@ jobs:
 
       - name: Install Playwright's Chromium
         run: npx playwright install --with-deps chromium
-
-      # A route of React's, so the image's route location, its SPA page, its CSP and its headers
-      # are checked before any page moves. Only this throwaway image has it; React has no page
-      # there and answers it with its not-found page.
-      - name: Give React a throwaway route
-        run: |
-          jq '. + {"/smoke-check/:id": "react"}' route-owners.json > route-owners.next.json
-          mv route-owners.next.json route-owners.json
 
       # Through Google's mirror of Docker Hub, as in pr-checks.yml: unauthenticated pulls from
       # registry-1.docker.io on shared runner IPs get refused.

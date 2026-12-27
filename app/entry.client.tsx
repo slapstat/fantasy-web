@@ -42,8 +42,8 @@ globals.__reactRouterRouteModules = guardRouteModules(globals.__reactRouterRoute
 void session.restoreSession();
 startReporting();
 void features.load();
-// A page Angular's landing page handed back on a return from Yahoo, carried over this page load
-// for a few seconds: held from here on, as the carried toasts are (`notifications.ts`).
+// A page Angular's landing page handed back on a return from Yahoo, should `/` be given back to
+// Angular, carried over this page load for a few seconds: held from here on, as the carried toasts are (`notifications.ts`).
 claimHandBack();
 
 startTransition(() => {

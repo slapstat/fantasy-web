@@ -16,7 +16,7 @@ import { routerHref, routerUrl } from '../shared/link/router-href';
  * replaces it (the document's first navigation, Back and Forward, a replacing navigation), and
  * adds one after a link, as its does (`e2e/characterization/session.e2e.ts` pins both).
  */
-function turnAway(to: string): never {
+export function turnAway(to: string): never {
   // eslint-disable-next-line @typescript-eslint/only-throw-error
   throw replacesEntry() ? replace(to) : redirect(to);
 }

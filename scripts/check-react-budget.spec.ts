@@ -207,6 +207,29 @@ describe('reactPages', () => {
     ]);
   });
 
+  // write-link-previews.mjs copies the SPA page to a folder of the page's name, with its own tags.
+  it('counts a copy of the SPA page with a link preview on the route its folder names alone', () => {
+    file('__spa-fallback.html', spaPage);
+    file('rankings/index.html', spaPage);
+    file(
+      'react-assets/manifest-1.js',
+      manifest({
+        root: { module: '/react-assets/root.js' },
+        rankings: { parentId: 'root', path: 'rankings', module: '/react-assets/rankings.js' },
+        admin: { parentId: 'root', path: 'admin', module: '/react-assets/admin.js' },
+      }),
+    );
+    for (const name of ['entry', 'root', 'rankings', 'admin']) {
+      file(`react-assets/${name}.js`, 10);
+    }
+
+    expect(
+      reactPages(build)
+        .filter(({ page }) => page === 'rankings/index.html')
+        .map(({ route }) => route),
+    ).toEqual(['/rankings']);
+  });
+
   // `/privacy/index.html` is served for `/privacy` alone, and the SPA page never for /privacy.
   it('counts a page prerendered for a route with that route alone, and the SPA page without it', () => {
     file('index.html', spaPage);

@@ -4,7 +4,7 @@
 #
 # A payment provider's automated domain review (Paddle's) read slapstat.com that way and found only the page title, three
 # times, and called the site "under construction". The pages are prerendered at build time for
-# exactly that reader (src/app/app.routes.server.ts). A prerender that quietly produces an empty
+# exactly that reader (react-prerendered.ts). A prerender that quietly produces an empty
 # page, or a route that falls back to client rendering, breaks nothing a browser would notice, so
 # this reads the built files the way that reader does.
 #
@@ -13,8 +13,7 @@
 # no canonical and the home page's title; the Dockerfile checks it, price and all, in every image
 # build. The form check below reads it with every other page.
 #
-# Each page is read from the build of the app that serves it (route-owners.json): Angular's
-# prerender (src/app/app.routes.server.ts), or React's (react-router.config.ts).
+# Every page is React's (route-owners.json), prerendered by react-router.config.ts.
 set -euo pipefail
 
 angular=dist/fantasy-web/browser
@@ -22,7 +21,7 @@ react=dist/react/client
 
 # build|path|text that only that page's own content contains
 checks=(
-  "${angular}|index.html|Prepare for the upcoming"
+  "${react}|index.html|Prepare for the upcoming"
   "${react}|terms/index.html|Charges we always refund"
   "${react}|privacy/index.html|Privacy policy"
   "${react}|register/index.html|Already have an account?"
@@ -78,12 +77,12 @@ while IFS= read -r file; do
 done < <(find "$angular" "$react" -name '*.html')
 
 if [ ! -f "${angular}/index.csr.html" ]; then
-  echo "::error::${angular}/index.csr.html is missing; nginx serves it for every client-rendered route."
+  echo "::error::${angular}/index.csr.html is missing; nginx serves it for every route given back to Angular."
   failed=1
 fi
 
-if [ ! -f "${react}/index.html" ]; then
-  echo "::error::${react}/index.html is missing; nginx serves it for every React route not prerendered."
+if [ ! -f "${react}/__spa-fallback.html" ]; then
+  echo "::error::${react}/__spa-fallback.html is missing; nginx serves it for every React route not prerendered."
   failed=1
 fi
 

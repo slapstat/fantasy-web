@@ -8,8 +8,8 @@ import { api } from '../app-services';
 import { unwrap } from '../http/http-error';
 
 /**
- * The calls Angular's `YahooService` and `EspnService` make for the league pickers and imports
- * React serves, over the typed client. The types are Angular's generated models, which the
+ * The calls Angular's `YahooService` and `EspnService` make for the league pickers, the imports
+ * and the connect they start, over the typed client. The types are Angular's generated models, which the
  * framework-free modules these feed are written against; both clients are generated from one spec.
  */
 
@@ -21,6 +21,16 @@ export async function yahooConnection(): Promise<ConnectionResponse> {
 /** Where Yahoo's consent starts. */
 export async function startYahooConnect(): Promise<AuthorizeUrlResponse> {
   return unwrap(api.POST('/api/v1/yahoo/connect'));
+}
+
+/** Attaches the Yahoo account a consent has just been given for to this one, by its link code. */
+export async function completeYahooConnect(code: string): Promise<ConnectionResponse> {
+  return unwrap(api.POST('/api/v1/yahoo/connect/complete', { body: { code } }));
+}
+
+/** The same for the service account the player sync runs as: an admin's, by the admin API. */
+export async function completeServiceYahooConnect(code: string): Promise<ConnectionResponse> {
+  return unwrap(api.POST('/api/v1/admin/yahoo/connect/complete', { body: { code } }));
 }
 
 /** The account's own Yahoo leagues. */

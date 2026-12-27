@@ -6,7 +6,8 @@
  *   node scripts/render-nginx-routes.ts nginx.conf dist/react/client dist/nginx.conf
  *
  * nginx.conf stays a config nginx loads on its own, the one CI checks; with no route React's, the
- * rendered one serves exactly what it does. Every header is copied from nginx.conf's own `location
+ * rendered one serves exactly what it does. With the not-found page React's too, no page is
+ * Angular's: what is left of its build in the image is the files of public/. Every header is copied from nginx.conf's own `location
  * /`, the one that serves Angular's pages today, so a header changed there changes here with it.
  */
 import { createHash } from 'node:crypto';
@@ -99,11 +100,11 @@ export function onlyRedirects(nginxConf: string, location: Location): boolean {
 /**
  * The file of React's build that serves `route`: its own prerendered page if React Router wrote one
  * (`<route>/index.html`, react-router.config.ts's `prerender`), else the SPA page every other route
- * shares. React Router names that `__spa-fallback.html` when `/` is prerendered and `index.html`
- * otherwise, which is the case while `/` is Angular's.
+ * shares. React Router names that `__spa-fallback.html` when `/` is prerendered, as it is, and
+ * `index.html` otherwise.
  */
 export function pageOf(route: string, html: Readonly<Record<string, string>>): string {
-  const prerendered = `${route.slice(1)}/index.html`;
+  const prerendered = route === '/' ? 'index.html' : `${route.slice(1)}/index.html`;
   if (!route.includes(':') && prerendered in html) {
     return `/${prerendered}`;
   }
@@ -193,6 +194,33 @@ export function reactPolicy(nginxConf: string, hashes: readonly string[]): strin
   return policy.slice(0, at) + sources.map((source) => ` ${source}`).join('') + policy.slice(at);
 }
 
+/** The location React's not-found page is served from, which other locations hand a URL to. */
+const NOT_FOUND_LOCATION = '@react_not_found';
+
+/**
+ * nginx.conf with every address nobody claims handed to React: `location /` still answers with a
+ * file of public/ (robots.txt, sitemap.xml), and no document of Angular's build is served any
+ * more, by its own name (`/index.csr.html`) or as the fallback.
+ */
+function withReactsNotFound(nginxConf: string): string {
+  const fallback = 'try_files $uri $uri/index.html /index.csr.html;';
+  if (!directivesOf(nginxConf, 'location /').includes(fallback)) {
+    throw new Error(`nginx.conf's location / does not end in "${fallback}"`);
+  }
+  const documents = String.raw`location ~ \.html$ {`;
+  if (!nginxConf.includes(documents)) {
+    throw new Error(`nginx.conf has no "${documents}"`);
+  }
+  return nginxConf
+    .replace(fallback, () => `try_files $uri ${NOT_FOUND_LOCATION};`)
+    .replace(
+      documents,
+      () =>
+        `${documents}\n        # No document is served by its file's name: the first of these never exists.` +
+        `\n        try_files /.none ${NOT_FOUND_LOCATION};`,
+    );
+}
+
 export function renderNginxConf(
   nginxConf: string,
   routes: readonly string[],
@@ -205,9 +233,15 @@ export function renderNginxConf(
       `nginx.conf must have one "${MARKER}" line, where React's routes go; it has ${markers.length}`,
     );
   }
-  // The not-found page is `location /` itself, every URL no route claims; it moves last, with it.
-  if (owners[NOT_FOUND_ROUTE] === 'react') {
-    throw new Error('React cannot own the not-found page while Angular serves any route');
+  // The not-found page is `location /` itself, every URL no route claims: React's only with every
+  // route, or a page of Angular's would be answered by React.
+  const notFoundIsReacts = owners[NOT_FOUND_ROUTE] === 'react';
+  const angulars = Object.keys(owners).filter((route) => owners[route] === 'angular');
+  if (notFoundIsReacts && angulars.length > 0) {
+    throw new Error(
+      `React cannot own the not-found page while Angular serves ${angulars.join(', ')}: ` +
+        `give "${NOT_FOUND_ROUTE}" back to Angular too`,
+    );
   }
 
   const locations = locationsOf(nginxConf);
@@ -238,6 +272,17 @@ export function renderNginxConf(
     `${indent}}`,
   ];
 
+  const pageDirectives = (file: string) => [
+    `root ${REACT_ROOT};`,
+    ...headers.map((line) => line.replace('$csp', '$react_csp')),
+    // A POST gets the page, as on Angular's pages, but not through `$uri`: try_files sets it to
+    // the file served, and a redirect to /index.html lands in the .html location, Angular's.
+    // The page's own address comes back here, as a GET.
+    'set $react_page $uri;',
+    'error_page 405 =200 $react_page;',
+    `try_files ${file} =404;`,
+  ];
+
   const rendered = [
     `${indent}# React's routes, rendered from route-owners.json by scripts/render-nginx-routes.ts when`,
     `${indent}# the image is built. Each serves its own prerendered page, or else React's SPA page, with`,
@@ -248,19 +293,16 @@ export function renderNginxConf(
     `${indent}set $react_csp "${reactPolicy(nginxConf, hashes)}";`,
     ...(routes.length === 0 ? [`${indent}# None yet: every page is Angular's.`] : []),
     ...routes.flatMap((route) =>
-      block(`~ ${routePattern(route)}`, [
-        `root ${REACT_ROOT};`,
-        ...headers.map((line) => line.replace('$csp', '$react_csp')),
-        // A POST gets the page, as on Angular's pages, but not through `$uri`: try_files sets it to
-        // the file served, and a redirect to /index.html lands in the .html location, Angular's.
-        // The page's own address comes back here, as a GET.
-        'set $react_page $uri;',
-        'error_page 405 =200 $react_page;',
-        `try_files ${pageOf(route, html)} =404;`,
-      ]),
+      block(`~ ${routePattern(route)}`, pageDirectives(pageOf(route, html))),
     ),
+    ...(notFoundIsReacts
+      ? [
+          `${indent}# Every other address that is no file of public/: React's not-found page.`,
+          ...block(NOT_FOUND_LOCATION, pageDirectives(pageOf('/:any', html))),
+        ]
+      : []),
   ];
-  return nginxConf
+  return (notFoundIsReacts ? withReactsNotFound(nginxConf) : nginxConf)
     .split('\n')
     .flatMap((line) => (line.trim() === MARKER ? rendered : [line]))
     .join('\n');

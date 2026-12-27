@@ -4,7 +4,7 @@ import { FINISH_BEFORE_LEAVING_MS } from '../../src/app/shared/leave-for';
 /**
  * What the page on screen must finish before the tab loads a page Angular serves: React's
  * counterpart of Angular's `BeforeLeavingForReact` (`src/app/shared/served-by-react.ts`). That move
- * is a page load (`routes/other-app.tsx`), which ends this app without unmounting a page: a cleanup
+ * is a page load (`coexistence/leave-for-angular.ts`), which ends this app without unmounting a page: a cleanup
  * that sends what is still unsaved (the editor's) never runs, and a request still on its way is cut
  * off with the page. A move to another of React's pages unmounts the page as usual, and its own
  * cleanup does the work.

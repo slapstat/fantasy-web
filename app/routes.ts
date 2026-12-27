@@ -5,6 +5,7 @@ import { type RouteConfig, index, layout, route } from '@react-router/dev/routes
 export default [
   // What Angular's root component draws around its router outlet, around each of React's pages.
   layout('shell/shell.tsx', [
+    index('routes/landing/landing.tsx'),
     route('privacy', 'routes/privacy/privacy.tsx'),
     route('terms', 'routes/terms/terms.tsx'),
     // The account pages sit in app/auth/, as Angular's do in src/app/auth/: the one folder a
@@ -47,6 +48,9 @@ export default [
         id: 'routes/draft-mode/draft',
       }),
     ]),
+    // Every address no route above or below matches. Its loader leaves for Angular first, for a
+    // page given back to it in route-owners.json.
+    route('*', 'routes/not-found/not-found.tsx'),
   ]),
   route('refunds', 'routes/refunds/refunds.tsx'),
   // The old payment addresses, which only send the visitor on to /premium, query and all.
@@ -58,8 +62,4 @@ export default [
   route('drafts/:id/summary', 'routes/drafts-summary/drafts-summary.tsx'),
   // A board's old draft address, which only sends the visitor on to a new draft's setup.
   route('projections/:board/draft', 'routes/board-draft/board-draft.tsx'),
-  // `/`, Angular's landing page, which the catch-all does not reach: React Router matches it to the
-  // root route alone (an empty path outranks a splat), and a guard's redirect there drew nothing.
-  index('routes/other-app.tsx', { id: 'routes/other-app-landing' }),
-  route('*', 'routes/other-app.tsx'),
 ] satisfies RouteConfig;

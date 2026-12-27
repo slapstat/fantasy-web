@@ -3,7 +3,7 @@ import { expect, test } from '../support/mock.ts';
 
 /**
  * A tab left open across a deploy asks for chunks the new build no longer has. The router's
- * error handler (`shared/navigation-error.ts`) reloads once, marked in session storage so a
+ * error handler (`app/coexistence/stale-build-guard.ts`) reloads once, marked in session storage so a
  * build that is broken rather than stale cannot loop, and says so instead the second time; any
  * navigation that completes clears the mark.
  *
@@ -33,9 +33,7 @@ async function loseChunksBeyond(page: Page, context: BrowserContext, visit: stri
 const mark = (page: Page) => page.evaluate((key) => sessionStorage.getItem(key), RELOADED_KEY);
 
 test.describe('signed out', () => {
-  // What stays Angular's once Draft Mode, the editor and a shared board are React's: the landing
-  // page and the not-found page, whose one link goes to the other. Signed out, so `/` stays the
-  // landing page.
+  // Signed out, so `/` stays the landing page and `/login` the sign-in.
   test.use({ signedInAs: null });
 
   test('a page whose chunk is gone reloads once, then says so', async ({ page, context }) => {
@@ -48,15 +46,15 @@ test.describe('signed out', () => {
       }
     });
 
-    // The one page Angular serves whose chunk the not-found page did not load, now that a shared
-    // board is React's as well.
-    await page.goto('/');
+    // A page served the SPA document, which asks for its chunk once it runs. A prerendered one, as
+    // `/` is, names its chunks in the document, which is never kept: it cannot be stale.
+    await page.goto('/login');
     await expect(
       page.getByText("Couldn't load that page. Please refresh and try again."),
     ).toBeVisible();
     // The visit itself and one reload, no more.
     expect(loads).toBe(2);
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/login');
     expect(await mark(page)).toBe('1');
 
     await page.waitForTimeout(1_500);

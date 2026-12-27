@@ -8,7 +8,10 @@ import routes from './routes';
 function pathsOf(entries: readonly RouteConfigEntry[], parent = ''): string[] {
   return entries.flatMap((entry) => {
     const path = entry.path === undefined ? parent : [parent, entry.path].filter(Boolean).join('/');
-    return [...(entry.path === undefined ? [] : [path]), ...pathsOf(entry.children ?? [], path)];
+    return [
+      ...(entry.path === undefined && !entry.index ? [] : [path]),
+      ...pathsOf(entry.children ?? [], path),
+    ];
   });
 }
 
@@ -29,21 +32,21 @@ describe('routes.ts', () => {
     expect(reactRoutes().filter((route) => !pages.includes(route))).toEqual([]);
   });
 
-  it('ends with the catch-all that sends every other URL to Angular', () => {
-    expect(routes.at(-1)).toMatchObject({ path: NOT_FOUND_ROUTE, file: 'routes/other-app.tsx' });
-  });
+  it('answers `/` with the landing page, and every address left over with the not-found page', () => {
+    const shell = routes.find((route) => route.file === 'shell/shell.tsx');
 
-  // React Router matches `/` to the root route on its own, ahead of a splat, so the catch-all never
-  // sees it: a guard turning a page away to `/` left React drawing an empty page there.
-  it('sends `/`, which the catch-all does not match, to Angular as well', () => {
-    expect(routes).toContainEqual(
-      expect.objectContaining({ index: true, file: 'routes/other-app.tsx' }),
+    expect(shell?.children).toContainEqual(
+      expect.objectContaining({ index: true, file: 'routes/landing/landing.tsx' }),
     );
+    expect(shell?.children?.at(-1)).toMatchObject({
+      path: NOT_FOUND_ROUTE,
+      file: 'routes/not-found/not-found.tsx',
+    });
   });
 
   // The pages Angular's root component draws its header and footer around get them from React's
-  // shell; the catch-all leaves for Angular and the old refund, payment, FA Scout and draft summary
-  // addresses only redirect, so none of them draws anything.
+  // shell; the old refund, payment, FA Scout and draft summary addresses only redirect, so none of
+  // them draws anything.
   it("puts every page inside the shell, Angular's root component", () => {
     const shell = routes.find((route) => route.file === 'shell/shell.tsx');
 
