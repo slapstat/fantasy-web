@@ -40,6 +40,9 @@ test.describe('signed out', () => {
     });
 
     await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
+    // The sign-up form stays until the sign-in page's code is there, and its fields have the same
+    // names.
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await page.getByLabel('Email').fill(who.email);
     await page.getByLabel('Password', { exact: true }).fill(MOCK_PASSWORD);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
