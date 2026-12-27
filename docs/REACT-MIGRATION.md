@@ -479,7 +479,7 @@ link preview meanwhile: it is written into React's build.
 | 10b | A shared board; the press carried across sign-up (`pending-press.ts`) and the board's rows (`shared-board-rows.ts`), shared by both apps | `/s/:token` | done (#1328) |
 | 11a | The draft picker; the presets the BFF's switches and the season leave on offer (`offered-presets.ts`, `useRestOfSeason`) | `/draft` | done (#1318) |
 | 11b | Draft Mode (on React by June); its board panels, Draft Settings (teams reordered with dnd-kit) and the sync warning dialog | `/draft/new/preset/:preset` `/draft/new/board/:board` `/drafts/:id` `/drafts/:id/summary` | done (#1323) |
-| 12 | The landing page (both versions), prerendered, and the catch-all; Angular serves no page | `/` `**` | in review |
+| 12 | The landing page (both versions), prerendered, and the catch-all; Angular serves no page | `/` `**` | in review (#1329) |
 | 13 | Angular, its dependencies and the coexistence layer removed, two weeks after 12 is in prod | none | |
 
 Every URL of `src/app/app.routes.ts`, with what a port has to carry. A guard listed here runs before
