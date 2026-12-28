@@ -5,7 +5,12 @@ import { expect, type Page } from '@playwright/test';
  * text the same across two reads. A page that draws its table in two passes, or swaps a skeleton
  * for its content, is read only once it has stopped.
  */
-const WAITING = 'app-loading-indicator:visible';
+const WAITING = [
+  'app-loading-indicator:visible',
+  // A page on the design system draws skeletons in a named status. The design-system page shows
+  // skeletons of its own for good, outside one.
+  '[role="status"]:has([data-slot="skeleton"]):visible',
+].join(', ');
 
 export async function settled(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');

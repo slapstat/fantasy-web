@@ -20,7 +20,7 @@ describe('ResetPassword', () => {
   const render = (token: string) =>
     renderAt(<ResetPassword />, token ? `/reset-password?token=${token}` : '/reset-password');
 
-  const title = (container: HTMLElement) => container.querySelector('.auth-title')?.textContent;
+  const title = (container: HTMLElement) => container.querySelector('h1')?.textContent;
 
   async function reset(container: HTMLElement, password: string, confirmation: string) {
     await userEvent.type(container.querySelector('#password')!, password);
@@ -54,11 +54,11 @@ describe('ResetPassword', () => {
   // browser).
   it('draws the success state before the place the form was', async () => {
     const { container } = render('reset-token');
-    const card = container.querySelector('.auth-card')!;
+    const card = container.querySelector('[data-slot="card"]')!;
     const [first, second] = card.querySelectorAll(':scope > template');
 
     expect(first?.nextElementSibling).toBe(second);
-    expect(second?.nextElementSibling?.textContent).toBe('Set a new password');
+    expect(second?.nextElementSibling?.textContent).toContain('Set a new password');
     await reset(container, 'Newsecret1', 'Newsecret1');
 
     expect(first?.previousElementSibling?.textContent).toBe('Go to sign in');
@@ -90,7 +90,7 @@ describe('ResetPassword', () => {
 
     await reset(container, 'Newsecret1', 'Newsecret1');
 
-    expect(container.querySelector('.error-banner')?.textContent).toBe(
+    expect(container.querySelector('[data-slot="alert"]')?.textContent).toBe(
       'This reset link is invalid or has expired. Request a new one.',
     );
   });

@@ -8,7 +8,7 @@ import { useHydrated } from '../../shared/defer';
 import { AuthForm } from '../auth-form/auth-form';
 import { auth } from '../auth';
 import type { Route } from './+types/register';
-import styles from './register.module.css';
+import '../../styles.css';
 
 /** The page's title, description and canonical link, from the indexable pages both apps share. */
 export function meta({ location }: Route.MetaArgs) {
@@ -16,7 +16,7 @@ export function meta({ location }: Route.MetaArgs) {
 }
 
 /**
- * The sign-up page: Angular's `RegisterComponent`, prerendered (signed out, without a query) and
+ * The sign-up page, prerendered (signed out, without a query) and
  * indexable.
  */
 export default function Register() {
@@ -75,23 +75,21 @@ export default function Register() {
   }
 
   return (
-    <app-register className={styles['host']}>
-      <AuthForm
-        title="Create account"
-        subtitle={subtitle}
-        submitLabel="Create account"
-        loadingLabel="Creating account"
-        footerText="Already have an account?"
-        footerLinkLabel="Sign in"
-        footerLinkRoute="/login"
-        enforcePasswordPolicy={true}
-        requireConfirmPassword={true}
-        errorMessage={errorMessage}
-        isLoading={isLoading}
-        onFormSubmit={(credentials) => void onSubmit(credentials)}
-        onGoogleLogin={onGoogleLogin}
-        onFacebookSubmit={(token) => void onFacebookSubmit(token)}
-      />
-    </app-register>
+    <AuthForm
+      title="Create account"
+      subtitle={subtitle}
+      submitLabel="Create account"
+      loadingLabel="Creating account"
+      footerText="Already have an account?"
+      footerLinkLabel="Sign in"
+      footerLinkRoute="/login"
+      enforcePasswordPolicy={true}
+      requireConfirmPassword={true}
+      errorMessage={errorMessage}
+      isLoading={isLoading}
+      onFormSubmit={(credentials) => void onSubmit(credentials)}
+      onGoogleLogin={onGoogleLogin}
+      onFacebookSubmit={(token) => void onFacebookSubmit(token)}
+    />
   );
 }

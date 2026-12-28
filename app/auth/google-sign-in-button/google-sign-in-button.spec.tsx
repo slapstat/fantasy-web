@@ -16,7 +16,7 @@ describe('GoogleSignInButton', () => {
 
   it('renders the Google button when a client id is configured', () => {
     const { container } = render(<GoogleSignInButton onLogin={vi.fn()} />);
-    const button = container.querySelector<HTMLButtonElement>('.google-btn');
+    const button = container.querySelector('button');
 
     expect(button).toBeTruthy();
     expect(button!.textContent).toContain('Continue with Google');
@@ -31,10 +31,10 @@ describe('GoogleSignInButton', () => {
     expect(onLogin).toHaveBeenCalledTimes(1);
   });
 
-  it('renders an empty host without a client id', () => {
+  it('renders nothing without a client id', () => {
     environment.googleClientId = '';
     const { container } = render(<GoogleSignInButton onLogin={vi.fn()} />);
 
-    expect(container.querySelector('app-google-sign-in-button')?.innerHTML).toBe('');
+    expect(container.innerHTML).toBe('');
   });
 });

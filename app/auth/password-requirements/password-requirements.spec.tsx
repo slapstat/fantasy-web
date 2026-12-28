@@ -9,14 +9,12 @@ describe('PasswordRequirements', () => {
   const render = (password: string) => renderElement(<PasswordRequirements password={password} />);
 
   const metItems = (container: HTMLElement) =>
-    [...container.querySelectorAll('.password-policy-item')].filter((item) =>
-      item.classList.contains('met'),
-    );
+    [...container.querySelectorAll('li')].filter((item) => item.textContent.includes('(done)'));
 
   it('marks every requirement met for a compliant password', () => {
     const { container } = render('Password1');
 
-    expect(container.querySelectorAll('.password-policy-item')).toHaveLength(4);
+    expect(container.querySelectorAll('li')).toHaveLength(4);
     expect(metItems(container)).toHaveLength(4);
   });
 
@@ -41,9 +39,9 @@ describe('PasswordRequirements', () => {
 
   it('says of each rule whether it is met, and ticks it', () => {
     const { container } = render('password');
-    const items = [...container.querySelectorAll('.password-policy-item')];
+    const items = [...container.querySelectorAll('li')];
 
-    expect(items.map((item) => item.querySelector('.sr-only')?.textContent)).toEqual([
+    expect(items.map((item) => item.lastElementChild?.textContent)).toEqual([
       '(done)',
       '(not yet)',
       '(done)',

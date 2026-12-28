@@ -9,18 +9,26 @@ import type { components } from '../../api/schema';
 import { account, api } from '../../app-services';
 import { messageForError, unwrap } from '../../http/http-error';
 import { authGuard } from '../../session/guards';
-// The shared card's styles first and the page's own after them, as Angular's `styleUrls` load
-// them: where both set a property of the same element, the page's own wins.
-import authPage from '../../shared/auth-page/auth-page.module.css';
-import styles from './feedback.module.css';
-import { moduleClasses } from '../../shared/class-names';
+import { Alert, AlertDescription } from '~/components/ui/alert';
+import { Button, buttonVariants } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '~/components/ui/field';
+import { Input } from '~/components/ui/input';
+import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
+import { Spinner } from '~/components/ui/spinner';
+import { Textarea } from '~/components/ui/textarea';
+import '../../styles.css';
 import { AppLink } from '../../shared/link/app-link';
 import { routerLinkPath } from '../../shared/link/router-href';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { useValue } from '../../store';
 import type { Route } from './+types/feedback';
-
-const cx = moduleClasses(authPage, styles);
 
 /** Angular's `authGuard`, before the page is drawn (`session/guards.ts`). */
 export function clientLoader({ request }: Route.ClientLoaderArgs) {
@@ -74,8 +82,7 @@ const EMPTY = { type: 'BUG' as FeedbackType, title: '', description: '' };
 const UNTOUCHED = { title: false, description: false };
 
 /**
- * The feedback form, a bug report or a feature request: Angular's `FeedbackComponent`
- * (`src/app/feedback/`). Signed in only, so a reply has an address to go to.
+ * The feedback form, a bug report or a feature request. Signed in only, so a reply has an address to go to.
  */
 export function FeedbackPage({
   send = sendFeedback,
@@ -134,136 +141,143 @@ export function FeedbackPage({
     setSubmitted(false);
   }
 
+  const titleInvalid = touched.title && errors.title.length > 0;
+  const descriptionInvalid = touched.description && errors.description.length > 0;
+
   return (
-    <app-feedback className={authPage['host']}>
-      <div className={cx('auth-container')}>
-        <div className={cx('auth-card', 'feedback-card')}>
-          {submitted && (
-            <>
-              <h1 className={cx('auth-title')}>Feedback sent</h1>
-              <p className={cx('auth-subtitle')}>{`Thanks. Replies go to ${email ?? ''}.`}</p>
-              <div className={cx('feedback-actions')}>
-                <AppLink className={cx('btn', 'btn-primary')} to={routerLinkPath(page ?? '/')}>
-                  Done
-                </AppLink>
-                <button type="button" className={cx('btn', 'btn-secondary')} onClick={sendAnother}>
-                  Send another
-                </button>
-              </div>
-            </>
-          )}
-          {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the form's
-              after it. Sending removes the focused button with the form, and a browser's next Tab
-              starts from where it was: past the sent view drawn before this, as in Angular, so
-              Tab goes on to the footer. */}
-          <template />
-          {!submitted && (
-            <>
-              <h1 className={cx('auth-title')}>Send Feedback</h1>
-              {/* One text node, as Angular's interpolation writes it: split, the line lays out a
-                  fraction of a pixel apart. */}
-              <p className={cx('auth-subtitle')}>
+    <div data-ds className="flex shrink-0 grow flex-col items-center justify-center p-4 sm:p-8">
+      <Card className="w-full max-w-140">
+        {submitted && (
+          <>
+            <CardHeader>
+              <h1 className="type-headline">Feedback sent</h1>
+              <p className="text-sm text-muted-foreground">{`Thanks. Replies go to ${email ?? ''}.`}</p>
+            </CardHeader>
+            <CardContent className="flex-row flex-wrap">
+              <AppLink className={buttonVariants()} to={routerLinkPath(page ?? '/')}>
+                Done
+              </AppLink>
+              <Button variant="outline" onClick={sendAnother}>
+                Send another
+              </Button>
+            </CardContent>
+          </>
+        )}
+        {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the form's
+            after it. Sending removes the focused button with the form, and a browser's next Tab
+            starts from where it was: past the sent view drawn before this, as in Angular, so
+            Tab goes on to the footer. */}
+        <template />
+        {!submitted && (
+          <>
+            <CardHeader>
+              <h1 className="type-headline">Send Feedback</h1>
+              <p className="text-sm text-muted-foreground">
                 {`Report a bug or suggest a feature. Replies go to ${email ?? ''}.`}
               </p>
-
+            </CardHeader>
+            <CardContent>
               <form onSubmit={(event) => void onSubmit(event)} noValidate>
-                <fieldset className={cx('form-group', 'feedback-type')}>
-                  <legend>Type</legend>
-                  <label>
-                    <input
-                      type="radio"
+                <FieldGroup>
+                  <FieldSet>
+                    <FieldLegend variant="label">Type</FieldLegend>
+                    <RadioGroup
                       name="type"
-                      checked={model.type === 'BUG'}
-                      onChange={() => setType('BUG')}
+                      className="flex flex-wrap gap-x-6"
+                      value={model.type}
+                      onValueChange={(type: FeedbackType) => setType(type)}
+                    >
+                      <Field orientation="horizontal" className="w-auto">
+                        <RadioGroupItem id="type-bug" value="BUG" />
+                        <FieldLabel htmlFor="type-bug">Bug</FieldLabel>
+                      </Field>
+                      <Field orientation="horizontal" className="w-auto">
+                        <RadioGroupItem id="type-feature" value="FEATURE" />
+                        <FieldLabel htmlFor="type-feature">Feature request</FieldLabel>
+                      </Field>
+                    </RadioGroup>
+                  </FieldSet>
+
+                  <Field data-invalid={titleInvalid || undefined}>
+                    <FieldLabel htmlFor="title">Summary</FieldLabel>
+                    <Input
+                      id="title"
+                      type="text"
+                      maxLength={FEEDBACK_TITLE_MAX_LENGTH}
+                      required
+                      aria-invalid={titleInvalid || undefined}
+                      aria-describedby={titleInvalid ? 'title-error' : undefined}
+                      value={model.title}
+                      onChange={(event) => {
+                        const title = event.target.value;
+                        setModel((current) => ({ ...current, title }));
+                      }}
+                      onBlur={() => setTouched((current) => ({ ...current, title: true }))}
                     />
-                    {' Bug '}
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="type"
-                      checked={model.type === 'FEATURE'}
-                      onChange={() => setType('FEATURE')}
+                    {titleInvalid && (
+                      <FieldError
+                        id="title-error"
+                        errors={errors.title.map((message) => ({ message }))}
+                      />
+                    )}
+                  </Field>
+
+                  <Field data-invalid={descriptionInvalid || undefined}>
+                    <FieldLabel htmlFor="description">Details</FieldLabel>
+                    <Textarea
+                      id="description"
+                      className="min-h-44"
+                      placeholder={
+                        model.type === 'BUG'
+                          ? 'Describe the bug you encountered.'
+                          : 'Describe the feature you want us to implement.'
+                      }
+                      maxLength={FEEDBACK_DESCRIPTION_MAX_LENGTH}
+                      required
+                      aria-invalid={descriptionInvalid || undefined}
+                      aria-describedby={descriptionInvalid ? 'description-error' : undefined}
+                      value={model.description}
+                      onChange={(event) => {
+                        const description = event.target.value;
+                        setModel((current) => ({ ...current, description }));
+                      }}
+                      onBlur={() => setTouched((current) => ({ ...current, description: true }))}
                     />
-                    {' Feature request '}
-                  </label>
-                </fieldset>
+                    {descriptionInvalid && (
+                      <FieldError
+                        id="description-error"
+                        errors={errors.description.map((message) => ({ message }))}
+                      />
+                    )}
+                  </Field>
 
-                <div className={cx('form-group')}>
-                  <label htmlFor="title">Summary</label>
-                  <input
-                    id="title"
-                    type="text"
-                    maxLength={FEEDBACK_TITLE_MAX_LENGTH}
-                    required
-                    className={
-                      (errors.title.length > 0 && touched.title && cx('invalid')) || undefined
-                    }
-                    value={model.title}
-                    onChange={(event) => {
-                      const title = event.target.value;
-                      setModel((current) => ({ ...current, title }));
-                    }}
-                    onBlur={() => setTouched((current) => ({ ...current, title: true }))}
-                  />
-                  {touched.title &&
-                    errors.title.map((message) => (
-                      <span key={message} className={cx('field-error')}>
-                        {message}
-                      </span>
-                    ))}
-                </div>
+                  {errorMessage && (
+                    <Alert variant="destructive" role="alert">
+                      <AlertDescription>{errorMessage}</AlertDescription>
+                    </Alert>
+                  )}
 
-                <div className={cx('form-group')}>
-                  <label htmlFor="description">Details</label>
-                  <textarea
-                    id="description"
-                    rows={7}
-                    placeholder={
-                      model.type === 'BUG'
-                        ? 'Describe the bug you encountered.'
-                        : 'Describe the feature you want us to implement.'
-                    }
-                    maxLength={FEEDBACK_DESCRIPTION_MAX_LENGTH}
-                    required
-                    className={
-                      (errors.description.length > 0 && touched.description && cx('invalid')) ||
-                      undefined
-                    }
-                    value={model.description}
-                    onChange={(event) => {
-                      const description = event.target.value;
-                      setModel((current) => ({ ...current, description }));
-                    }}
-                    onBlur={() => setTouched((current) => ({ ...current, description: true }))}
-                  ></textarea>
-                  {touched.description &&
-                    errors.description.map((message) => (
-                      <span key={message} className={cx('field-error')}>
-                        {message}
-                      </span>
-                    ))}
-                </div>
-
-                {errorMessage && <div className={cx('error-banner')}>{errorMessage}</div>}
-
-                <button
-                  type="submit"
-                  className={cx('btn', 'btn-primary', 'btn-block', 'btn-lg')}
-                  disabled={isLoading}
-                >
-                  {isLoading ? <LoadingIndicator variant="inline" label="Sending" /> : 'Send'}
-                </button>
+                  <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                        Sending
+                      </>
+                    ) : (
+                      'Send'
+                    )}
+                  </Button>
+                </FieldGroup>
               </form>
-            </>
-          )}
-        </div>
-      </div>
-    </app-feedback>
+            </CardContent>
+          </>
+        )}
+      </Card>
+    </div>
   );
 }
 
-/** Angular's `<app-feedback>` page. */
+/** The page at `/feedback`. */
 export default function Feedback() {
   return <FeedbackPage />;
 }

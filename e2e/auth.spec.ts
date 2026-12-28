@@ -18,10 +18,10 @@ test.describe('authentication', () => {
   test('fills the window exactly, with nothing to scroll to', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto('/login');
-    await expect(page.locator('.auth-card')).toBeVisible();
+    await expect(page.locator('[data-slot="card"]')).toBeVisible();
 
     const fit = await page.evaluate(() => {
-      const card = document.querySelector('.auth-card')!.getBoundingClientRect();
+      const card = document.querySelector('[data-slot="card"]')!.getBoundingClientRect();
       return {
         overshoot: document.documentElement.scrollHeight - innerHeight,
         offCentre: Math.abs(card.top + card.height / 2 - innerHeight / 2),
@@ -39,6 +39,6 @@ test.describe('authentication', () => {
     await page.locator('#email').fill('no-such-user-e2e@slapstat.com');
     await page.locator('#password').fill('definitely-wrong-123');
     await page.locator('button[type="submit"]').click();
-    await expect(page.locator('.error-banner')).toBeVisible();
+    await expect(page.locator('[data-slot="alert"]')).toBeVisible();
   });
 });

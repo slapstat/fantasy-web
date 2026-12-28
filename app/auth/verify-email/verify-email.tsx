@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { moduleClasses } from '../../shared/class-names';
+import { buttonVariants } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import { Spinner } from '~/components/ui/spinner';
 import { AppLink } from '../../shared/link/app-link';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { auth } from '../auth';
-import styles from '../../shared/auth-page/auth-page.module.css';
-
-const cx = moduleClasses(styles);
+import '../../styles.css';
 
 type VerifyStatus = 'verifying' | 'succeeded' | 'failed' | 'no-token';
 
 /**
- * Confirms an address from the link the verification email carries (`/verify-email?token=…`):
- * Angular's `VerifyEmailComponent`. The token goes to the BFF once, as the page arrives.
+ * Confirms an address from the link the verification email carries (`/verify-email?token=…`).
+ * The token goes to the BFF once, as the page arrives.
  */
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -37,53 +36,74 @@ export default function VerifyEmail() {
     switch (status) {
       case 'verifying':
         return (
-          <>
-            <h1 className={cx('auth-title')}>Verifying your email</h1>
-            <p className={cx('auth-subtitle')}>
-              <LoadingIndicator variant="inline" label="Confirming your email address" />
+          <CardHeader>
+            <h1 className="type-headline">Verifying your email</h1>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner aria-hidden="true" />
+              Confirming your email address
             </p>
-          </>
+          </CardHeader>
         );
       case 'succeeded':
         return (
           <>
-            <h1 className={cx('auth-title')}>Email verified</h1>
-            <p className={cx('auth-subtitle')}>Your email address is confirmed.</p>
-            <AppLink to="/projections" className={cx('btn btn-primary btn-block btn-lg')}>
-              Go to your projections
-            </AppLink>
+            <CardHeader>
+              <h1 className="type-headline">Email verified</h1>
+              <p className="text-sm text-muted-foreground">Your email address is confirmed.</p>
+            </CardHeader>
+            <CardContent>
+              <AppLink
+                to="/projections"
+                className={buttonVariants({ size: 'lg', className: 'w-full' })}
+              >
+                Go to your projections
+              </AppLink>
+            </CardContent>
           </>
         );
       case 'failed':
         return (
           <>
-            <h1 className={cx('auth-title')}>Verification failed</h1>
-            <p className={cx('auth-subtitle')}>
-              This verification link is invalid or has expired. Sign in and request a new one.
-            </p>
-            <AppLink to="/login" className={cx('btn btn-primary btn-block btn-lg')}>
-              Go to sign in
-            </AppLink>
+            <CardHeader>
+              <h1 className="type-headline">Verification failed</h1>
+              <p className="text-sm text-muted-foreground">
+                This verification link is invalid or has expired. Sign in and request a new one.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <AppLink to="/login" className={buttonVariants({ size: 'lg', className: 'w-full' })}>
+                Go to sign in
+              </AppLink>
+            </CardContent>
           </>
         );
       case 'no-token':
         return (
           <>
-            <h1 className={cx('auth-title')}>Invalid link</h1>
-            <p className={cx('auth-subtitle')}>This verification link is missing or invalid.</p>
-            <p className={cx('auth-footer')}>
-              <AppLink to="/login">Back to sign in</AppLink>
-            </p>
+            <CardHeader>
+              <h1 className="type-headline">Invalid link</h1>
+              <p className="text-sm text-muted-foreground">
+                This verification link is missing or invalid.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <p className="text-center text-sm text-muted-foreground">
+                <AppLink
+                  to="/login"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Back to sign in
+                </AppLink>
+              </p>
+            </CardContent>
           </>
         );
     }
   }
 
   return (
-    <app-verify-email className={styles['host']}>
-      <div className={cx('auth-container')}>
-        <div className={cx('auth-card')}>{page()}</div>
-      </div>
-    </app-verify-email>
+    <div data-ds className="flex shrink-0 grow flex-col items-center justify-center p-4 sm:p-8">
+      <Card className="w-full max-w-105">{page()}</Card>
+    </div>
   );
 }

@@ -58,9 +58,12 @@ const field = (container: HTMLElement, id: string) =>
 
 /** The error lines under a field, in order. */
 const errorsUnder = (container: HTMLElement, id: string) =>
-  [...field(container, id).closest('.form-group')!.querySelectorAll('.field-error')].map(
-    (error) => error.textContent,
-  );
+  // Several are a list, one is the line itself.
+  [
+    ...field(container, id)
+      .closest('[data-slot="field"]')!
+      .querySelectorAll('[data-slot="field-error"]:not(:has(li)), [data-slot="field-error"] li'),
+  ].map((error) => error.textContent);
 
 describe('AuthForm', () => {
   it('renders no subtitle line when the page passes none', () => {
@@ -75,7 +78,7 @@ describe('AuthForm', () => {
       isLoading: false,
     });
 
-    expect(container.querySelector('.auth-subtitle')).toBeNull();
+    expect(container.querySelector('h1 + p')).toBeNull();
   });
 
   /**
@@ -84,40 +87,37 @@ describe('AuthForm', () => {
    * on arrival, so this link is what carries it across.
    */
   it('keeps the query string when switching to the other form', () => {
-    const { container } = renderForm({}, '/login?returnUrl=%2Fhome&x=a+b');
+    renderForm({}, '/login?returnUrl=%2Fhome&x=a+b');
 
-    expect(container.querySelector('.auth-footer a')?.getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Register' })?.getAttribute('href')).toBe(
       '/register?returnUrl=%2Fhome&x=a%20b',
     );
   });
 
   it('shows the submit label and stays enabled when not loading', () => {
     const { container } = render(false);
-    const button = container.querySelector<HTMLButtonElement>('button.btn-primary')!;
+    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
     expect(button.disabled).toEqual(false);
     expect(button.textContent).toContain('Sign in');
-    expect(container.querySelectorAll('app-loading-indicator')).toHaveLength(0);
+    expect(container.querySelector('[data-slot="spinner"]')).toBeNull();
   });
 
-  it('hands the loading label to the indicator and disables the button while loading', () => {
+  it('shows the loading label beside a spinner and disables the button while loading', () => {
     const { container } = render(true);
-    const button = container.querySelector<HTMLButtonElement>('button.btn-primary')!;
-    const indicators = button.querySelectorAll('app-loading-indicator');
+    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
     expect(button.disabled).toEqual(true);
-    // The label reaches the indicator rather than the button's own text: the component draws it,
-    // together with the dots that make the wait visibly a wait.
-    expect(indicators).toHaveLength(1);
-    expect(indicators[0].textContent).toEqual('Signing in');
-    expect(indicators[0].querySelector('.loading-inline')).not.toBeNull();
+    expect(button.querySelectorAll('[data-slot="spinner"]')).toHaveLength(1);
+    // The label says what is waited on, so the spinner is a picture and adds no name of its own.
+    expect(screen.getByRole('button', { name: 'Signing in' })).toBe(button);
   });
 
   it('renders the Google sign-in button and a divider when a client id is configured', () => {
     const { container } = render(false);
 
-    expect(container.querySelectorAll('.auth-divider')).toHaveLength(1);
-    expect(container.querySelectorAll('app-google-sign-in-button')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-slot="field-separator"]')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Continue with Google' })).toHaveLength(1);
   });
 
   it('re-emits the Google button login as googleLogin', async () => {
@@ -166,15 +166,15 @@ describe('AuthForm', () => {
   });
 
   it('shows the password requirements checklist on the register form', () => {
-    const { container } = renderRegister();
+    renderRegister();
 
-    expect(container.querySelectorAll('app-password-requirements')).toHaveLength(1);
+    expect(screen.getAllByRole('list', { name: 'Password requirements:' })).toHaveLength(1);
   });
 
   it('does not show the password requirements checklist on the login form', () => {
-    const { container } = render(false);
+    render(false);
 
-    expect(container.querySelectorAll('app-password-requirements')).toHaveLength(0);
+    expect(screen.queryByRole('list', { name: 'Password requirements:' })).toBeNull();
   });
 
   it('does not submit when the password does not meet the policy', async () => {
@@ -208,18 +208,18 @@ describe('AuthForm Facebook button visibility', () => {
     environment.facebookAppId = 'test-facebook-app-id';
     environment.facebookLoginEnabled = true;
 
-    const { container } = render(false);
+    render(false);
 
-    expect(container.querySelectorAll('app-facebook-sign-in-button')).toHaveLength(1);
+    expect(screen.queryAllByRole('button', { name: 'Continue with Facebook' })).toHaveLength(1);
   });
 
   it('hides the Facebook button when the toggle is disabled even if an app id is set', () => {
     environment.facebookAppId = 'test-facebook-app-id';
     environment.facebookLoginEnabled = false;
 
-    const { container } = render(false);
+    render(false);
 
-    expect(container.querySelectorAll('app-facebook-sign-in-button')).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Continue with Facebook' })).toHaveLength(0);
   });
 });
 
@@ -235,8 +235,8 @@ describe('AuthForm without a social sign-in', () => {
 
     const { container } = render(false);
 
-    expect(container.querySelector('.auth-divider')).toBeNull();
-    expect(container.querySelector('.auth-social')).toBeNull();
+    expect(container.querySelector('[data-slot="field-separator"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Continue with/ })).toBeNull();
   });
 });
 
@@ -251,7 +251,7 @@ describe('AuthForm error timing', () => {
     await userEvent.type(field(container, 'email'), 'not-an-email');
 
     expect(errorsUnder(container, 'email')).toEqual([]);
-    expect(field(container, 'email').classList.contains('invalid')).toBe(false);
+    expect(field(container, 'email').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('shows the email errors once the focus leaves the field, and follows the typing after', async () => {
@@ -260,14 +260,14 @@ describe('AuthForm error timing', () => {
     await userEvent.click(field(container, 'email'));
     await userEvent.tab();
     expect(errorsUnder(container, 'email')).toEqual(['Email is required.']);
-    expect(field(container, 'email').classList.contains('invalid')).toBe(true);
+    expect(field(container, 'email').getAttribute('aria-invalid')).toBe('true');
 
     await userEvent.type(field(container, 'email'), 'a');
     expect(errorsUnder(container, 'email')).toEqual(['Enter a valid email address.']);
 
     await userEvent.type(field(container, 'email'), '@b.co');
     expect(errorsUnder(container, 'email')).toEqual([]);
-    expect(field(container, 'email').classList.contains('invalid')).toBe(false);
+    expect(field(container, 'email').getAttribute('aria-invalid')).toBeNull();
   });
 
   it('says an address over 254 characters is too long, after saying it is not valid', () => {
@@ -296,10 +296,10 @@ describe('AuthForm error timing', () => {
     await userEvent.type(password, 'weakpass');
     // The policy is broken, which marks the field invalid, but the checklist says why.
     expect(errorsUnder(container, 'password')).toEqual([]);
-    expect(password.classList.contains('invalid')).toBe(true);
+    expect(password.getAttribute('aria-invalid')).toBe('true');
 
     await userEvent.type(password, 'A1');
-    expect(password.classList.contains('invalid')).toBe(false);
+    expect(password.getAttribute('aria-invalid')).toBeNull();
   });
 
   it('says a password over 72 characters is too long', () => {
@@ -386,32 +386,23 @@ describe('AuthForm error timing', () => {
 
 describe('AuthForm links', () => {
   it('offers the forgotten-password page with the query kept, when asked to', () => {
-    const { container } = renderForm(
-      { showForgotPasswordLink: true },
-      '/login?returnUrl=%2Fprojections',
-    );
+    renderForm({ showForgotPasswordLink: true }, '/login?returnUrl=%2Fprojections');
 
-    expect(container.querySelector('.auth-forgot a')?.getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Forgot password?' })?.getAttribute('href')).toBe(
       '/forgot-password?returnUrl=%2Fprojections',
     );
   });
 
   it('leaves the forgotten-password link out unless asked', () => {
-    const { container } = render(false);
+    render(false);
 
-    expect(container.querySelector('.auth-forgot')).toBeNull();
-  });
-
-  it('keeps the title on the host, where a browser shows it as the tooltip', () => {
-    const { container } = render(false);
-
-    expect(container.querySelector('app-auth-form')?.getAttribute('title')).toBe('Sign in');
+    expect(screen.queryByRole('link', { name: 'Forgot password?' })).toBeNull();
   });
 
   it('shows the page error above the button', () => {
     const { container } = renderForm({ errorMessage: 'Invalid email or password.' });
 
-    expect(container.querySelector('form .error-banner')?.textContent).toBe(
+    expect(container.querySelector('form [data-slot="alert"]')?.textContent).toBe(
       'Invalid email or password.',
     );
   });

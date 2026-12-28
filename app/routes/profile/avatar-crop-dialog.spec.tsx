@@ -52,11 +52,13 @@ describe('AvatarCropDialog', () => {
         {...props}
       />,
     );
-    const viewport = view.container.querySelector<HTMLElement>('.viewport')!;
+    // The dialog is drawn at the end of the body, outside what holds the component.
+    const container = document.body;
+    const viewport = container.querySelector<HTMLElement>('.viewport')!;
     // A square of this side at the origin, which is all the drag conversion reads.
     viewport.getBoundingClientRect = () =>
       ({ x: 0, y: 0, width: VIEWPORT_SIDE, height: VIEWPORT_SIDE }) as DOMRect;
-    return view;
+    return { ...view, container };
   };
 
   const picture = (container: HTMLElement) =>
@@ -99,7 +101,7 @@ describe('AvatarCropDialog', () => {
     fireEvent.keyDown(container.querySelector<HTMLElement>('.viewport')!, { key });
 
   const zoomSlider = (container: HTMLElement) =>
-    container.querySelector<HTMLInputElement>('#avatar-zoom');
+    container.querySelector<HTMLInputElement>('input[type="range"]');
 
   const button = (container: HTMLElement, label: string) =>
     [...container.querySelectorAll<HTMLButtonElement>('button')].find((candidate) =>
@@ -234,7 +236,10 @@ describe('AvatarCropDialog', () => {
   it('stays open on a click beside it', () => {
     const container = opened();
 
-    fireEvent.click(container.querySelector('.dialog-backdrop')!);
+    const overlay = container.querySelector('[data-slot="dialog-overlay"]')!;
+    fireEvent.pointerDown(overlay);
+    fireEvent.mouseDown(overlay);
+    fireEvent.click(overlay);
 
     expect(onClosed).not.toHaveBeenCalled();
   });
@@ -267,7 +272,7 @@ describe('AvatarCropDialog', () => {
   it('carries the reason the upload failed, so the placing is not lost with it', () => {
     const { container } = render({ saveError: "Couldn't save your picture." });
 
-    expect(container.querySelector('.field-error')?.textContent).toContain(
+    expect(container.querySelector('[data-slot="field-error"]')?.textContent).toContain(
       "Couldn't save your picture.",
     );
   });

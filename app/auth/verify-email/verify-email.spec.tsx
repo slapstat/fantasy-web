@@ -20,7 +20,7 @@ describe('VerifyEmail', () => {
   const page = (token: string) =>
     renderAt(<VerifyEmail />, token ? `/verify-email?token=${token}` : '/verify-email');
 
-  const title = (container: HTMLElement) => container.querySelector('.auth-title')?.textContent;
+  const title = (container: HTMLElement) => container.querySelector('h1')?.textContent;
 
   it('verifies the token on load and shows the success state', async () => {
     const { container, findByText } = page('verify-token');

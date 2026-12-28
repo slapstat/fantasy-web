@@ -10,18 +10,19 @@ import {
   shownErrors,
 } from '../../../src/app/auth/auth-validation';
 import { PASSWORD_MAX_LENGTH } from '../../../src/app/auth/password-policy';
-import { moduleClasses } from '../../shared/class-names';
+import { Alert, AlertDescription } from '~/components/ui/alert';
+import { Button } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '~/components/ui/field';
+import { Input } from '~/components/ui/input';
+import { Spinner } from '~/components/ui/spinner';
 import { useHydrated } from '../../shared/defer';
 import { AppLink } from '../../shared/link/app-link';
 import { withQueryOf } from '../../shared/link/preserve-query';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { FacebookSignInButton } from '../facebook-sign-in-button/facebook-sign-in-button';
 import { showsInvalid, useField, useFormName } from '../form-field';
 import { GoogleSignInButton } from '../google-sign-in-button/google-sign-in-button';
 import { PasswordRequirements } from '../password-requirements/password-requirements';
-import styles from './auth-form.module.css';
-
-const cx = moduleClasses(styles);
 
 export interface AuthFormProps {
   readonly title: string;
@@ -43,11 +44,9 @@ export interface AuthFormProps {
 }
 
 /**
- * The sign-in and sign-up form: Angular's `<app-auth-form>`, with its fields checked by the same
- * rules (`auth-validation.ts`) and its errors shown at the same moment (`form-field.ts`).
- *
- * The host keeps the `title` attribute Angular leaves on it (a page sets the input as plain text,
- * which Angular writes onto the element too): a browser shows it as the tooltip of the whole card.
+ * The sign-in and sign-up form, the whole page around it included: its fields are checked by
+ * `auth-validation.ts`, and its errors show when `form-field.ts` says. The page that draws it
+ * imports the theme.
  */
 export function AuthForm({
   title,
@@ -98,114 +97,123 @@ export function AuthForm({
   }
 
   return (
-    <app-auth-form className={styles['host']} title={title}>
-      <div className={cx('auth-container')}>
-        <div className={cx('auth-card')}>
-          <h1 className={cx('auth-title')}>{title}</h1>
-          {subtitle && <p className={cx('auth-subtitle')}>{subtitle}</p>}
-
+    <div data-ds className="flex shrink-0 grow flex-col items-center justify-center p-4 sm:p-8">
+      <Card className="w-full max-w-105">
+        <CardHeader>
+          <h1 className="type-headline">{title}</h1>
+          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        </CardHeader>
+        <CardContent className="gap-5">
           {/* The script sends the form, never the browser: `method="dialog"` outside a <dialog>
               sends nothing. /register is prerendered, and Enter pressed before its scripts ran
               sent it as a GET, every named field in the address, the password included. */}
           <form onSubmit={onSubmit} noValidate method="dialog">
-            <div className={cx('form-group')}>
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                type="email"
-                name={`${formName}.email`}
-                required
-                maxLength={EMAIL_MAX_LENGTH}
-                placeholder="you@example.com"
-                {...email.input}
-                className={cx(showsInvalid(email, emailErrorList) && 'invalid') || undefined}
-              />
-              {email.touched &&
-                emailErrorList.map((error) => (
-                  <span key={error.kind} className={cx('field-error')}>
-                    {error.message}
-                  </span>
-                ))}
-            </div>
-
-            <div className={cx('form-group')}>
-              <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                name={`${formName}.password`}
-                required
-                maxLength={PASSWORD_MAX_LENGTH}
-                placeholder="••••••••"
-                {...password.input}
-                className={cx(showsInvalid(password, passwordErrorList) && 'invalid') || undefined}
-              />
-              {password.touched &&
-                shownErrors(passwordErrorList).map((error) => (
-                  <span key={error.kind} className={cx('field-error')}>
-                    {error.message}
-                  </span>
-                ))}
-              {enforcePasswordPolicy && <PasswordRequirements password={password.value} />}
-            </div>
-
-            {requireConfirmPassword && (
-              <div className={cx('form-group')}>
-                <label htmlFor="confirmPassword">Confirm password</label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  name={`${formName}.confirmPassword`}
-                  placeholder="••••••••"
-                  {...confirmPassword.input}
-                  className={
-                    cx(showsInvalid(confirmPassword, confirmErrorList) && 'invalid') || undefined
+            <FieldGroup>
+              <Field data-invalid={showsInvalid(email, emailErrorList) || undefined}>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  id="email"
+                  type="email"
+                  name={`${formName}.email`}
+                  required
+                  maxLength={EMAIL_MAX_LENGTH}
+                  placeholder="you@example.com"
+                  aria-invalid={showsInvalid(email, emailErrorList) || undefined}
+                  aria-describedby={
+                    email.touched && emailErrorList.length > 0 ? 'email-error' : undefined
                   }
+                  {...email.input}
                 />
-                {confirmPassword.touched &&
-                  confirmErrorList.map((error) => (
-                    <span key={error.kind} className={cx('field-error')}>
-                      {error.message}
-                    </span>
-                  ))}
-              </div>
-            )}
-
-            {showForgotPasswordLink && (
-              <div className={cx('auth-forgot')}>
-                <AppLink to={withQueryOf('/forgot-password', query)}>Forgot password?</AppLink>
-              </div>
-            )}
-
-            {errorMessage && <div className={cx('error-banner')}>{errorMessage}</div>}
-
-            <button
-              type="submit"
-              className={cx('btn btn-primary btn-block btn-lg')}
-              disabled={isLoading}
-            >
-              {isLoading ? <LoadingIndicator variant="inline" label={loadingLabel} /> : submitLabel}
-            </button>
+                {email.touched && <FieldError id="email-error" errors={emailErrorList} />}
+              </Field>
+              <Field data-invalid={showsInvalid(password, passwordErrorList) || undefined}>
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
+                  id="password"
+                  type="password"
+                  name={`${formName}.password`}
+                  required
+                  maxLength={PASSWORD_MAX_LENGTH}
+                  placeholder="••••••••"
+                  aria-invalid={showsInvalid(password, passwordErrorList) || undefined}
+                  aria-describedby={
+                    password.touched && shownErrors(passwordErrorList).length > 0
+                      ? 'password-error'
+                      : undefined
+                  }
+                  {...password.input}
+                />
+                {password.touched && (
+                  <FieldError id="password-error" errors={shownErrors(passwordErrorList)} />
+                )}
+                {enforcePasswordPolicy && <PasswordRequirements password={password.value} />}
+              </Field>
+              {requireConfirmPassword && (
+                <Field data-invalid={showsInvalid(confirmPassword, confirmErrorList) || undefined}>
+                  <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    name={`${formName}.confirmPassword`}
+                    placeholder="••••••••"
+                    aria-invalid={showsInvalid(confirmPassword, confirmErrorList) || undefined}
+                    aria-describedby={
+                      confirmPassword.touched && confirmErrorList.length > 0
+                        ? 'confirmPassword-error'
+                        : undefined
+                    }
+                    {...confirmPassword.input}
+                  />
+                  {confirmPassword.touched && (
+                    <FieldError id="confirmPassword-error" errors={confirmErrorList} />
+                  )}
+                </Field>
+              )}
+              {showForgotPasswordLink && (
+                <AppLink
+                  to={withQueryOf('/forgot-password', query)}
+                  className="self-end text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  Forgot password?
+                </AppLink>
+              )}
+              {errorMessage && (
+                <Alert variant="destructive" role="alert">
+                  <AlertDescription>{errorMessage}</AlertDescription>
+                </Alert>
+              )}
+              <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Spinner data-icon="inline-start" aria-hidden="true" />
+                    {loadingLabel}
+                  </>
+                ) : (
+                  submitLabel
+                )}
+              </Button>
+            </FieldGroup>
           </form>
-
           {(googleEnabled || facebookEnabled) && (
             <>
-              <div className={cx('auth-divider')}>
-                <span>or</span>
-              </div>
-              <div className={cx('auth-social')}>
+              <FieldSeparator>or</FieldSeparator>
+              <div className="flex flex-col gap-3">
                 {googleEnabled && <GoogleSignInButton onLogin={onGoogleLogin} />}
                 {facebookEnabled && <FacebookSignInButton onAccessToken={onFacebookSubmit} />}
               </div>
             </>
           )}
-
-          <p className={cx('auth-footer')}>
+          <p className="text-center text-sm text-muted-foreground">
             {footerText}{' '}
-            <AppLink to={withQueryOf(footerLinkRoute, query)}>{footerLinkLabel}</AppLink>
+            <AppLink
+              to={withQueryOf(footerLinkRoute, query)}
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {footerLinkLabel}
+            </AppLink>
           </p>
-        </div>
-      </div>
-    </app-auth-form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

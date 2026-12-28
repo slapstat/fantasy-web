@@ -6,16 +6,6 @@
  * `src/styles.css` and `app/shared/class-names.ts`.
  */
 export const DESIGN_LEGACY: readonly string[] = [
-  'app/auth/auth-form/auth-form.tsx',
-  'app/auth/facebook-sign-in-button/facebook-sign-in-button.tsx',
-  'app/auth/forgot-password/forgot-password.tsx',
-  'app/auth/google-callback/google-callback.tsx',
-  'app/auth/google-sign-in-button/google-sign-in-button.tsx',
-  'app/auth/login/login.tsx',
-  'app/auth/password-requirements/password-requirements.tsx',
-  'app/auth/register/register.tsx',
-  'app/auth/reset-password/reset-password.tsx',
-  'app/auth/verify-email/verify-email.tsx',
   'app/routes/admin/admin.tsx',
   'app/routes/admin/premium/admin-premium.tsx',
   'app/routes/draft-analysis/draft-analysis.tsx',
@@ -28,7 +18,6 @@ export const DESIGN_LEGACY: readonly string[] = [
   'app/routes/draft-mode/player-position-chips/player-position-chips.tsx',
   'app/routes/draft-projection/draft-projection.tsx',
   'app/routes/draft-start/draft-start.tsx',
-  'app/routes/feedback/feedback.tsx',
   'app/routes/home/home.tsx',
   'app/routes/landing/classic-landing.tsx',
   'app/routes/landing/landing-demo/landing-demo.tsx',
@@ -44,7 +33,6 @@ export const DESIGN_LEGACY: readonly string[] = [
   'app/routes/premium/premium.tsx',
   'app/routes/privacy/privacy.tsx',
   'app/routes/profile/avatar-crop-dialog.tsx',
-  'app/routes/profile/profile.tsx',
   'app/routes/projection-create/projection-create.tsx',
   'app/routes/projections/projection-card.tsx',
   'app/routes/projections/projections.tsx',

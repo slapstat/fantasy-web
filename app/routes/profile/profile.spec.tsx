@@ -29,7 +29,7 @@ vi.mock('../../app-services', async (original) => ({
 vi.mock('./avatar-crop-dialog', () => ({
   AvatarCropDialog: (props: AvatarCropDialogProps) => {
     mocks.dialog = props;
-    return <app-avatar-crop-dialog />;
+    return <div role="dialog" />;
   },
 }));
 
@@ -68,7 +68,7 @@ describe('Profile', () => {
   /** The page at /profile (with `hash`), once the account has loaded. */
   const render = async (hash = '') => {
     const view = renderAt(<Profile />, '/profile' + hash);
-    await waitFor(() => expect(view.container.querySelector('.profile')).not.toBeNull());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy());
     return view.container;
   };
 
@@ -80,7 +80,7 @@ describe('Profile', () => {
 
   const text = (container: HTMLElement) => container.textContent.replace(/\s+/g, ' ');
 
-  const cropDialog = (container: HTMLElement) => container.querySelector('app-avatar-crop-dialog');
+  const cropDialog = (container: HTMLElement) => container.querySelector('[role="dialog"]');
 
   /** Places the square the dialog would have placed, and presses its Save. */
   const place = async (crop: AvatarCrop = placed) => {
@@ -118,7 +118,7 @@ describe('Profile', () => {
 
     expect(text(container)).toContain('Upload picture');
     expect(text(container)).not.toContain('Remove');
-    expect(container.querySelector('.avatar-preview')?.textContent?.trim()).toEqual('A');
+    expect(container.querySelector('[data-slot="avatar"]')?.textContent?.trim()).toEqual('A');
   });
 
   /**
@@ -146,7 +146,7 @@ describe('Profile', () => {
     expect(mocks.prepare).toHaveBeenCalledWith(picked, placed);
     await waitFor(() => expect(setAvatar).toHaveBeenCalledWith(prepared));
     await waitFor(() => expect(cropDialog(container)).toBeNull());
-    expect(container.querySelector('.field-error')).toBeNull();
+    expect(container.querySelector('[data-slot="field-error"]')).toBeNull();
     // Not uploading any more: the picture's buttons are live again.
     expect(screen.getByRole('button', { name: 'Upload picture' })).toHaveProperty(
       'disabled',
@@ -242,27 +242,33 @@ describe('Profile', () => {
   });
 
   it('shows the picture and offers to change or remove it once there is one', async () => {
+    // jsdom loads no images, and the avatar shows its picture only once it has loaded.
+    const loads = vi
+      .spyOn(window.Image.prototype as HTMLImageElement, 'src', 'set')
+      .mockImplementation(function (this: HTMLImageElement) {
+        queueMicrotask(() => this.onload?.(new Event('load')));
+      });
     setAvatarUrl('blob:http://localhost/avatar');
     const container = await render();
 
     expect(text(container)).toContain('Change picture');
     expect(text(container)).toContain('Remove');
-    expect(container.querySelector('.avatar-preview img')?.getAttribute('src')).toEqual(
-      'blob:http://localhost/avatar',
-    );
+    const picture = await screen.findByRole('img', { name: 'alex' });
+    expect(picture.getAttribute('src')).toEqual('blob:http://localhost/avatar');
+    loads.mockRestore();
   });
 
   it('removes the picture', async () => {
     setAvatarUrl('blob:http://localhost/avatar');
     const container = await render();
 
-    await userEvent.click(container.querySelector<HTMLButtonElement>('.btn-danger-quiet')!);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(removeAvatar).toHaveBeenCalledOnce();
     await waitFor(() =>
-      expect(container.querySelector<HTMLButtonElement>('.btn-danger-quiet')?.disabled).toBe(false),
+      expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', false),
     );
-    expect(container.querySelector('.field-error')).toBeNull();
+    expect(container.querySelector('[data-slot="field-error"]')).toBeNull();
   });
 
   it('reports a removal that failed', async () => {
@@ -270,7 +276,7 @@ describe('Profile', () => {
     removeAvatar.mockRejectedValue(new HttpError(502, '/api/v1/account/avatar'));
     const container = await render();
 
-    await userEvent.click(container.querySelector<HTMLButtonElement>('.btn-danger-quiet')!);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
 
     await waitFor(() => expect(text(container)).toContain("can't reach the server"));
   });
@@ -307,7 +313,7 @@ describe('Profile', () => {
       const label = container.querySelector<HTMLLabelElement>('label[for="profile-username"]')!;
 
       expect(label.textContent?.trim()).toEqual('Username');
-      expect(label.className).toContain('visually-hidden');
+      expect(label.className).toContain('sr-only');
     });
 
     it('says nothing about the rule until one is broken', async () => {
@@ -398,12 +404,12 @@ describe('Profile', () => {
   // Not in Angular's spec: the load its ngOnInit makes, and the retry on its error state.
   it('says the profile would not load, and loads it again on Try again', async () => {
     load.mockRejectedValueOnce(new HttpError(500, '/api/v1/account'));
-    const view = renderAt(<Profile />, '/profile');
+    renderAt(<Profile />, '/profile');
     await waitFor(() => expect(screen.getByText("Couldn't load your profile")).toBeTruthy());
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    await waitFor(() => expect(view.container.querySelector('.profile')).not.toBeNull());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy());
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
