@@ -19,8 +19,7 @@ describe('Register', () => {
   });
 
   const subtitleFor = (query: string) =>
-    renderAt(<Register />, `/register${query}`).container.querySelector('.auth-subtitle')
-      ?.textContent;
+    renderAt(<Register />, `/register${query}`).container.querySelector('h1 + p')?.textContent;
 
   /**
    * The form now appears on a click somewhere else — a button on a shared projection — so it says
@@ -91,18 +90,18 @@ describe('Register', () => {
 
       await fillIn(container);
 
-      expect(container.querySelector('.error-banner')?.textContent).toBe(
+      expect(container.querySelector('[data-slot="alert"]')?.textContent).toBe(
         'Could not create your account. Check your details and try again.',
       );
     });
 
     it('keeps the query on the way to signing in instead', () => {
-      const { container } = renderAt(<Register />, '/register?reason=shared-board');
+      renderAt(<Register />, '/register?reason=shared-board');
 
-      expect(container.querySelector('.auth-footer a')?.getAttribute('href')).toBe(
+      expect(screen.getByRole('link', { name: 'Sign in' })?.getAttribute('href')).toBe(
         '/login?reason=shared-board',
       );
-      expect(container.querySelector('.auth-forgot')).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Forgot password?' })).toBeNull();
     });
   });
 });

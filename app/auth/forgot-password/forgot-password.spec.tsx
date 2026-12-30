@@ -25,7 +25,7 @@ describe('ForgotPassword', () => {
   it('renders the forgot-password heading', () => {
     const { container } = renderAt(<ForgotPassword />, '/forgot-password');
 
-    expect(container.querySelector('.auth-title')?.textContent).toContain('Forgot password?');
+    expect(container.querySelector('h1')?.textContent).toContain('Forgot password?');
   });
 
   it('sends a reset link for a valid email and shows the confirmation', async () => {
@@ -34,7 +34,7 @@ describe('ForgotPassword', () => {
     await send(container, 'manager@example.com');
 
     expect(forgotPassword).toHaveBeenCalledWith('manager@example.com');
-    expect(container.querySelector('.auth-title')?.textContent).toBe('Check your email');
+    expect(container.querySelector('h1')?.textContent).toBe('Check your email');
   });
 
   it('does not send for an invalid email', async () => {
@@ -43,8 +43,8 @@ describe('ForgotPassword', () => {
     await send(container, 'not-an-email');
 
     expect(forgotPassword).not.toHaveBeenCalled();
-    expect(container.querySelector('.auth-title')?.textContent).toBe('Forgot password?');
-    expect(container.querySelector('.field-error')?.textContent).toBe(
+    expect(container.querySelector('h1')?.textContent).toBe('Forgot password?');
+    expect(container.querySelector('[data-slot="field-error"]')?.textContent).toBe(
       'Enter a valid email address.',
     );
   });
@@ -64,7 +64,7 @@ describe('ForgotPassword', () => {
     expect(button.textContent).toBe('Sending reset link');
     expect(forgotPassword).toHaveBeenCalledOnce();
     await act(async () => answer());
-    expect(container.querySelector('.auth-title')?.textContent).toBe('Check your email');
+    expect(container.querySelector('h1')?.textContent).toBe('Check your email');
   });
 
   it('says so when the request fails, whatever the reason', async () => {
@@ -73,7 +73,7 @@ describe('ForgotPassword', () => {
 
     await send(container, 'manager@example.com');
 
-    expect(container.querySelector('.error-banner')?.textContent).toBe(
+    expect(container.querySelector('[data-slot="alert"]')?.textContent).toBe(
       "Couldn't complete the request. Please try again.",
     );
   });
@@ -81,11 +81,11 @@ describe('ForgotPassword', () => {
   it('keeps the query on its way back to signing in, before and after sending', async () => {
     const { container } = renderAt(<ForgotPassword />, '/forgot-password?returnUrl=%2Fhome');
 
-    expect(container.querySelector('.auth-footer a')?.getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /^sign in$/i })?.getAttribute('href')).toBe(
       '/login?returnUrl=%2Fhome',
     );
     await send(container, 'manager@example.com');
-    expect(container.querySelector('.auth-footer a')?.getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /^sign in$/i })?.getAttribute('href')).toBe(
       '/login?returnUrl=%2Fhome',
     );
   });
@@ -94,13 +94,13 @@ describe('ForgotPassword', () => {
   // sending starts where the button was, past the confirmation (checked side by side in a browser).
   it('draws the confirmation before the place the form was', async () => {
     const { container } = renderAt(<ForgotPassword />, '/forgot-password');
-    const card = container.querySelector('.auth-card')!;
+    const card = container.querySelector('[data-slot="card"]')!;
     const anchor = card.querySelector(':scope > template')!;
 
-    expect(anchor.nextElementSibling?.textContent).toBe('Forgot password?');
+    expect(anchor.nextElementSibling?.textContent).toContain('Forgot password?');
     await send(container, 'manager@example.com');
 
     expect(card.lastElementChild).toBe(anchor);
-    expect(anchor.previousElementSibling?.matches('.auth-footer')).toBe(true);
+    expect(anchor.previousElementSibling?.textContent).toBe('Back to sign in');
   });
 });

@@ -1,7 +1,7 @@
 import {
   type KeyboardEvent,
   type PointerEvent,
-  useEffect,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,9 +16,18 @@ import {
   zoomOf,
 } from '../../../src/app/models/avatar-crop';
 import { moduleClasses } from '../../shared/class-names';
-import { Dialog } from '../../shared/dialog/dialog';
-import { Icon } from '../../shared/icon/icon';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
+import { Button } from '~/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog';
+import { Field, FieldError, FieldTitle } from '~/components/ui/field';
+import { Slider } from '~/components/ui/slider';
+import { Spinner } from '~/components/ui/spinner';
 import styles from './avatar-crop-dialog.module.css';
 
 const cx = moduleClasses(styles);
@@ -43,8 +52,7 @@ export interface AvatarCropDialogProps {
 }
 
 /**
- * Where the square that becomes the profile picture sits on the picked file: Angular's
- * `<app-avatar-crop-dialog>`, whose comment says why it exists. The picture sits behind a
+ * Where the square that becomes the profile picture sits on the picked file. The picture sits behind a
  * circular hole, is dragged (or moved with the arrow keys) into place and zoomed (the slider, or
  * the wheel), and only what shows through the hole is saved. The state is the crop in the
  * picture's own pixels (`models/avatar-crop.ts`), so what is dragged is what gets saved. Escape
@@ -64,7 +72,7 @@ export function AvatarCropDialog({
   const [source, setSource] = useState<string | null>(null);
   const [crop, setCrop] = useState<AvatarCrop | null>(null);
   const [size, setSize] = useState<ImageSize | null>(null);
-  const viewport = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement | null>(null);
   /** The pointer dragging the picture, of however many are on the screen. */
   const dragging = useRef<number | null>(null);
   const lastPoint = useRef({ x: 0, y: 0 });
@@ -213,14 +221,16 @@ export function AvatarCropDialog({
   useLayoutEffect(() => {
     latestWheel.current = onWheel;
   });
-  useEffect(() => {
-    const element = viewport.current;
-    if (!element) {
-      return undefined;
-    }
+  // As the element arrives rather than in an effect: the dialog draws its content a render later
+  // than this component, so an effect would find nothing to listen on.
+  const attachViewport = useCallback((element: HTMLDivElement) => {
+    viewport.current = element;
     const listener = (event: WheelEvent) => latestWheel.current(event);
     element.addEventListener('wheel', listener);
-    return () => element.removeEventListener('wheel', listener);
+    return () => {
+      element.removeEventListener('wheel', listener);
+      viewport.current = null;
+    };
   }, []);
 
   /** Back to the square the dialog opened on. */
@@ -237,31 +247,15 @@ export function AvatarCropDialog({
   };
 
   return (
-    <app-avatar-crop-dialog>
-      <Dialog
-        labelledBy="avatar-crop-title"
-        backdropClassName={cx('dialog-backdrop')}
-        className={cx('dialog-card')}
-        onEscape={onClosed}
-      >
-        <div className={cx('dialog-header')}>
-          <h2 id="avatar-crop-title" className={cx('dialog-title')}>
-            Position your picture
-          </h2>
-          <button
-            type="button"
-            className={cx('dialog-close')}
-            aria-label="Close"
-            onClick={onClosed}
-          >
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-
-        <p className={cx('dialog-body')}>Drag to set what the circle shows.</p>
+    <Dialog open onOpenChange={(open) => !open && onClosed()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Position your picture</DialogTitle>
+          <DialogDescription>Drag to set what the circle shows.</DialogDescription>
+        </DialogHeader>
 
         <div
-          ref={viewport}
+          ref={attachViewport}
           className={cx('viewport')}
           tabIndex={0}
           role="group"
@@ -287,57 +281,48 @@ export function AvatarCropDialog({
         </div>
 
         {canZoom && (
-          <div className={cx('zoom-row')}>
-            <label className={cx('zoom-label')} htmlFor="avatar-zoom">
-              Zoom
-            </label>
-            <input
-              id="avatar-zoom"
-              className={cx('zoom-slider')}
-              type="range"
-              min="1"
+          <Field orientation="horizontal">
+            <FieldTitle id="avatar-zoom-label">Zoom</FieldTitle>
+            <Slider
+              aria-labelledby="avatar-zoom-label"
+              min={1}
               max={maxZoom}
-              step="0.01"
+              step={0.01}
               value={zoom}
               disabled={saving}
-              onChange={(event) => setZoom(Number(event.target.value))}
+              onValueChange={(next) => setZoom(Number(next))}
             />
-          </div>
+          </Field>
         )}
 
-        {saveError && (
-          <p className={cx('field-error')} role="alert">
-            {saveError}
-          </p>
-        )}
+        {saveError && <FieldError>{saveError}</FieldError>}
 
-        <div className={cx('dialog-actions')}>
-          <button
-            type="button"
-            className={cx('btn btn-secondary btn-sm reset-button')}
+        <DialogFooter>
+          {/* Reset undoes the placing rather than answering the dialog, so it sits away from the
+              two that do. */}
+          <Button
+            variant="outline"
+            className="sm:mr-auto"
             disabled={saving || !crop}
             onClick={reset}
           >
             Reset
-          </button>
-          <button
-            type="button"
-            className={cx('btn btn-secondary btn-sm')}
-            disabled={saving}
-            onClick={onClosed}
-          >
+          </Button>
+          <Button variant="outline" disabled={saving} onClick={onClosed}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className={cx('btn btn-primary btn-sm')}
-            disabled={saving || !crop}
-            onClick={confirm}
-          >
-            {saving ? <LoadingIndicator variant="inline" label="Saving" /> : 'Save'}
-          </button>
-        </div>
-      </Dialog>
-    </app-avatar-crop-dialog>
+          </Button>
+          <Button disabled={saving || !crop} onClick={confirm}>
+            {saving ? (
+              <>
+                <Spinner data-icon="inline-start" aria-hidden="true" />
+                Saving
+              </>
+            ) : (
+              'Save'
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

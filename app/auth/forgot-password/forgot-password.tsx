@@ -1,18 +1,20 @@
 import { type SubmitEvent, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { EMAIL_MAX_LENGTH, emailErrors } from '../../../src/app/auth/auth-validation';
-import { moduleClasses } from '../../shared/class-names';
+import { Alert, AlertDescription } from '~/components/ui/alert';
+import { Button } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import { Field, FieldError, FieldGroup, FieldLabel } from '~/components/ui/field';
+import { Input } from '~/components/ui/input';
+import { Spinner } from '~/components/ui/spinner';
 import { AppLink } from '../../shared/link/app-link';
 import { withQueryOf } from '../../shared/link/preserve-query';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { auth } from '../auth';
-import styles from '../../shared/auth-page/auth-page.module.css';
+import '../../styles.css';
 import { showsInvalid, useField, useFormName } from '../form-field';
 
-const cx = moduleClasses(styles);
-
 /**
- * The form that sends a reset link: Angular's `ForgotPasswordComponent`. It says the same thing
+ * The form that sends a reset link. It says the same thing
  * whether or not an account exists for the address, so it tells nobody which addresses do.
  */
 export default function ForgotPassword() {
@@ -51,76 +53,93 @@ export default function ForgotPassword() {
   }
 
   return (
-    <app-forgot-password className={styles['host']}>
-      <div className={cx('auth-container')}>
-        <div className={cx('auth-card')}>
-          {submitted && (
-            <>
-              <h1 className={cx('auth-title')}>Check your email</h1>
-              <p className={cx('auth-subtitle')}>
+    <div data-ds className="flex shrink-0 grow flex-col items-center justify-center p-4 sm:p-8">
+      <Card className="w-full max-w-105">
+        {submitted && (
+          <>
+            <CardHeader>
+              <h1 className="type-headline">Check your email</h1>
+              <p className="text-sm text-muted-foreground">
                 If an account exists for this address, we've sent a reset link. It expires in 30
                 minutes.
               </p>
-              <p className={cx('auth-footer')}>
-                Back to <AppLink to={toSignIn}>sign in</AppLink>
+            </CardHeader>
+            <CardContent>
+              <p className="text-center text-sm text-muted-foreground">
+                Back to{' '}
+                <AppLink
+                  to={toSignIn}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  sign in
+                </AppLink>
               </p>
-            </>
-          )}
-          {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the form's
-              after it. Sending removes the focused button with the form, and the next Tab starts
-              from where it was: past the sent view drawn before this, so Tab goes on to the
-              footer, as in Angular. */}
-          <template />
-          {!submitted && (
-            <>
-              <h1 className={cx('auth-title')}>Forgot password?</h1>
-              <p className={cx('auth-subtitle')}>
+            </CardContent>
+          </>
+        )}
+        {/* Where Angular's `@if` keeps the anchor its first branch is drawn before, the form's
+            after it. Sending removes the focused button with the form, and the next Tab starts
+            from where it was: past the sent view drawn before this, so Tab goes on to the
+            footer, as in Angular. */}
+        <template />
+        {!submitted && (
+          <>
+            <CardHeader>
+              <h1 className="type-headline">Forgot password?</h1>
+              <p className="text-sm text-muted-foreground">
                 Enter your email and we'll send you a reset link.
               </p>
-
+            </CardHeader>
+            <CardContent className="gap-5">
               <form onSubmit={(event) => void onSubmit(event)} noValidate>
-                <div className={cx('form-group')}>
-                  <label htmlFor="email">Email</label>
-                  <input
-                    id="email"
-                    type="email"
-                    name={`${formName}.email`}
-                    required
-                    maxLength={EMAIL_MAX_LENGTH}
-                    placeholder="you@example.com"
-                    {...email.input}
-                    className={cx(showsInvalid(email, errors) && 'invalid') || undefined}
-                  />
-                  {email.touched &&
-                    errors.map((error) => (
-                      <span key={error.kind} className={cx('field-error')}>
-                        {error.message}
-                      </span>
-                    ))}
-                </div>
-
-                {errorMessage && <div className={cx('error-banner')}>{errorMessage}</div>}
-
-                <button
-                  type="submit"
-                  className={cx('btn btn-primary btn-block btn-lg')}
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <LoadingIndicator variant="inline" label="Sending reset link" />
-                  ) : (
-                    'Send reset link'
+                <FieldGroup>
+                  <Field data-invalid={showsInvalid(email, errors) || undefined}>
+                    <FieldLabel htmlFor="email">Email</FieldLabel>
+                    <Input
+                      id="email"
+                      type="email"
+                      name={`${formName}.email`}
+                      required
+                      maxLength={EMAIL_MAX_LENGTH}
+                      placeholder="you@example.com"
+                      aria-invalid={showsInvalid(email, errors) || undefined}
+                      aria-describedby={
+                        email.touched && errors.length > 0 ? 'email-error' : undefined
+                      }
+                      {...email.input}
+                    />
+                    {email.touched && <FieldError id="email-error" errors={errors} />}
+                  </Field>
+                  {errorMessage && (
+                    <Alert variant="destructive" role="alert">
+                      <AlertDescription>{errorMessage}</AlertDescription>
+                    </Alert>
                   )}
-                </button>
+                  <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                        Sending reset link
+                      </>
+                    ) : (
+                      'Send reset link'
+                    )}
+                  </Button>
+                </FieldGroup>
               </form>
-
-              <p className={cx('auth-footer')}>
-                Know your password? <AppLink to={toSignIn}>Sign in</AppLink>
+              <p className="text-center text-sm text-muted-foreground">
+                Know your password?{' '}
+                <AppLink
+                  to={toSignIn}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Sign in
+                </AppLink>
               </p>
-            </>
-          )}
-        </div>
-      </div>
-    </app-forgot-password>
+            </CardContent>
+          </>
+        )}
+      </Card>
+    </div>
   );
 }

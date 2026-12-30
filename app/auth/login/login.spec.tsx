@@ -43,7 +43,7 @@ const field = (container: HTMLElement, id: string) =>
 const submitButton = (container: HTMLElement) =>
   container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 const errorBanner = (container: HTMLElement) =>
-  container.querySelector('.error-banner')?.textContent ?? null;
+  container.querySelector('[data-slot="alert"]')?.textContent ?? null;
 const isLoading = (container: HTMLElement) => submitButton(container).disabled;
 
 async function submit(container: HTMLElement, email: string, password: string) {
@@ -82,18 +82,18 @@ describe('Login', () => {
   it('draws the sign-in form, with the way to a forgotten password and to registering', () => {
     const { container } = render();
 
-    expect(container.querySelector('.auth-title')?.textContent).toBe('Sign in');
-    expect(container.querySelector('.auth-subtitle')?.textContent).toBe('Welcome back to SlapStat');
+    expect(container.querySelector('h1')?.textContent).toBe('Sign in');
+    expect(container.querySelector('h1 + p')?.textContent).toBe('Welcome back to SlapStat');
     expect(submitButton(container).textContent).toBe('Sign in');
-    expect(container.querySelector('.auth-footer')?.textContent).toBe(
+    expect(screen.getByRole('link', { name: 'Register' }).parentElement?.textContent).toBe(
       "Don't have an account? Register",
     );
-    expect(container.querySelector('.auth-footer a')?.getAttribute('href')).toBe('/register');
-    expect(container.querySelector('.auth-forgot a')?.getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Register' })?.getAttribute('href')).toBe('/register');
+    expect(screen.getByRole('link', { name: 'Forgot password?' })?.getAttribute('href')).toBe(
       '/forgot-password',
     );
     // Signing in asks neither for the password rules nor for the password twice.
-    expect(container.querySelector('app-password-requirements')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Password requirements:' })).toBeNull();
     expect(container.querySelector('#confirmPassword')).toBeNull();
     expect(errorBanner(container)).toBeNull();
     expect(isLoading(container)).toBe(false);
@@ -111,9 +111,7 @@ describe('Login', () => {
       password: 'Password1',
     });
     expect(isLoading(container)).toBe(true);
-    expect(
-      container.querySelector('button[type="submit"] app-loading-indicator')?.textContent,
-    ).toBe('Signing in');
+    expect(container.querySelector('button[type="submit"]')?.textContent).toBe('Signing in');
 
     // The session store keeps the session and goes on to the return URL itself; the page only
     // stops being busy, so a navigation that fails does not leave the button spinning.

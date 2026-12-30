@@ -142,6 +142,7 @@ marks, `docs/DESIGN-BEFORE-SHADCN.md` and this section go, and the theme is impo
 | Before                                          | After                                               |
 | ----------------------------------------------- | --------------------------------------------------- |
 | `.btn`, `.btn-secondary`, `.btn-danger`         | `Button` (`default`, `outline`, `destructive`)      |
+| `.btn-danger-quiet`                             | `Button variant="destructive-outline"`              |
 | A segmented control, the position filter        | `ToggleGroup variant="outline" spacing={0}`         |
 | `platform-tabs`                                 | `Tabs`                                              |
 | `dialog`, `sync-warning-dialog`, `share-dialog` | `Dialog`; `AlertDialog` for a yes or no             |

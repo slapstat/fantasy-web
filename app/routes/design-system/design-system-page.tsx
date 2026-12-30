@@ -19,6 +19,7 @@ import {
   AccordionTrigger,
 } from '~/components/ui/accordion';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '~/components/ui/alert';
+import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { Badge } from '~/components/ui/badge';
 import {
   Breadcrumb,
@@ -298,6 +299,7 @@ function Buttons() {
         <Button variant="secondary">Save</Button>
         <Button variant="ghost">Cancel</Button>
         <Button variant="destructive">Delete</Button>
+        <Button variant="destructive-outline">Remove</Button>
         <Button variant="link">See all players</Button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -374,6 +376,13 @@ function Badges() {
         <Badge size="sm" variant="g">
           G
         </Badge>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        {(['sm', 'default', 'lg', 'xl'] as const).map((size) => (
+          <Avatar key={size} size={size}>
+            <AvatarFallback>AB</AvatarFallback>
+          </Avatar>
+        ))}
       </div>
     </div>
   );

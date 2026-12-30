@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import type { AvatarCrop } from '../../../src/app/models/avatar-crop';
@@ -14,19 +15,37 @@ import {
   UnsupportedImageTypeError,
 } from '../../../src/app/services/avatar-image';
 import { account, signOutEverywhere } from '../../app-services';
-import { HttpError, messageForError } from '../../http/http-error';
+import {
+  FAILURE_ON_OUR_SIDE_MESSAGE,
+  HttpError,
+  isFailureOnOurSide,
+  messageForError,
+} from '../../http/http-error';
 import { authGuard } from '../../session/guards';
 import { useAlive } from '../../shared/alive';
-import { moduleClasses } from '../../shared/class-names';
-import { ErrorState } from '../../shared/error-state/error-state';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
-import { PlayerHeadshot } from '../../shared/player-headshot/player-headshot';
+import { deferredModule } from '../../shared/defer';
+import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar';
+import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '~/components/ui/empty';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import { Input } from '~/components/ui/input';
+import { Skeleton } from '~/components/ui/skeleton';
+import { Spinner } from '~/components/ui/spinner';
+import { initialsOf } from '../../shared/player-headshot/initials';
+import '../../styles.css';
 import { useValue } from '../../store';
 import type { Route } from './+types/profile';
-import { AvatarCropDialog } from './avatar-crop-dialog';
-import styles from './profile.module.css';
 
-const cx = moduleClasses(styles);
+/** Loaded once the page is drawn: it weighs more than the page, and few visits open it. */
+const useCropDialog = deferredModule(() => import('./avatar-crop-dialog'));
 
 /** Angular's `authGuard`, before the page's chunk loads (`session/guards.ts`). */
 export function clientLoader({ request }: Route.ClientLoaderArgs) {
@@ -51,8 +70,7 @@ function messageForAvatarError(error: unknown): string {
 }
 
 /**
- * The account as the app shows it: the picture in the header and the public name. Angular's
- * `ProfileComponent`, whose comment says why the name has to be changeable here.
+ * The account as the app shows it: the picture in the header and the public name.
  */
 export default function Profile() {
   const alive = useAlive();
@@ -77,6 +95,7 @@ export default function Profile() {
   /** Set on the first blur, so the rule is not thrown at a name still being typed. */
   const [usernameWasLeft, setUsernameWasLeft] = useState(false);
 
+  const cropDialog = useCropDialog();
   const avatarFile = useRef<HTMLInputElement>(null);
   const usernameField = useRef<HTMLInputElement>(null);
   const focusedUsername = useRef(false);
@@ -188,6 +207,8 @@ export default function Profile() {
       return;
     }
     setPendingPicture(file);
+    // In already, unless the load that came with the page failed: then this is the second try.
+    void useCropDialog.load();
   };
 
   /** The dialog could not show the file, so it is not a picture whatever its type claimed. */
@@ -263,151 +284,190 @@ export default function Profile() {
   const pictureLabel = avatarUrl ? 'Change picture' : 'Upload picture';
 
   return (
-    <app-profile>
-      {isLoading && <LoadingIndicator />}
-      {!isLoading && loadFailed && (
-        <ErrorState
-          title="Couldn't load your profile"
-          message="Check your connection and try again."
-          error={loadFailure}
-          onRetry={load}
-        />
-      )}
-      {!isLoading && !loadFailed && (
-        <div className={cx('profile')}>
-          <h1 className={cx('profile-title')}>Profile</h1>
+    <div data-ds className="flex shrink-0 grow flex-col">
+      <div className="mx-auto flex w-full max-w-160 flex-col gap-4 px-4 py-6">
+        {isLoading && <ProfileSkeleton />}
+        {!isLoading && loadFailed && (
+          <Empty role="alert">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <TriangleAlert />
+              </EmptyMedia>
+              <EmptyTitle>Couldn't load your profile</EmptyTitle>
+              <EmptyDescription>
+                {isFailureOnOurSide(loadFailure)
+                  ? FAILURE_ON_OUR_SIDE_MESSAGE
+                  : 'Check your connection and try again.'}
+              </EmptyDescription>
+            </EmptyHeader>
+            <Button variant="outline" onClick={load}>
+              Try again
+            </Button>
+          </Empty>
+        )}
+        {!isLoading && !loadFailed && (
+          <>
+            <h1 className="type-headline">Profile</h1>
 
-          <section className={cx('card')}>
-            <h2 className={cx('card-title')}>Profile picture</h2>
-            <p className={cx('card-body')}>Your picture is shown when you share a projection.</p>
+            <Card>
+              <CardHeader>
+                <h2 className="type-title">Profile picture</h2>
+                <p className="text-sm text-muted-foreground">
+                  Your picture is shown when you share a projection.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  {/* Large enough to judge the crop by; the header draws the same picture at a
+                      quarter of this. */}
+                  <Avatar size="xl">
+                    <AvatarImage src={avatarUrl ?? undefined} alt={displayName} />
+                    <AvatarFallback aria-hidden="true">{initialsOf(displayName)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      ref={avatarFile}
+                      type="file"
+                      accept={ACCEPTED_AVATAR_ACCEPT}
+                      hidden
+                      onChange={onAvatarPicked}
+                    />
+                    <Button
+                      variant="outline"
+                      disabled={isUploading}
+                      onClick={() => avatarFile.current?.click()}
+                    >
+                      {isUploading ? (
+                        <>
+                          <Spinner data-icon="inline-start" aria-hidden="true" />
+                          Saving
+                        </>
+                      ) : (
+                        pictureLabel
+                      )}
+                    </Button>
+                    {avatarUrl && (
+                      <Button
+                        variant="destructive-outline"
+                        disabled={isUploading}
+                        onClick={removeAvatar}
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                </div>
 
-            <div className={cx('avatar-row')}>
-              <PlayerHeadshot
-                className={cx('avatar-preview')}
-                src={avatarUrl ?? undefined}
-                name={displayName}
-              />
-              <div className={cx('avatar-actions')}>
-                <input
-                  ref={avatarFile}
-                  type="file"
-                  accept={ACCEPTED_AVATAR_ACCEPT}
-                  hidden
-                  onChange={onAvatarPicked}
-                />
-                <button
-                  type="button"
-                  className={cx('btn btn-secondary')}
-                  disabled={isUploading}
-                  onClick={() => avatarFile.current?.click()}
-                >
-                  {isUploading ? (
-                    <LoadingIndicator variant="inline" label="Saving" />
-                  ) : (
-                    pictureLabel
+                {/* While the dialog is open it carries the message itself, beside the button that
+                    failed. */}
+                {avatarError && !pendingPicture && <FieldError>{avatarError}</FieldError>}
+
+                {pendingPicture && cropDialog && (
+                  <cropDialog.AvatarCropDialog
+                    file={pendingPicture}
+                    saving={isUploading}
+                    saveError={avatarError}
+                    onClosed={() => setPendingPicture(null)}
+                    onUnreadable={reportUnreadablePicture}
+                    onConfirmed={savePicture}
+                  />
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <h2 className="type-title">Username</h2>
+                <p className="text-sm text-muted-foreground">
+                  Your username is shown when you share a projection.
+                </p>
+              </CardHeader>
+              <CardContent>
+                {/* The card's heading already says "Username" to anyone who can see it; the label
+                    is kept for the screen reader, which reaches the field without having read the
+                    heading. */}
+                <Field data-invalid={usernameRuleBroken || undefined}>
+                  <FieldLabel className="sr-only" htmlFor="profile-username">
+                    Username
+                  </FieldLabel>
+                  <Input
+                    ref={usernameField}
+                    id="profile-username"
+                    type="text"
+                    autoComplete="username"
+                    maxLength={USERNAME_MAX_LENGTH}
+                    placeholder="e.g. beerleaguehero"
+                    value={usernameInput}
+                    onChange={(event) => setUsernameInput(event.target.value)}
+                    onBlur={() => setUsernameWasLeft(true)}
+                    aria-invalid={usernameRuleBroken ? 'true' : undefined}
+                    aria-describedby={usernameRuleBroken ? 'profile-username-error' : undefined}
+                  />
+                  {usernameRuleBroken && (
+                    <FieldError id="profile-username-error">{USERNAME_RULE}</FieldError>
                   )}
-                </button>
-                {avatarUrl && (
-                  <button
-                    type="button"
-                    className={cx('btn btn-danger-quiet')}
-                    disabled={isUploading}
-                    onClick={removeAvatar}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            </div>
+                </Field>
 
-            {/* While the dialog is open it carries the message itself, beside the button that
-                failed. */}
-            {avatarError && !pendingPicture && <p className={cx('field-error')}>{avatarError}</p>}
+                <div className="flex items-center gap-3">
+                  <Button disabled={isSaving || !canSave} onClick={save}>
+                    {isSaving ? (
+                      <>
+                        <Spinner data-icon="inline-start" aria-hidden="true" />
+                        Saving
+                      </>
+                    ) : (
+                      'Save'
+                    )}
+                  </Button>
+                  {justSaved && <Badge variant="success">Saved</Badge>}
+                </div>
 
-            {pendingPicture && (
-              <AvatarCropDialog
-                file={pendingPicture}
-                saving={isUploading}
-                saveError={avatarError}
-                onClosed={() => setPendingPicture(null)}
-                onUnreadable={reportUnreadablePicture}
-                onConfirmed={savePicture}
-              />
-            )}
-          </section>
+                {errorMessage && <FieldError>{errorMessage}</FieldError>}
+              </CardContent>
+            </Card>
 
-          <section className={cx('card')}>
-            <h2 className={cx('card-title')}>Username</h2>
-            <p className={cx('card-body')}>Your username is shown when you share a projection.</p>
+            <Card>
+              <CardHeader>
+                <h2 className="type-title">Sign out everywhere</h2>
+                <p className="text-sm text-muted-foreground">
+                  Signs you out on every device. Other devices lose access within 15 minutes.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  variant="outline"
+                  className="self-start"
+                  disabled={isSigningOutEverywhere}
+                  onClick={onSignOutEverywhere}
+                >
+                  {isSigningOutEverywhere ? (
+                    <>
+                      <Spinner data-icon="inline-start" aria-hidden="true" />
+                      Signing out
+                    </>
+                  ) : (
+                    'Sign out everywhere'
+                  )}
+                </Button>
 
-            {/* The card's heading already says "Username" to anyone who can see it; the label is
-                kept for the screen reader, which reaches the field without having read the
-                heading. */}
-            <label className={cx('visually-hidden')} htmlFor="profile-username">
-              Username
-            </label>
-            <input
-              ref={usernameField}
-              id="profile-username"
-              className={cx('field-input')}
-              type="text"
-              autoComplete="username"
-              maxLength={USERNAME_MAX_LENGTH}
-              placeholder="e.g. beerleaguehero"
-              value={usernameInput}
-              onChange={(event) => setUsernameInput(event.target.value)}
-              onBlur={() => setUsernameWasLeft(true)}
-              aria-invalid={usernameRuleBroken ? 'true' : undefined}
-              aria-describedby={usernameRuleBroken ? 'profile-username-error' : undefined}
-            />
-            {usernameRuleBroken && (
-              <p id="profile-username-error" className={cx('field-error')}>
-                {USERNAME_RULE}
-              </p>
-            )}
+                {signOutEverywhereError && <FieldError>{signOutEverywhereError}</FieldError>}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
-            <div className={cx('card-actions')}>
-              <button
-                type="button"
-                className={cx('btn btn-primary')}
-                disabled={isSaving || !canSave}
-                onClick={save}
-              >
-                {isSaving ? <LoadingIndicator variant="inline" label="Saving" /> : 'Save'}
-              </button>
-              {justSaved && <span className={cx('saved-note')}>Saved</span>}
-            </div>
-
-            {errorMessage && <p className={cx('field-error')}>{errorMessage}</p>}
-          </section>
-
-          <section className={cx('card')}>
-            <h2 className={cx('card-title')}>Sign out everywhere</h2>
-            <p className={cx('card-body')}>
-              Signs you out on every device. Other devices lose access within 15 minutes.
-            </p>
-
-            <div className={cx('card-actions')}>
-              <button
-                type="button"
-                className={cx('btn btn-secondary')}
-                disabled={isSigningOutEverywhere}
-                onClick={onSignOutEverywhere}
-              >
-                {isSigningOutEverywhere ? (
-                  <LoadingIndicator variant="inline" label="Signing out" />
-                ) : (
-                  'Sign out everywhere'
-                )}
-              </button>
-            </div>
-
-            {signOutEverywhereError && (
-              <p className={cx('field-error')}>{signOutEverywhereError}</p>
-            )}
-          </section>
-        </div>
-      )}
-    </app-profile>
+/** The page's three cards, before the account has loaded. */
+function ProfileSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="flex flex-col gap-4">
+      <Skeleton className="h-10 w-32" />
+      <Skeleton className="h-52" />
+      <Skeleton className="h-48" />
+      <Skeleton className="h-36" />
+    </div>
   );
 }

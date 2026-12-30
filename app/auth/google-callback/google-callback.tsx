@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { messageForError } from '../../http/http-error';
-import { moduleClasses } from '../../shared/class-names';
+import { buttonVariants } from '~/components/ui/button';
+import { Card, CardContent, CardHeader } from '~/components/ui/card';
+import { Spinner } from '~/components/ui/spinner';
 import { AppLink } from '../../shared/link/app-link';
-import { LoadingIndicator } from '../../shared/loading-indicator/loading-indicator';
 import { auth } from '../auth';
-import styles from '../../shared/auth-page/auth-page.module.css';
-
-const cx = moduleClasses(styles);
+import '../../styles.css';
 
 /** Why Google's redirect cannot be finished, from its query, or null when it can be. */
 function refusalOf(params: URLSearchParams): string | null {
@@ -22,8 +21,7 @@ function refusalOf(params: URLSearchParams): string | null {
 }
 
 /**
- * Lands Google's redirect (`/auth/google/callback?code=…&state=…`): Angular's
- * `GoogleCallbackComponent`. The code and state go to `auth.completeGoogleLogin`, which checks the
+ * Lands Google's redirect (`/auth/google/callback?code=…&state=…`). The code and state go to `auth.completeGoogleLogin`, which checks the
  * state and has the BFF exchange the code; the session store then goes on to the page the visitor
  * was headed for. A cancelled or failed redirect says so, with the way back to the form.
  */
@@ -52,27 +50,30 @@ export default function GoogleCallback() {
   }, [arrival]);
 
   return (
-    <app-google-callback className={styles['host']}>
-      <div className={cx('auth-container')}>
-        <div className={cx('auth-card')}>
-          {errorMessage ? (
-            <>
-              <h1 className={cx('auth-title')}>Sign-in failed</h1>
-              <p className={cx('auth-subtitle')}>{errorMessage}</p>
-              <AppLink to="/login" className={cx('btn btn-primary btn-block btn-lg')}>
+    <div data-ds className="flex shrink-0 grow flex-col items-center justify-center p-4 sm:p-8">
+      <Card className="w-full max-w-105">
+        {errorMessage ? (
+          <>
+            <CardHeader>
+              <h1 className="type-headline">Sign-in failed</h1>
+              <p className="text-sm text-muted-foreground">{errorMessage}</p>
+            </CardHeader>
+            <CardContent>
+              <AppLink to="/login" className={buttonVariants({ size: 'lg', className: 'w-full' })}>
                 Back to sign in
               </AppLink>
-            </>
-          ) : (
-            <>
-              <h1 className={cx('auth-title')}>Signing you in</h1>
-              <p className={cx('auth-subtitle')}>
-                <LoadingIndicator variant="inline" label="Finishing sign-in with Google" />
-              </p>
-            </>
-          )}
-        </div>
-      </div>
-    </app-google-callback>
+            </CardContent>
+          </>
+        ) : (
+          <CardHeader>
+            <h1 className="type-headline">Signing you in</h1>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Spinner aria-hidden="true" />
+              Finishing sign-in with Google
+            </p>
+          </CardHeader>
+        )}
+      </Card>
+    </div>
   );
 }

@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { environment } from '../../../src/environments/environment';
-import { moduleClasses } from '../../shared/class-names';
-import styles from './facebook-sign-in-button.module.css';
-
-const cx = moduleClasses(styles);
+import { Button } from '~/components/ui/button';
 
 interface FacebookLoginResponse {
   authResponse?: { accessToken: string };
@@ -47,9 +44,8 @@ function loadSdk(appId: string): Promise<void> {
 }
 
 /**
- * "Continue with Facebook": Angular's `<app-facebook-sign-in-button>`. Facebook's SDK loads once
- * the button has rendered, and the access token its login hands back goes to `onAccessToken`.
- * Nothing without an app id in the build.
+ * "Continue with Facebook". Facebook's SDK loads once the button has rendered, and the access token
+ * its login hands back goes to `onAccessToken`. Nothing without an app id in the build.
  */
 export function FacebookSignInButton({
   onAccessToken,
@@ -96,19 +92,18 @@ export function FacebookSignInButton({
     );
   }
 
+  if (!appId) {
+    return null;
+  }
   return (
-    <app-facebook-sign-in-button className={styles['host']}>
-      {appId && (
-        <button type="button" className={cx('fb-sign-in-btn')} onClick={onLogin} disabled={loading}>
-          <svg className={cx('fb-logo')} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path
-              fill="currentColor"
-              d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073c0 6.026 4.388 11.025 10.125 11.927v-8.437H7.078v-3.49h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.313 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.098 24 18.099 24 12.073Z"
-            />
-          </svg>
-          Continue with Facebook
-        </button>
-      )}
-    </app-facebook-sign-in-button>
+    <Button variant="outline" size="lg" className="w-full" onClick={onLogin} disabled={loading}>
+      <svg data-icon="inline-start" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          fill="#1877f2"
+          d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073c0 6.026 4.388 11.025 10.125 11.927v-8.437H7.078v-3.49h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.313 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.098 24 18.099 24 12.073Z"
+        />
+      </svg>
+      Continue with Facebook
+    </Button>
   );
 }

@@ -37,8 +37,11 @@
 @import '@fontsource/barlow-condensed/latin-ext-600.css';
 @import '@fontsource/barlow-condensed/latin-ext-700.css';
 
+@source './auth';
 @source './components/ui';
 @source './routes/design-system';
+@source './routes/feedback';
+@source './routes/profile';
 
 /* The interface is light only. The components' `dark:` classes are taken out as they come in; one that
    is missed must still not follow the visitor's operating system, which it would without this line. */

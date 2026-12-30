@@ -27,8 +27,6 @@ declare module 'react' {
       'app-share-import': CustomElement;
       'app-spreadsheet-import-button': CustomElement;
       'app-spreadsheet-import-dialog': CustomElement;
-      'app-profile': CustomElement;
-      'app-avatar-crop-dialog': CustomElement;
       'app-projection-list': CustomElement;
       'app-share-dialog': CustomElement;
       'router-outlet': CustomElement;
@@ -41,16 +39,6 @@ declare module 'react' {
       'app-consent-banner': CustomElement;
       'app-privacy': CustomElement;
       'app-terms': CustomElement;
-      'app-login': CustomElement;
-      'app-register': CustomElement;
-      'app-google-callback': CustomElement;
-      'app-forgot-password': CustomElement;
-      'app-reset-password': CustomElement;
-      'app-verify-email': CustomElement;
-      'app-auth-form': CustomElement;
-      'app-password-requirements': CustomElement;
-      'app-google-sign-in-button': CustomElement;
-      'app-facebook-sign-in-button': CustomElement;
       'app-yahoo-mark': CustomElement;
       'app-admin': CustomElement;
       'app-admin-premium': CustomElement;
@@ -60,7 +48,6 @@ declare module 'react' {
       'app-start-bench': CustomElement;
       'app-draft-analysis': CustomElement;
       'app-league-field': CustomElement;
-      'app-feedback': CustomElement;
       'app-whos-hot': CustomElement;
       'app-game-range-selector': CustomElement;
       'app-hot-players-table': CustomElement;

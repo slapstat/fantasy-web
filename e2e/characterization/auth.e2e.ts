@@ -41,7 +41,7 @@ const emailField = (page: Page) => page.getByLabel('Email');
 const passwordField = (page: Page) => page.getByLabel('Password', { exact: true });
 const newPasswordField = (page: Page) => page.getByLabel('New password');
 const confirmField = (page: Page) => page.getByLabel('Confirm password');
-const fieldErrors = (page: Page) => page.locator('.field-error');
+const fieldErrors = (page: Page) => page.locator('[data-slot="field-error"]');
 
 test.describe('signed out', () => {
   test('the sign-in form names a missing field once it is left, and every field once sent', async ({
@@ -54,8 +54,8 @@ test.describe('signed out', () => {
     await emailField(page).click();
     await page.keyboard.press('Tab');
     await expect(fieldErrors(page)).toHaveText(['Email is required.']);
-    await expect(emailField(page)).toHaveClass(/\binvalid\b/);
-    await expect(passwordField(page)).not.toHaveClass(/\binvalid\b/);
+    await expect(emailField(page)).toHaveAttribute('aria-invalid', 'true');
+    await expect(passwordField(page)).not.toHaveAttribute('aria-invalid');
 
     // Going back to the email leaves the password, which now names itself; a bad address says so.
     await emailField(page).fill('nope');
@@ -63,7 +63,7 @@ test.describe('signed out', () => {
       'Enter a valid email address.',
       'Password is required.',
     ]);
-    await expect(passwordField(page)).toHaveClass(/\binvalid\b/);
+    await expect(passwordField(page)).toHaveAttribute('aria-invalid', 'true');
 
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(fieldErrors(page)).toHaveText([
@@ -88,7 +88,7 @@ test.describe('signed out', () => {
     await passwordField(page).fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-    await expect(page.locator('.error-banner')).toHaveText('Invalid email or password.');
+    await expect(page.locator('[data-slot="alert"]')).toHaveText('Invalid email or password.');
     await expect(page).toHaveURL('/login');
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
 
@@ -163,7 +163,7 @@ test.describe('signed out', () => {
     const who = persona('user', 'flow-register');
     await page.goto('/register');
     await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
-    const met = page.locator('.password-policy-item.met');
+    const met = page.getByRole('listitem').filter({ hasText: '(done)' });
     const status = page.getByRole('status').filter({ hasText: 'requirements met' });
 
     await expect(met).toHaveCount(0);
@@ -176,7 +176,7 @@ test.describe('signed out', () => {
     // The weak password is marked, but in the checklist rather than in words of its own.
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
     await expect(fieldErrors(page)).toHaveText(['Please confirm your password.']);
-    await expect(passwordField(page)).toHaveClass(/\binvalid\b/);
+    await expect(passwordField(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(confirmField(page)).not.toHaveAttribute('required');
     await expect(confirmField(page)).not.toHaveAttribute('maxlength');
 
@@ -243,12 +243,12 @@ test.describe('signed out', () => {
 
   test('a visitor sent from a shared board is told why they need an account', async ({ page }) => {
     await page.goto('/register?reason=shared-board&returnUrl=%2Fs%2Fabc');
-    await expect(page.locator('.auth-subtitle')).toHaveText(
+    await expect(page.locator('h1 + p')).toHaveText(
       'You need an account to save a copy of this projection.',
     );
     await page.goto('/register?reason=you-have-won');
     await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
-    await expect(page.locator('.auth-subtitle')).toHaveCount(0);
+    await expect(page.locator('h1 + p')).toHaveCount(0);
   });
 
   test('a forgotten password checks the address, sends the link and says so', async ({ page }) => {
@@ -292,7 +292,7 @@ test.describe('signed out', () => {
     await newPasswordField(page).fill('weakpass');
     await confirmField(page).fill('weakpass');
     await page.getByRole('button', { name: 'Reset password' }).click();
-    await expect(newPasswordField(page)).toHaveClass(/\binvalid\b/);
+    await expect(newPasswordField(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(fieldErrors(page)).toHaveCount(0);
     await expect(newPasswordField(page)).toHaveAttribute('maxlength', '72');
 

@@ -42,9 +42,7 @@ describe('FeedbackPage', () => {
     it('says where the reply will go', () => {
       const { container } = setup('/draft');
 
-      expect(container.querySelector('.auth-subtitle')?.textContent).toContain(
-        'manager@example.com',
-      );
+      expect(container.querySelector('h1 + p')?.textContent).toContain('manager@example.com');
     });
 
     it('asks for the bug or the feature, whichever is picked', async () => {
@@ -105,7 +103,7 @@ describe('FeedbackPage', () => {
       await submit();
 
       expect(sent()).toEqual(false);
-      expect(container.querySelector('.error-banner')?.textContent).toEqual(
+      expect(container.querySelector('[data-slot="alert"]')?.textContent).toEqual(
         "Couldn't send your feedback. Try again in a moment.",
       );
       expect(details().value).toEqual('It froze.');
@@ -154,7 +152,9 @@ describe('FeedbackPage', () => {
   // Not in Angular's spec: when Signal Forms shows a field's message, which the port keeps.
   describe("a field's message", () => {
     const messages = (container: HTMLElement) =>
-      [...container.querySelectorAll('.field-error')].map((error) => error.textContent);
+      [...container.querySelectorAll('[data-slot="field-error"]')].map(
+        (error) => error.textContent,
+      );
 
     it('waits until the field is left, then follows what it holds', async () => {
       const { container } = setup();
@@ -164,12 +164,12 @@ describe('FeedbackPage', () => {
 
       await userEvent.tab();
       expect(messages(container)).toEqual(['Summary is required.']);
-      expect(summary().classList.contains('invalid')).toBe(true);
+      expect(summary().getAttribute('aria-invalid')).toBe('true');
 
       // Back to the summary, which leaves the details on the way.
       await userEvent.type(summary(), 'Board freezes');
       expect(messages(container)).toEqual(['Details are required.']);
-      expect(summary().classList.contains('invalid')).toBe(false);
+      expect(summary().getAttribute('aria-invalid')).toBeNull();
     });
 
     it('shows on every field once the form is sent, and stops at the caps', async () => {

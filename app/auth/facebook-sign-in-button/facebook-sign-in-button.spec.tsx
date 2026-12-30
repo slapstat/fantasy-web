@@ -25,7 +25,7 @@ describe('FacebookSignInButton', () => {
     environment.facebookAppId = '';
     const { container } = render(<FacebookSignInButton onAccessToken={vi.fn()} />);
 
-    expect(container.querySelector('.fb-sign-in-btn')).toBeNull();
+    expect(container.querySelector('button')).toBeNull();
     expect(document.head.querySelector('script[src*="connect.facebook.net"]')).toBeNull();
   });
 

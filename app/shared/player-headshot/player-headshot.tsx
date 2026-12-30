@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { initialsOf } from './initials';
 import styles from './player-headshot.module.css';
 
 export { hasHeadshots } from '../../../src/app/shared/player-headshot/has-headshots';
@@ -44,14 +45,4 @@ export function PlayerHeadshot({ src, name = '', alt, className }: PlayerHeadsho
       )}
     </app-player-headshot>
   );
-}
-
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((part) => part.length > 0)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 }

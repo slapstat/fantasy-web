@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { createRoutesStub } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,11 +29,9 @@ describe('GoogleCallback', () => {
   });
 
   const page = (query: string) => renderAt(<GoogleCallback />, `/auth/google/callback${query}`);
-  const title = (container: HTMLElement) => container.querySelector('.auth-title')?.textContent;
+  const title = (container: HTMLElement) => container.querySelector('h1')?.textContent;
   const errorMessage = (container: HTMLElement) =>
-    title(container) === 'Sign-in failed'
-      ? container.querySelector('.auth-subtitle')?.textContent
-      : null;
+    title(container) === 'Sign-in failed' ? container.querySelector('h1 + p')?.textContent : null;
 
   it('exchanges the code when code and state are present', () => {
     completeGoogleLogin.mockResolvedValue(signedIn);
@@ -66,7 +64,9 @@ describe('GoogleCallback', () => {
 
     await findByText('Sign-in failed');
     expect(errorMessage(container)).toContain('failed');
-    expect(container.querySelector('a.btn')?.getAttribute('href')).toBe('/login');
+    expect(screen.getByRole('link', { name: 'Back to sign in' })?.getAttribute('href')).toBe(
+      '/login',
+    );
   });
 
   it('exchanges the code once, though strict mode runs the page twice', () => {

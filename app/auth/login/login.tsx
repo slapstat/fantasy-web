@@ -4,10 +4,10 @@ import type { AuthCredentials } from '../../../src/app/auth/auth-form/model';
 import { messageForError } from '../../http/http-error';
 import { AuthForm } from '../auth-form/auth-form';
 import { auth } from '../auth';
-import styles from './login.module.css';
+import '../../styles.css';
 
 /**
- * The sign-in page: Angular's `LoginComponent`. Not prerendered and not indexable (the root's
+ * The sign-in page. Not prerendered and not indexable (the root's
  * crawl tags): a sign-in form has nothing to find in search, and while it was indexed Google
  * folded it into the home page as a duplicate.
  */
@@ -58,22 +58,20 @@ export default function Login() {
   }
 
   return (
-    <app-login className={styles['host']}>
-      <AuthForm
-        title="Sign in"
-        subtitle="Welcome back to SlapStat"
-        submitLabel="Sign in"
-        loadingLabel="Signing in"
-        footerText="Don't have an account?"
-        footerLinkLabel="Register"
-        footerLinkRoute="/register"
-        showForgotPasswordLink={true}
-        errorMessage={errorMessage}
-        isLoading={isLoading}
-        onFormSubmit={(credentials) => void onSubmit(credentials)}
-        onGoogleLogin={onGoogleLogin}
-        onFacebookSubmit={(token) => void onFacebookSubmit(token)}
-      />
-    </app-login>
+    <AuthForm
+      title="Sign in"
+      subtitle="Welcome back to SlapStat"
+      submitLabel="Sign in"
+      loadingLabel="Signing in"
+      footerText="Don't have an account?"
+      footerLinkLabel="Register"
+      footerLinkRoute="/register"
+      showForgotPasswordLink={true}
+      errorMessage={errorMessage}
+      isLoading={isLoading}
+      onFormSubmit={(credentials) => void onSubmit(credentials)}
+      onGoogleLogin={onGoogleLogin}
+      onFacebookSubmit={(token) => void onFacebookSubmit(token)}
+    />
   );
 }
